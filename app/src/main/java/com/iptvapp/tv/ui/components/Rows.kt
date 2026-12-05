@@ -1,0 +1,76 @@
+package com.iptvapp.tv.ui.components
+
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.iptvapp.tv.ui.theme.Motion
+import com.iptvapp.tv.ui.theme.Spacing
+
+/**
+ * Scorrimento "a perno" stile Google TV: l'elemento a fuoco si ferma sempre nella stessa
+ * posizione (in alto per le righe, a sinistra nelle righe orizzontali) invece di
+ * sbattere contro il bordo dello schermo.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+class PivotBringIntoViewSpec(private val fraction: Float, private val minOffsetPx: Float = 0f) : BringIntoViewSpec {
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override val scrollAnimationSpec: AnimationSpec<Float> = tween(Motion.Medium, easing = Motion.Emphasized)
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val target = maxOf(containerSize * fraction, minOffsetPx)
+            .coerceAtMost((containerSize - size).coerceAtLeast(0f))
+        return offset - target
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberHorizontalPivot(): BringIntoViewSpec {
+    val px = with(LocalDensity.current) { Spacing.ScreenH.toPx() }
+    return remember(px) { PivotBringIntoViewSpec(0f, px) }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberVerticalPivot(): BringIntoViewSpec {
+    val px = with(LocalDensity.current) { 120.dp.toPx() }
+    return remember(px) { PivotBringIntoViewSpec(0f, px) }
+}
+
+/** Riga titolata con scorrimento orizzontale; rientrando nella riga torna all'ultimo elemento. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@Composable
+fun ContentRow(title: String, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    Column(modifier) {
+        Text(
+            title, style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(start = Spacing.ScreenH),
+        )
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberHorizontalPivot()) {
+            LazyRow(
+                modifier = Modifier.focusRestorer(),
+                contentPadding = PaddingValues(horizontal = Spacing.ScreenH, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.CardGap),
+                content = content,
+            )
+        }
+    }
+}

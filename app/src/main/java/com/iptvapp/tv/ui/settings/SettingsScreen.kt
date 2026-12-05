@@ -1,0 +1,126 @@
+package com.iptvapp.tv.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.iptvapp.tv.ui.components.FocusSurface
+import com.iptvapp.tv.ui.sources.SourcesPanel
+import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.Spacing
+
+private data class Category(val title: String, val icon: ImageVector, val description: String)
+
+private val categories = listOf(
+    Category("Sorgenti", Icons.Rounded.Link, "Playlist M3U o server Xtream: URL completo oppure URL base con utente e password."),
+    Category("Guida TV", Icons.Rounded.CalendarMonth, "URL della guida XMLTV e intervallo di aggiornamento automatico."),
+    Category("Contenuti nascosti", Icons.Rounded.VisibilityOff, "Canali, gruppi e categorie che hai nascosto. Selezionali per renderli di nuovo visibili."),
+    Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
+    Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per registrazioni, sincronizzazione e impostazioni condivise."),
+    Category("Aspetto", Icons.Rounded.Palette, "Colore principale e animazioni."),
+    Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e stato della sincronizzazione."),
+)
+
+/** Impostazioni a due colonne: categorie a sinistra, dettaglio a destra (stile Google TV). */
+@Composable
+fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit) {
+    var current by rememberSaveable { mutableIntStateOf(0) }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocus() }
+
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .width(340.dp)
+                .fillMaxHeight()
+                .background(AppColors.Surface)
+                .padding(start = Spacing.ScreenH, end = 20.dp, top = Spacing.ScreenV),
+        ) {
+            Text("Impostazioni", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(20.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                itemsIndexed(categories) { i, c ->
+                    SettingsEntry(c, selected = i == current, onFocus = { current = i }, requester = if (i == 0) first else null)
+                }
+            }
+        }
+        val c = categories[current]
+        if (current == 0) {
+            Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
+                SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
+            }
+        } else Column(Modifier.padding(start = 56.dp, top = 80.dp, end = Spacing.ScreenH)) {
+            Icon(c.icon, null, tint = AppColors.Primary, modifier = Modifier.size(48.dp))
+            Spacer(Modifier.height(16.dp))
+            Text(c.title, style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(10.dp))
+            Text(c.description, style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary)
+            Spacer(Modifier.height(24.dp))
+            Text("Disponibile nei prossimi step.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary)
+        }
+    }
+}
+
+@Composable
+private fun SettingsEntry(c: Category, selected: Boolean, onFocus: () -> Unit, requester: FocusRequester?) {
+    FocusSurface(
+        onClick = onFocus, onFocus = onFocus, shape = AppShapes.Card, focusedScale = 1.03f, ringWidth = 0.dp,
+        focusRequester = requester, modifier = Modifier.fillMaxWidth().height(52.dp),
+    ) { focused ->
+        Row(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    when {
+                        focused -> AppColors.FocusFill
+                        selected -> Color.White.copy(alpha = 0.08f)
+                        else -> Color.Transparent
+                    },
+                    AppShapes.Card,
+                )
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
+            Icon(c.icon, null, tint = fg, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(14.dp))
+            Text(c.title, style = MaterialTheme.typography.titleMedium, color = fg)
+        }
+    }
+}
