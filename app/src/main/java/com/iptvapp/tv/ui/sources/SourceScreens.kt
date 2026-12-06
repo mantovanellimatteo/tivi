@@ -1,5 +1,6 @@
 package com.iptvapp.tv.ui.sources
 
+import com.iptvapp.tv.ui.components.QrCode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -215,9 +216,13 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit) {
             Text("Più comodo dal telefono", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Collegati alla stessa rete Wi-Fi e apri nel browser:",
+                "Collegati alla stessa rete Wi-Fi, inquadra il codice con la fotocamera oppure apri nel browser:",
                 style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
             )
+            phoneAddress?.let {
+                Spacer(Modifier.height(16.dp))
+                QrCode(it, 168.dp)
+            }
             Spacer(Modifier.height(12.dp))
             Text(
                 phoneAddress ?: "Rete non disponibile",

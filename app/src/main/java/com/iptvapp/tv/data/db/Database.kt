@@ -56,6 +56,8 @@ data class VodEntity(
     val plot: String?,
     val added: Long,
     val sort: Int,
+    /** Id TMDB indicato dal provider, se c'è: evita di cercare il titolo. */
+    val tmdbId: Int? = null,
 )
 
 @Entity(tableName = "episodes", indices = [Index("seriesId", "season", "episode")])
@@ -154,7 +156,7 @@ interface ContentDao {
 
 @Database(
     entities = [ChannelEntity::class, VodEntity::class, EpisodeEntity::class, GroupEntity::class, SourceStateEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

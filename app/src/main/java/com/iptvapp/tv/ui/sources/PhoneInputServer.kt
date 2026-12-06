@@ -12,7 +12,13 @@ import kotlin.concurrent.thread
  * dal telefono si apre http://IP-TV:8765 e si incollano URL e credenziali,
  * invece di digitarli col telecomando.
  */
-class PhoneInputServer(private val onSubmit: (Map<String, String>) -> Unit) {
+class PhoneInputServer(
+    private val title: String = "Aggiungi sorgente alla TV",
+    /** Campi del modulo (HTML); null = modulo per le sorgenti. */
+    private val fieldsHtml: String? = null,
+    private val sentMessage: String = "Dati inviati. Controlla la TV e premi “Salva e carica”.",
+    private val onSubmit: (Map<String, String>) -> Unit,
+) {
     @Volatile private var socket: ServerSocket? = null
 
     val address: String? get() = socket?.let { s -> localIp()?.let { "http://$it:${s.localPort}" } }
@@ -68,25 +74,29 @@ class PhoneInputServer(private val onSubmit: (Map<String, String>) -> Unit) {
 
     private fun page(sent: Boolean) = """
 <!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aggiungi sorgente</title><style>
+<title>$title</title><style>
 body{font-family:system-ui,sans-serif;background:#0E0F13;color:#F1EFF7;margin:0;padding:24px;max-width:520px}
 h1{font-size:22px}label{display:block;margin:16px 0 6px;color:#B4B1C0;font-size:14px}
 input,select{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #33354A;background:#1A1B22;color:#F1EFF7;font-size:16px}
 button{margin-top:24px;width:100%;padding:14px;border:0;border-radius:999px;background:#B9A3FF;color:#21005D;font-size:16px;font-weight:600}
 .ok{background:#1E3B2C;padding:12px 14px;border-radius:12px;margin-bottom:12px}.x{display:none}
 </style></head><body>
-<h1>Aggiungi sorgente alla TV</h1>
-${if (sent) "<div class='ok'>Dati inviati. Controlla la TV e premi “Salva e carica”.</div>" else ""}
+<h1>$title</h1>
+${if (sent) "<div class='ok'>$sentMessage</div>" else ""}
 <form method="post">
+${fieldsHtml ?: sourceFields}
+<button type="submit">Invia alla TV</button></form>
+<script>function t(){var x=document.getElementById('k').value=='xtream';document.getElementById('x').className=x?'':'x';document.getElementById('m').className=x?'x':''}</script>
+</body></html>""".trimIndent()
+
+    private val sourceFields = """
 <label>Tipo</label><select name="kind" id="k" onchange="t()"><option value="m3u">Link M3U</option><option value="xtream">Xtream Codes (server + utente + password)</option></select>
 <div id="m"><label>URL playlist</label><input name="url" inputmode="url" autocapitalize="off" placeholder="http://…/get.php?username=…"></div>
 <div id="x" class="x"><label>Server</label><input name="server" inputmode="url" autocapitalize="off" placeholder="http://host:porta">
 <label>Utente</label><input name="username" autocapitalize="off"><label>Password</label><input name="password" type="password"></div>
 <label>URL guida TV (facoltativo)</label><input name="epg" inputmode="url" autocapitalize="off">
 <label>Nome (facoltativo)</label><input name="name">
-<button type="submit">Invia alla TV</button></form>
-<script>function t(){var x=document.getElementById('k').value=='xtream';document.getElementById('x').className=x?'':'x';document.getElementById('m').className=x?'x':''}</script>
-</body></html>""".trimIndent()
+"""
 
     private fun localIp(): String? = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()

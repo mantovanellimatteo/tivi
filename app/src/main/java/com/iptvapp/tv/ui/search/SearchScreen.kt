@@ -1,5 +1,6 @@
 package com.iptvapp.tv.ui.search
 
+import com.iptvapp.tv.data.meta.TitleCleaner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -90,10 +91,10 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
                     }
                 }
                 if (r.movies.isNotEmpty()) item(key = "m") {
-                    ContentRow("Film") { items(r.movies, key = { it.id }) { v -> PosterCard(v.name, v.poster, "s/${v.id}", onClick = { onOpenItem(v.id) }) } }
+                    ContentRow("Film") { items(r.movies, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { onOpenItem(v.id) }) } }
                 }
                 if (r.series.isNotEmpty()) item(key = "s") {
-                    ContentRow("Serie TV") { items(r.series, key = { it.id }) { v -> PosterCard(v.name, v.poster, "s/${v.id}", onClick = { onOpenItem(v.id) }) } }
+                    ContentRow("Serie TV") { items(r.series, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { onOpenItem(v.id) }) } }
                 }
             }
         }

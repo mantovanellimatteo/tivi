@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -51,6 +52,7 @@ private val categories = listOf(
     Category("Sorgenti", Icons.Rounded.Link, "Playlist M3U o server Xtream: URL completo oppure URL base con utente e password."),
     Category("Guida TV", Icons.Rounded.CalendarMonth, "URL della guida XMLTV e intervallo di aggiornamento automatico."),
     Category("Contenuti nascosti", Icons.Rounded.VisibilityOff, "Canali, gruppi e categorie da nascondere o rendere di nuovo visibili."),
+    Category("Copertine e trame", Icons.Rounded.Movie, "Chiavi TMDB e OMDb per trame, cast, voti e trailer."),
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
     Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per registrazioni, sincronizzazione e impostazioni condivise."),
     Category("Aspetto", Icons.Rounded.Palette, "Colore principale e animazioni."),
@@ -81,12 +83,13 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit) {
             }
         }
         val c = categories[current]
-        if (current <= 2) {
+        if (current <= 3) {
             Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
                 when (current) {
                     0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
                     1 -> EpgPanel(onEditSource = onEditSource)
-                    else -> HiddenPanel()
+                    2 -> HiddenPanel()
+                    else -> MetaPanel()
                 }
             }
         } else Column(Modifier.padding(start = 56.dp, top = 80.dp, end = Spacing.ScreenH)) {

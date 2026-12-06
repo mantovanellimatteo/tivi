@@ -16,6 +16,8 @@ import com.iptvapp.tv.data.source.SourceImporter
 import com.iptvapp.tv.data.user.UserDatabase
 import com.iptvapp.tv.data.epg.EpgDatabase
 import com.iptvapp.tv.data.epg.EpgImporter
+import com.iptvapp.tv.data.meta.MetaDatabase
+import com.iptvapp.tv.data.meta.MetaRepository
 import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.work.Refresh
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +48,8 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val db: AppDatabase by lazy { AppDatabase.create(this) }
     val userDb: UserDatabase by lazy { UserDatabase.create(this) }
     val epgDb: EpgDatabase by lazy { EpgDatabase.create(this) }
+    val metaDb: MetaDatabase by lazy { MetaDatabase.create(this) }
+    val meta: MetaRepository by lazy { MetaRepository(this) }
     val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir) }
 
     /** URL della guida per una sorgente: quello scelto dall'utente, altrimenti quello indicato dalla playlist/server. */

@@ -17,6 +17,8 @@ serialization = "1.13.0"
 smbj = "0.15.0"
 
 [libraries]
+junit = { module = "junit:junit", version = "4.13.2" }
+zxing-core = { module = "com.google.zxing:core", version = "3.5.3" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }

@@ -118,6 +118,12 @@ class XtreamClient(
             block(seq)
         }
 
+    suspend fun vodInfo(vodId: String): JsonObject = withContext(Dispatchers.IO) {
+        http.newCall(request(api("get_vod_info", "vod_id" to vodId))).await().use { r ->
+            json.parseToJsonElement(r.body.string()) as? JsonObject ?: JsonObject(emptyMap())
+        }
+    }
+
     suspend fun seriesInfo(seriesId: String): JsonObject = withContext(Dispatchers.IO) {
         http.newCall(request(api("get_series_info", "series_id" to seriesId))).await().use { r ->
             json.parseToJsonElement(r.body.string()).jsonObject

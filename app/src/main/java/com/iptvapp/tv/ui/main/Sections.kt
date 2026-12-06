@@ -1,5 +1,6 @@
 package com.iptvapp.tv.ui.main
 
+import com.iptvapp.tv.data.meta.TitleCleaner
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -22,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -133,25 +135,31 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
 }
 
 @Composable
-private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroInfo? {
+private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroState {
     val kind = when (index) {
         SectionIndex.HOME, SectionIndex.MOVIES -> ContentKind.MOVIE
         SectionIndex.SERIES -> ContentKind.SERIES
-        else -> return null
+        else -> return HeroState(true, null)
     }
-    val hero by produceState<HeroInfo?>(null, ctx, kind) {
-        val pick = dao.recentVod(ctx.sourceId, kind, 30).filter { !it.poster.isNullOrBlank() }.randomOrNull()
+    // Il titolo in evidenza si sceglie a caso una volta sola: tornando da un dettaglio resta lo stesso.
+    var heroId by rememberSaveable(ctx.sourceId, kind) { mutableStateOf<String?>(null) }
+    val hero by produceState(HeroState(false, null), ctx, kind) {
+        val pick = heroId?.let { dao.vod(it) }
+            ?: dao.recentVod(ctx.sourceId, kind, 30).filter { !it.poster.isNullOrBlank() }.randomOrNull()
             ?: dao.recentVod(ctx.sourceId, if (kind == ContentKind.MOVIE) ContentKind.SERIES else ContentKind.MOVIE, 30)
                 .filter { !it.poster.isNullOrBlank() }.randomOrNull()
-        value = pick?.let {
+        heroId = pick?.id
+        value = HeroState(true, pick?.let {
             HeroInfo(
-                id = it.id, title = it.name, rating = it.rating, plot = it.plot, image = it.poster,
+                id = it.id, title = TitleCleaner.display(it.name), rating = it.rating, plot = it.plot, image = it.poster,
                 meta = listOfNotNull(it.year?.toString(), it.groupName, if (it.kind == ContentKind.SERIES) "Serie TV" else "Film"),
             )
-        }
+        })
     }
     return hero
 }
+
+private class HeroState(val loaded: Boolean, val hero: HeroInfo?)
 
 private val emptyText = listOf(
     "Nessun contenuto da mostrare.",
@@ -189,7 +197,8 @@ fun SectionContent(
     val dao = app.db.content()
     val settings = rememberAppSettings()
     val rows = rowsFor(index, ctx, dao, settings)
-    val hero = heroFor(index, ctx, dao)
+    val heroState = heroFor(index, ctx, dao)
+    val hero = heroState.hero
     val scope = rememberCoroutineScope()
     val prefix = "sec$index"
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
@@ -204,7 +213,9 @@ fun SectionContent(
         }
     }
 
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberVerticalPivot()) {
+    // La lista si disegna solo quando righe e banner sono pronti: altrimenti la posizione salvata
+    // (tornando da un dettaglio) verrebbe scartata perché all'inizio la lista è quasi vuota.
+    if (rows != null && heroState.loaded) CompositionLocalProvider(LocalBringIntoViewSpec provides rememberVerticalPivot()) {
         LazyColumn(
             state = listState,
             modifier = modifier.focusRequester(contentFocus).fillMaxSize(),
@@ -301,7 +312,7 @@ private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpe
     ContentRow(spec.title) {
         if (list == null) skeleton(CardSize.PosterW, CardSize.PosterH)
         else items(list, key = { it.id }) { v ->
-            PosterCard(v.name, v.poster, "$prefix/${spec.key}/${v.id}", onClick = { onOpen(v.id) }, onLongClick = { onMenu(v) })
+            PosterCard(TitleCleaner.display(v.name), v.poster, "$prefix/${spec.key}/${v.id}", onClick = { onOpen(v.id) }, onLongClick = { onMenu(v) })
         }
     }
 }

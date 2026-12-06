@@ -153,6 +153,7 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
                         url = client.movieUrl(id, o.str("container_extension") ?: "mp4"),
                         year = o.int("year") ?: yearOf(name), rating = o.float("rating")?.takeIf { it > 0f },
                         plot = null, added = (o.long("added") ?: 0L) * 1000,
+                        tmdbId = (o.int("tmdb") ?: o.int("tmdb_id"))?.takeIf { it > 0 },
                     )
                     acc.maybeFlush { progress("Film: ${acc.movieCount}…") }
                 }
@@ -167,6 +168,7 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
                         url = null, year = o.int("year") ?: yearOf(o.str("releaseDate") ?: name),
                         rating = o.float("rating")?.takeIf { it > 0f }, plot = o.str("plot"),
                         added = (o.long("last_modified") ?: 0L) * 1000,
+                        tmdbId = (o.int("tmdb") ?: o.int("tmdb_id"))?.takeIf { it > 0 },
                     )
                     acc.maybeFlush { progress("Serie: ${acc.seriesCount}…") }
                 }
@@ -210,14 +212,14 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
             )
         }
 
-        fun addVod(kind: Int, remoteId: String, name: String, group: String, poster: String?, url: String?, year: Int?, rating: Float?, plot: String?, added: Long) {
+        fun addVod(kind: Int, remoteId: String, name: String, group: String, poster: String?, url: String?, year: Int?, rating: Float?, plot: String?, added: Long, tmdbId: Int? = null) {
             if (kind == ContentKind.MOVIE) movieCount++ else seriesCount++
             sort++; pending++
             countGroup(kind, group)
             vods += VodEntity(
                 id = "$sourceId:${if (kind == ContentKind.MOVIE) "M" else "S"}:$remoteId", sourceId = sourceId, kind = kind,
                 remoteId = remoteId, name = name, groupName = group, poster = poster, url = url, year = year,
-                rating = rating, plot = plot, added = added, sort = sort,
+                rating = rating, plot = plot, added = added, sort = sort, tmdbId = tmdbId,
             )
         }
 

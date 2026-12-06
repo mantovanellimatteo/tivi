@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
@@ -35,7 +34,38 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.tv.material3.Icon
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import com.iptvapp.tv.app
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.iptvapp.tv.data.meta.CastMember
+import com.iptvapp.tv.data.meta.EpisodeMeta
+import com.iptvapp.tv.data.meta.MetaEntity
+import com.iptvapp.tv.data.meta.TitleCleaner
+import com.iptvapp.tv.ui.components.ArtPlaceholder
+import com.iptvapp.tv.ui.components.FocusSurface
+import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.db.EpisodeEntity
 import com.iptvapp.tv.data.db.VodEntity
@@ -46,7 +76,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.iptvapp.tv.ui.components.Backdrop
 import com.iptvapp.tv.ui.components.ContentRow
-import com.iptvapp.tv.ui.components.MetaLine
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.components.RemoteImage
 import com.iptvapp.tv.ui.components.WideCard
@@ -54,12 +83,17 @@ import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.android.awaitFrame
 
-/** Scheda di un film o di una serie. Voti esterni, cast e trailer arriveranno allo Step 6. */
+/** Scheda di un film o di una serie: dati del provider subito, poi TMDB (trama, cast, sfondo, trailer). */
 @Composable
 fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
     val app = LocalContext.current.app
     val item by produceState<VodEntity?>(null, id) { value = app.db.content().vod(id) }
     val v = item ?: return
+    val meta by produceState<MetaEntity?>(null, id) {
+        value = app.meta.cached(id) // istantaneo se già visto
+        value = app.meta.forVod(v)
+    }
+    val cast = remember(meta) { app.meta.cast(meta) }
     val episodes by produceState<List<EpisodeEntity>?>(null, id) {
         value = if (v.kind == ContentKind.SERIES) loadEpisodes(app, v) else emptyList()
     }
@@ -75,10 +109,19 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
         value = list.associateBy { it.itemId }
     }
 
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // Con il focus sui pulsanti in alto la scheda resta intera (titolo compreso).
+    fun toTop() {
+        if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) scope.launch { listState.animateScrollToItem(0) }
+    }
+
     Box(Modifier.fillMaxSize()) {
-        Backdrop(v.poster, v.name, Modifier.fillMaxWidth().height(440.dp))
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.RowGap)) {
-            item { Header(v, playFocus, playLabel(v, episodes, progress), progress[v.id], onPlay) }
+        val m = meta
+        if (m?.backdrop != null) WideBackdrop(m.backdrop, Modifier.fillMaxSize())
+        else Backdrop(m?.poster ?: v.poster, v.name, Modifier.fillMaxWidth().height(440.dp))
+        LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(Spacing.RowGap)) {
+            item { Header(v, m, playFocus, playLabel(v, episodes, progress), progress[v.id], onPlay, onHeaderFocus = ::toTop) }
             val eps = episodes
             if (v.kind == ContentKind.SERIES) {
                 if (eps == null) {
@@ -91,7 +134,7 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
                     if (seasons.size > 1) {
                         item {
                             LazyRow(
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.ScreenH),
+                                contentPadding = PaddingValues(horizontal = Spacing.ScreenH),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 items(seasons) { s ->
@@ -101,12 +144,19 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
                         }
                     }
                     item(key = "season-$current") {
+                        val epMeta by produceState<Map<Int, EpisodeMeta>>(emptyMap(), current, m?.tmdbId) {
+                            if (m?.tmdbId != null) value = app.meta.season(v, current)
+                        }
                         ContentRow("Stagione $current") {
                             items(eps.filter { it.season == current }, key = { it.id }) { e ->
+                                val em = epMeta[e.episode]
+                                val providerTitle = e.title.removePrefix(v.name).trim(' ', '-', '.', ':')
+                                val generic = providerTitle.isBlank() || Regex("""(?i)^(s\d+\s*e\d+|episodio\s*\d+)$""").matches(providerTitle)
+                                val title = (if (generic) em?.title else null) ?: providerTitle.ifBlank { em?.title ?: "Episodio ${e.episode}" }
                                 WideCard(
-                                    title = "${e.episode}. ${e.title.removePrefix(v.name).trim(' ', '-', '.', ':').ifBlank { "Episodio ${e.episode}" }}",
-                                    subtitle = e.durationSec?.let { "${it / 60} min" },
-                                    image = e.poster ?: v.poster,
+                                    title = "${e.episode}. $title",
+                                    subtitle = (e.durationSec?.div(60) ?: em?.runtimeMin)?.let { "$it min" },
+                                    image = em?.still ?: e.poster ?: m?.backdrop ?: v.poster,
                                     progress = progress[e.id]?.let { p -> if (p.finished) 1f else p.fraction },
                                     focusKey = "ep/${e.id}", onClick = { onPlay(e.id, -1) },
                                 )
@@ -115,38 +165,136 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
                     }
                 }
             }
+            if (cast.isNotEmpty()) {
+                item(key = "cast") {
+                    ContentRow("Cast") {
+                        items(cast, key = { "${it.name}/${it.role}" }) { c -> CastCard(c) }
+                    }
+                }
+            }
             item { Spacer(Modifier.height(32.dp)) }
         }
     }
 }
 
+/** Sfondo orizzontale nitido (TMDB) con le sfumature già cotte nell'immagine: un solo disegno opaco. */
 @Composable
-private fun Header(v: VodEntity, playFocus: FocusRequester, playText: String, movieProgress: ProgressEntity?, onPlay: (String, Long) -> Unit) {
-    Row(Modifier.padding(start = Spacing.ScreenH, top = 110.dp, end = Spacing.ScreenH), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.width(580.dp)) {
-            Text(v.name, style = MaterialTheme.typography.displayMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(10.dp))
-            MetaLine(v.rating, listOfNotNull(v.year?.toString(), v.groupName, if (v.kind == ContentKind.SERIES) "Serie TV" else "Film"))
+private fun WideBackdrop(url: String, modifier: Modifier) {
+    val context = LocalContext.current
+    val req = remember(url) {
+        ImageRequest.Builder(context).data(url).size(BakedBackdrop.W, BakedBackdrop.H).transformations(BakedBackdrop()).build()
+    }
+    AsyncImage(req, null, contentScale = ContentScale.FillBounds, modifier = modifier)
+}
+
+@Composable
+private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, playText: String, movieProgress: ProgressEntity?, onPlay: (String, Long) -> Unit, onHeaderFocus: () -> Unit) {
+    val context = LocalContext.current
+    val series = v.kind == ContentKind.SERIES
+    Row(Modifier.padding(start = Spacing.ScreenH, top = 96.dp, end = Spacing.ScreenH), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.width(720.dp)) {
+            Text(m?.title ?: TitleCleaner.clean(v.name).title, style = MaterialTheme.typography.displayMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            m?.tagline?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(it, style = MaterialTheme.typography.titleMedium, fontStyle = FontStyle.Italic, color = AppColors.Primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(12.dp))
+            Ratings(m?.tmdbRating ?: v.rating, m?.imdbRating, m?.rtRating, m?.certification)
+            Spacer(Modifier.height(8.dp))
+            val runtime = m?.runtimeMin?.let { if (it >= 60 && !series) "${it / 60} h" + (if (it % 60 > 0) " ${it % 60} min" else "") else "$it min" }
+            val seasons = m?.seasons?.let { if (it == 1) "1 stagione" else "$it stagioni" }
+            Text(
+                listOfNotNull((m?.year ?: v.year)?.toString(), seasons ?: runtime, m?.genres ?: v.groupName).joinToString("  ·  "),
+                style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             Spacer(Modifier.height(12.dp))
             Text(
-                v.plot ?: "Trama non disponibile: la recupereremo dai servizi di recensioni (Step 6).",
-                style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                m?.overview ?: v.plot ?: "Trama non disponibile.",
+                style = MaterialTheme.typography.bodyLarge, color = AppColors.TextPrimary.copy(alpha = 0.85f), maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
+            m?.director?.let {
+                Spacer(Modifier.height(8.dp))
+                Text((if (series) "Ideata da " else "Regia di ") + it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val resume = movieProgress?.takeIf { !it.finished && it.positionMs > 30_000 }
                 // Serie: il player sceglie l'episodio (ultimo iniziato o successivo). Film: riprende dal punto salvato.
-                PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (v.kind == ContentKind.SERIES || resume != null) -1 else 0) }, focusRequester = playFocus)
-                if (resume != null) PillButton("Dall'inizio", Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) })
-                PillButton("Trailer", Icons.Rounded.Movie, onClick = {})
-                PillButton("La mia lista", Icons.Rounded.Add, onClick = {})
+                PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (series || resume != null) -1 else 0) }, focusRequester = playFocus, onFocus = onHeaderFocus)
+                if (resume != null) PillButton("Dall'inizio", Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) }, onFocus = onHeaderFocus)
+                m?.trailerKey?.let { key ->
+                    val label = when (m.trailerLang) { "it" -> "Trailer"; "en" -> "Trailer (EN)"; else -> "Trailer" }
+                    PillButton(label, Icons.Rounded.Movie, onFocus = onHeaderFocus, onClick = {
+                        if (!openYouTube(context, key)) Toast.makeText(context, "YouTube non è installato", Toast.LENGTH_SHORT).show()
+                    })
+                }
             }
         }
         Spacer(Modifier.weight(1f))
-        RemoteImage(v.poster, 170.dp, 255.dp, Modifier.size(170.dp, 255.dp), radius = 18.dp)
+        val poster = m?.poster ?: v.poster
+        Box(Modifier.size(180.dp, 270.dp)) {
+            ArtPlaceholder(v.name.hashCode(), TitleCleaner.clean(v.name).title, Modifier.fillMaxSize(), shape = AppShapes.CardLarge)
+            RemoteImage(poster, 180.dp, 270.dp, Modifier.fillMaxSize(), radius = 18.dp)
+        }
     }
 }
 
+/** Voti: TMDB (stella), IMDb, Rotten Tomatoes e divieto, come piccoli badge. */
+@Composable
+private fun Ratings(tmdb: Float?, imdb: String?, rt: String?, certification: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (tmdb != null && tmdb > 0f) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Star, null, tint = AppColors.Rating, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("%.1f".format(tmdb), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        imdb?.let { Badge("IMDb", it, Color(0xFFF5C518), Color.Black) }
+        rt?.let { Badge("RT", it, Color(0xFFFA320A), Color.White) }
+        certification?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.labelMedium, color = AppColors.TextSecondary,
+                modifier = Modifier.border(1.dp, AppColors.TextTertiary, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp))
+        }
+    }
+}
+
+@Composable
+private fun Badge(label: String, value: String, bg: Color, fg: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = fg, modifier = Modifier.background(bg, AppShapes.Small).padding(horizontal = 5.dp, vertical = 1.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(value, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
+private fun CastCard(c: CastMember) {
+    Column(Modifier.width(128.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        FocusSurface(onClick = {}, shape = CircleShape, focusedScale = 1.08f, modifier = Modifier.size(112.dp)) {
+            Box(Modifier.fillMaxSize().background(AppColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
+                Text(c.name.split(' ').mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), style = MaterialTheme.typography.titleLarge, color = AppColors.TextSecondary)
+            }
+            RemoteImage(c.photo, 112.dp, 112.dp, Modifier.fillMaxSize(), radius = 56.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(c.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        c.role?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
+    }
+}
+
+/** Apre il trailer nell'app YouTube (su Google TV) o, in mancanza, nel browser. */
+private fun openYouTube(context: Context, key: String): Boolean {
+    val intents = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$key")),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$key")),
+    )
+    for (i in intents) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(i); return true } catch (_: ActivityNotFoundException) { }
+    }
+    return false
+}
 
 /** Testo del pulsante principale: "Riproduci", "Riprendi (12:34)" o "Riprendi S1 E3". */
 private fun playLabel(v: VodEntity, episodes: List<EpisodeEntity>?, progress: Map<String, ProgressEntity>): String {

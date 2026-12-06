@@ -1,3 +1,9 @@
+import java.util.Properties
+
+// Chiavi personali facoltative in local.properties (mai nel repository): tmdb.key=…, omdb.key=…
+val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+fun localKey(name: String) = "\"" + (localProps.getProperty(name) ?: "").trim().replace("\"", "") + "\""
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -17,6 +23,8 @@ android {
         versionName = "0.1.0"
         // Strumenti di sviluppo (playlist via adb). Da disattivare per la versione finale.
         buildConfigField("boolean", "DEBUG_TOOLS", "true")
+        buildConfigField("String", "TMDB_KEY", localKey("tmdb.key"))
+        buildConfigField("String", "OMDB_KEY", localKey("omdb.key"))
     }
 
     buildTypes {
@@ -63,4 +71,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
     implementation(libs.smbj)
+    implementation(libs.zxing.core)
+    testImplementation(libs.junit)
 }

@@ -45,6 +45,9 @@ data class AppSettings(
     val hiddenGroups: Set<String> = emptySet(),
     /** Id dei canali nascosti. */
     val hiddenChannels: Set<String> = emptySet(),
+    /** Chiave TMDB (copertine, trame, cast, trailer) e OMDb (voti IMDb/Rotten Tomatoes), facoltative. */
+    val tmdbKey: String = "",
+    val omdbKey: String = "",
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
