@@ -249,7 +249,10 @@ private fun choices(session: PlaybackSession, tracks: Tracks, type: Int): List<T
 /** Pannello opzioni: audio, sottotitoli, formato immagine e dati tecnici del flusso. */
 @OptIn(UnstableApi::class)
 @Composable
-fun OptionsPanel(session: PlaybackSession, aspect: AspectMode, onAspect: (AspectMode) -> Unit, modifier: Modifier = Modifier) {
+fun OptionsPanel(
+    session: PlaybackSession, aspect: AspectMode, onAspect: (AspectMode) -> Unit, modifier: Modifier = Modifier,
+    actions: List<Pair<String, () -> Unit>> = emptyList(),
+) {
     val tracks = session.tracks
     val audio = remember(tracks) { choices(session, tracks, C.TRACK_TYPE_AUDIO) }
     val text = remember(tracks) { choices(session, tracks, C.TRACK_TYPE_TEXT) }
@@ -265,9 +268,13 @@ fun OptionsPanel(session: PlaybackSession, aspect: AspectMode, onAspect: (Aspect
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item { PanelTitle("Opzioni", listOfNotNull(session.videoInfo, session.lastStartupMs?.let { "avvio ${it} ms" }).joinToString(" · ").ifBlank { null }) }
+            if (actions.isNotEmpty()) {
+                item { Section("Azioni") }
+                actions.forEachIndexed { i, (label, run) -> item(key = "x$i") { Choice(label, false, if (i == 0) first else null, run) } }
+            }
             item { Section("Formato immagine") }
             AspectMode.entries.forEachIndexed { i, m ->
-                item(key = "a$i") { Choice(m.label, m == aspect, if (i == 0) first else null) { onAspect(m) } }
+                item(key = "a$i") { Choice(m.label, m == aspect, if (i == 0 && actions.isEmpty()) first else null) { onAspect(m) } }
             }
             if (audio.size > 1) {
                 item { Section("Audio") }

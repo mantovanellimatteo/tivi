@@ -10,6 +10,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.iptvapp.tv.ui.detail.DetailScreen
 import com.iptvapp.tv.ui.main.HomeRoot
+import com.iptvapp.tv.ui.catchup.CatchupChannelScreen
+import com.iptvapp.tv.ui.catchup.CatchupNav
+import com.iptvapp.tv.ui.catchup.LocalCatchupNav
+import com.iptvapp.tv.ui.player.CatchupPlayerScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.navigation.NavDestination.Companion.hasRoute
 import com.iptvapp.tv.ui.player.LivePlayerScreen
 import com.iptvapp.tv.ui.player.VodPlayerScreen
 import com.iptvapp.tv.ui.search.SearchScreen
@@ -22,12 +29,30 @@ import kotlinx.serialization.Serializable
 @Serializable object SearchRoute
 @Serializable object SettingsRoute
 @Serializable data class SourceEditRoute(val id: String? = null)
+@Serializable data class CatchupRoute(val channelId: String, val start: Long, val stop: Long)
+@Serializable data class CatchupChannelRoute(val channelId: String)
 /** [startMs] < 0: riprendi dal punto salvato. */
 @Serializable data class PlayerRoute(val live: Boolean, val id: String, val startMs: Long = -1)
 
 @Composable
 fun AppNavHost() {
     val nav = rememberNavController()
+    // Dal player si passa da diretta a catchup (e viceversa) sostituendo la schermata, senza accumularle.
+    fun replaceTop(route: Any) {
+        val current = nav.currentBackStackEntry?.destination?.id
+        nav.navigate(route) { if (current != null) popUpTo(current) { inclusive = true } }
+    }
+    val catchupNav = remember(nav) {
+        object : CatchupNav {
+            override fun play(channelId: String, start: Long, stop: Long) {
+                val top = nav.currentBackStackEntry?.destination
+                if (top?.hasRoute<PlayerRoute>() == true || top?.hasRoute<CatchupRoute>() == true) replaceTop(CatchupRoute(channelId, start, stop))
+                else nav.navigate(CatchupRoute(channelId, start, stop))
+            }
+            override fun channel(channelId: String) = nav.navigate(CatchupChannelRoute(channelId))
+        }
+    }
+    CompositionLocalProvider(LocalCatchupNav provides catchupNav) {
     NavHost(
         navController = nav,
         startDestination = MainRoute,
@@ -58,6 +83,14 @@ fun AppNavHost() {
             if (r.live) LivePlayerScreen(r.id, onExit = { nav.popBackStack() })
             else VodPlayerScreen(r.id, r.startMs, onExit = { nav.popBackStack() })
         }
+        composable<CatchupRoute>(
+            enterTransition = { fadeIn(tween(0)) }, exitTransition = { fadeOut(tween(0)) },
+            popEnterTransition = { fadeIn(tween(0)) }, popExitTransition = { fadeOut(tween(0)) },
+        ) {
+            val r = it.toRoute<CatchupRoute>()
+            CatchupPlayerScreen(r.channelId, r.start, r.stop, onExit = { nav.popBackStack() }, onLive = { id -> replaceTop(PlayerRoute(live = true, id = id)) })
+        }
+        composable<CatchupChannelRoute> { CatchupChannelScreen(it.toRoute<CatchupChannelRoute>().channelId) }
         composable<SettingsRoute> {
             SettingsScreen(
                 onAddSource = { nav.navigate(SourceEditRoute()) },
@@ -69,5 +102,6 @@ fun AppNavHost() {
                 nav.navigate(MainRoute) { popUpTo(MainRoute) { inclusive = true } }
             })
         }
+    }
     }
 }

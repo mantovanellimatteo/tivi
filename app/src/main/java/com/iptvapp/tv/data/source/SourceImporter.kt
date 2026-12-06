@@ -16,7 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
-data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?)
+data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?, val serverTimezone: String? = null)
 
 /**
  * Scarica e salva il contenuto di una sorgente. Tutto avviene in un'unica transazione:
@@ -42,13 +42,13 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
         }
         val now = System.currentTimeMillis()
         result.fold(
-            onSuccess = { s -> dao.upsertState(SourceStateEntity(source.id, now, true, "Aggiornata", s.channels, s.movies, s.series, s.epgUrl)) },
+            onSuccess = { s -> dao.upsertState(SourceStateEntity(source.id, now, true, "Aggiornata", s.channels, s.movies, s.series, s.epgUrl, s.serverTimezone)) },
             onFailure = { e ->
                 val old = dao.state(source.id)
                 dao.upsertState(
                     SourceStateEntity(
                         source.id, old?.lastRefresh ?: 0L, false, e.message ?: e.javaClass.simpleName,
-                        old?.channels ?: 0, old?.movies ?: 0, old?.series ?: 0, old?.detectedEpgUrl,
+                        old?.channels ?: 0, old?.movies ?: 0, old?.series ?: 0, old?.detectedEpgUrl, old?.serverTimezone,
                     ),
                 )
             },
@@ -104,7 +104,8 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
     private suspend fun importXtream(source: Source, progress: (String) -> Unit): ImportStats {
         val client = XtreamClient(http, source.url, source.username, source.password, source.userAgent)
         progress("Accesso al server…")
-        client.authenticate().getOrThrow()
+        val auth = client.authenticate().getOrThrow()
+        val timezone = (auth["server_info"] as? kotlinx.serialization.json.JsonObject)?.str("timezone")
         progress("Leggo le categorie…")
         val liveCats = runCatching { client.categories("get_live_categories") }.getOrDefault(emptyMap())
         val vodCats = runCatching { client.categories("get_vod_categories") }.getOrDefault(emptyMap())
@@ -171,7 +172,7 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
                 }
             }
             acc.flush(true)
-            acc.stats(source.epgUrl.ifBlank { client.epgUrl })
+            acc.stats(source.epgUrl.ifBlank { client.epgUrl }).copy(serverTimezone = timezone)
         }
         } finally {
             liveFile.delete(); vodFile.delete(); seriesFile.delete()

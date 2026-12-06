@@ -91,6 +91,8 @@ data class SourceStateEntity(
     val series: Int,
     /** Guida TV trovata nella playlist o fornita dal server. */
     val detectedEpgUrl: String?,
+    /** Fuso orario del server Xtream (es. "Europe/Rome"): gli URL di catchup usano l'ora locale del server. */
+    val serverTimezone: String? = null,
 )
 
 @Dao
@@ -144,13 +146,15 @@ interface ContentDao {
     @Query("SELECT * FROM episodes WHERE id = :id") suspend fun episode(id: String): EpisodeEntity?
 
     @Query("SELECT * FROM channels WHERE id = :id") suspend fun channel(id: String): ChannelEntity?
+    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND catchupDays > 0 AND groupName = :group ORDER BY sort")
+    suspend fun catchupChannelsInGroup(sourceId: String, group: String): List<ChannelEntity>
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND number = :number ORDER BY sort LIMIT 1")
     suspend fun channelByNumber(sourceId: String, number: Int): ChannelEntity?
 }
 
 @Database(
     entities = [ChannelEntity::class, VodEntity::class, EpisodeEntity::class, GroupEntity::class, SourceStateEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

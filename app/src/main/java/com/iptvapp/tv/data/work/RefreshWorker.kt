@@ -61,7 +61,9 @@ object Refresh {
     }
 
     fun runNow(context: Context, epgOnly: Boolean = false) {
-        val req = OneTimeWorkRequestBuilder<RefreshWorker>().setConstraints(network)
+        // Richiesta dall'utente (o all'avvio): niente vincoli di rete, che con standby/VPN possono
+        // lasciarla in coda all'infinito; se la rete manca davvero, il worker fallisce e riprova.
+        val req = OneTimeWorkRequestBuilder<RefreshWorker>()
             .setInputData(workDataOf(RefreshWorker.KEY_EPG_ONLY to epgOnly)).build()
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req)
     }

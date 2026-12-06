@@ -53,6 +53,12 @@ class PlaybackSession(
     var tracks: Tracks by mutableStateOf(Tracks.EMPTY); private set
 
     private var item: MediaItem? = null
+
+    /**
+     * Per i flussi che non permettono di saltare (catchup in .ts): invece di riprendere dentro
+     * lo stesso URL, se ne chiede uno nuovo che parte dalla posizione raggiunta.
+     */
+    var resumeFactory: ((positionMs: Long) -> MediaItem?)? = null
     private var startedAt = 0L
     private var attempts = 0
     private var reconnectJob: Job? = null
@@ -139,7 +145,9 @@ class PlaybackSession(
     /** Dopo un errore definitivo: l'utente preme "Riprova". */
     fun retry() {
         val i = item ?: return
-        play(i, if (live) 0L else player.currentPosition)
+        val pos = if (live) 0L else player.currentPosition
+        resumeFactory?.invoke(pos)?.let { play(it); return }
+        play(i, pos)
     }
 
     private fun reconnect(reason: String) {
@@ -151,12 +159,15 @@ class PlaybackSession(
             return
         }
         status = PlayStatus.Reconnecting(attempts, reason)
-        val resumeAt = if (live) 0L else player.currentPosition
+        var resumeAt = if (live) 0L else player.currentPosition
+        val fresh = resumeFactory?.invoke(resumeAt)
+        if (fresh != null) { item = fresh; resumeAt = 0 }
+        val target = fresh ?: i
         reconnectJob = scope.launch {
             delay((attempts * 1_000L).coerceAtMost(8_000L))
             Log.i(TAG, "Riconnessione #$attempts ($reason)")
             firstFrameSeen = true // non conta come avvio
-            if (resumeAt > 0) player.setMediaItem(i, resumeAt) else player.setMediaItem(i)
+            if (resumeAt > 0) player.setMediaItem(target, resumeAt) else player.setMediaItem(target)
             player.prepare()
             player.playWhenReady = true
         }

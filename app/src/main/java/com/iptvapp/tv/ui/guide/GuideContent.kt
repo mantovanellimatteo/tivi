@@ -63,6 +63,8 @@ import com.iptvapp.tv.ui.components.FocusSurface
 import com.iptvapp.tv.ui.components.RemoteImage
 import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.main.ContentContext
+import com.iptvapp.tv.player.Catchup
+import com.iptvapp.tv.ui.catchup.LocalCatchupNav
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
@@ -127,6 +129,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     LaunchedEffect(notice) { if (notice != null) { delay(3_000); notice = null } }
 
     var groupPicker by remember { mutableStateOf(false) }
+    val catchupNav = LocalCatchupNav.current
     // Nella griglia la barra in alto si nasconde e la guida sale: più canali visibili.
     LaunchedEffect(gridFocused) { onImmersive(gridFocused) }
     val top by animateDpAsState(if (gridFocused) 18.dp else Spacing.TopBarHeight, tween(220), label = "guideTop")
@@ -228,7 +231,8 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                     val p = focusedCell.programme
                                     when {
                                         p == null || (p.start <= now && p.stop > now) -> onOpenChannel(focusedChannel.id)
-                                        p.stop <= now && focusedChannel.catchupDays > 0 -> notice = "Il catchup di questo programma arriva con il prossimo aggiornamento dell'app."
+                                        p.stop <= now && Catchup.isAvailable(focusedChannel, p.start, now) -> catchupNav.play(focusedChannel.id, p.start, p.stop)
+                                        p.stop <= now && focusedChannel.catchupDays > 0 -> notice = "Troppo vecchio: il catchup di questo canale copre ${focusedChannel.catchupDays} giorni."
                                         p.stop <= now -> notice = "Programma già andato in onda: questo canale non ha il catchup."
                                         else -> notice = "Inizia alle ${hhmm(p.start)}: i promemoria arriveranno presto."
                                     }

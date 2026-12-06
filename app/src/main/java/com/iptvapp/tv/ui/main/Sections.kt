@@ -193,6 +193,7 @@ fun SectionContent(
     val scope = rememberCoroutineScope()
     val prefix = "sec$index"
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    val catchupNav = com.iptvapp.tv.ui.catchup.LocalCatchupNav.current
     val contentFocus = remember { FocusRequester() }
     // Dopo aver nascosto qualcosa la card a fuoco sparisce: il fuoco torna nella pagina, non sulla barra in alto.
     fun hide(action: suspend () -> Unit) {
@@ -234,7 +235,7 @@ fun SectionContent(
             }
             items(rows.orEmpty(), key = { it.key }) { spec ->
                 when (spec) {
-                    is RowSpec.Channels -> ChannelRow(spec, ctx, prefix, onOpenChannel, onMenu = { menu = MenuTarget.Channel(it) })
+                    is RowSpec.Channels -> ChannelRow(spec, ctx, prefix, if (spec.catchup) catchupNav::channel else onOpenChannel, onMenu = { menu = MenuTarget.Channel(it) })
                     is RowSpec.Vod -> VodRow(spec, ctx, prefix, onOpenItem, onMenu = { v -> menu = MenuTarget.Group(v.kind, v.groupName) })
                 }
             }

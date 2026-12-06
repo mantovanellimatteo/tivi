@@ -98,6 +98,14 @@ interface EpgDao {
     suspend fun range(channelIds: List<String>, from: Long, to: Long): List<ChannelProgramme>
 
     @Query("SELECT channelId FROM channel_map") suspend fun mappedChannelIds(): List<String>
+
+    /** Programma in onda su un canale a un certo istante. */
+    @Query(
+        """SELECT m.channelId, p.start, p.stop, p.title, p.subtitle, p.description, p.category, p.episode
+           FROM channel_map m JOIN programmes p ON p.epgId = m.epgId
+           WHERE m.channelId = :channelId AND p.start <= :t AND p.stop > :t LIMIT 1"""
+    )
+    suspend fun at(channelId: String, t: Long): ChannelProgramme?
     @Query("SELECT MIN(start) FROM programmes") suspend fun firstStart(): Long?
     @Query("SELECT MAX(stop) FROM programmes") suspend fun lastStop(): Long?
 }

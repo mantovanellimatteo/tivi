@@ -281,7 +281,7 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
 }
 
 @Composable
-private fun SeekBar(fraction: Float, seeking: Boolean, modifier: Modifier) {
+internal fun SeekBar(fraction: Float, seeking: Boolean, modifier: Modifier) {
     var widthPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val f = fraction.coerceIn(0f, 1f)

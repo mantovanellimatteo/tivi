@@ -56,6 +56,8 @@ import com.iptvapp.tv.player.PlayStatus
 import com.iptvapp.tv.ui.components.RemoteImage
 import com.iptvapp.tv.ui.components.ProgressLine
 import com.iptvapp.tv.data.epg.ChannelProgramme
+import com.iptvapp.tv.player.Catchup
+import com.iptvapp.tv.ui.catchup.LocalCatchupNav
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.android.awaitFrame
@@ -148,6 +150,17 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
         overlay = LiveOverlay.None
     }
 
+    val catchupNav = LocalCatchupNav.current
+    /** Il programma in onda, se si può rivedere dall'inizio. */
+    fun restartable(): ChannelProgramme? {
+        val t = System.currentTimeMillis()
+        return nowNext.firstOrNull()?.takeIf { it.start <= t && it.stop > t && Catchup.isAvailable(current, it.start, t) }
+    }
+    val liveActions = buildList<Pair<String, () -> Unit>> {
+        restartable()?.let { p -> add("⟲  Ricomincia dall'inizio (${p.title})" to { catchupNav.play(current.id, p.start, p.stop) }) }
+        if (current.catchupDays > 0) add("↺  Programmi precedenti" to { catchupNav.channel(current.id) })
+    }
+
     fun zap(step: Int) {
         if (list.size < 2) return
         val i = list.indexOfFirst { it.id == current.id }
@@ -180,6 +193,7 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
                         true
                     }
                     Key.Info -> { overlay = LiveOverlay.Banner; bannerTick++; true }
+                    Key.MediaRewind -> { restartable()?.let { p -> catchupNav.play(current.id, p.start, p.stop) }; true }
                     else -> false
                 }
             }
@@ -219,7 +233,7 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
                     bannerTick++
                 }
             })
-            LiveOverlay.Options -> OptionsPanel(session, aspect, onAspect = { aspect = it }, modifier = Modifier.align(Alignment.CenterEnd))
+            LiveOverlay.Options -> OptionsPanel(session, aspect, onAspect = { aspect = it }, modifier = Modifier.align(Alignment.CenterEnd), actions = liveActions)
             else -> Unit
         }
     }
