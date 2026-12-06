@@ -114,9 +114,17 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
     val dao = LocalContext.current.app.db.content()
     val groups by produceState<List<GroupEntity>>(emptyList(), sourceId) { value = dao.groups(sourceId, ContentKind.LIVE) }
     var group by remember { mutableStateOf(current.groupName) }
+    val app = LocalContext.current.app
+    val settings = app.settingsState.value
     val channels by produceState<List<ChannelEntity>?>(null, group) {
         delay(if (group == current.groupName) 0 else 320) // scorrendo i gruppi non carica ogni passaggio
-        value = dao.channelsInGroup(sourceId, group)
+        value = dao.channelsInGroup(sourceId, group).filter { it.id == current.id || !settings.isChannelHidden(it.id) }
+    }
+    // Programma in onda per i canali del gruppo mostrato.
+    val onAir by produceState<Map<String, String>>(emptyMap(), channels) {
+        val ids = channels?.map { it.id }.orEmpty()
+        if (ids.isEmpty()) return@produceState
+        value = app.epgDb.epg().current(ids.take(900), System.currentTimeMillis()).associate { it.channelId to it.title }
     }
     Box(Modifier.fillMaxHeight().width(980.dp).background(LeftScrim)) {
         Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
@@ -126,7 +134,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                 val initial = groups.indexOfFirst { it.name == current.groupName }.coerceAtLeast(0)
                 val state = rememberLazyListState(initialFirstVisibleItemIndex = (initial - 3).coerceAtLeast(0))
                 LazyColumn(state = state, modifier = Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    itemsIndexed(groups, key = { _, g -> g.name }) { _, g ->
+                    itemsIndexed(groups.filter { it.name == current.groupName || !settings.isGroupHidden(ContentKind.LIVE, it.name) }, key = { _, g -> g.name }) { _, g ->
                         PanelRow(onClick = { group = g.name }, onFocus = { group = g.name }) { _, fg ->
                             Text(g.name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text("${g.count}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
@@ -149,7 +157,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                     ) {
                         itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
                             PanelRow(onClick = { onPick(ch) }, focusRequester = if (i == start.coerceAtLeast(0)) focus else null) { _, fg ->
-                                ChannelLine(ch.number, ch.name, ch.logo, fg, playing = ch.id == current.id)
+                                ChannelLine(ch.number, ch.name, ch.logo, fg, playing = ch.id == current.id, extra = onAir[ch.id])
                             }
                         }
                     }

@@ -203,7 +203,7 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
             channelCount++; sort++; pending++
             countGroup(ContentKind.LIVE, group)
             channels += ChannelEntity(
-                id = "$sourceId:L:${remoteId ?: sort}", sourceId = sourceId, name = name, number = number ?: channelCount,
+                id = "$sourceId:L:${remoteId ?: ("m" + Integer.toHexString("$name|$url".hashCode()))}", sourceId = sourceId, name = name, number = number ?: channelCount,
                 groupName = group, logo = logo, tvgId = tvgId, url = url, catchupDays = catchupDays,
                 catchupType = catchupType, catchupSource = catchupSource, remoteId = remoteId, sort = sort,
             )

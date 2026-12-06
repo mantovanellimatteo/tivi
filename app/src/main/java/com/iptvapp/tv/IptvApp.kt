@@ -14,12 +14,19 @@ import com.iptvapp.tv.data.db.AppDatabase
 import com.iptvapp.tv.data.settings.SettingsRepository
 import com.iptvapp.tv.data.source.SourceImporter
 import com.iptvapp.tv.data.user.UserDatabase
+import com.iptvapp.tv.data.epg.EpgDatabase
+import com.iptvapp.tv.data.epg.EpgImporter
+import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.work.Refresh
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import com.iptvapp.tv.data.settings.AppSettings
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -38,11 +45,21 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     }
     val db: AppDatabase by lazy { AppDatabase.create(this) }
     val userDb: UserDatabase by lazy { UserDatabase.create(this) }
+    val epgDb: EpgDatabase by lazy { EpgDatabase.create(this) }
+    val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir) }
+
+    /** URL della guida per una sorgente: quello scelto dall'utente, altrimenti quello indicato dalla playlist/server. */
+    suspend fun epgUrlFor(source: Source): String? =
+        source.epgUrl.ifBlank { db.content().state(source.id)?.detectedEpgUrl.orEmpty() }.trim().ifBlank { null }
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
     val importer: SourceImporter by lazy { SourceImporter(db, http, cacheDir) }
 
+    /** Ultime impostazioni lette, sempre disponibili in modo sincrono per l'interfaccia. */
+    val settingsState: StateFlow<AppSettings> by lazy { settings.settings.stateIn(appScope, SharingStarted.Eagerly, AppSettings()) }
+
     override fun onCreate() {
         super.onCreate()
+        settingsState // inizia subito a leggere le impostazioni
         // Ripianifica l'aggiornamento automatico ogni volta che cambia l'intervallo.
         appScope.launch {
             settings.settings.map { it.refreshHours }.distinctUntilChanged().collect { Refresh.schedulePeriodic(this@IptvApp, it) }
@@ -53,7 +70,11 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
             val src = s.activeSource ?: return@launch
             val last = db.content().state(src.id)?.lastRefresh ?: 0L
             val maxAge = TimeUnit.HOURS.toMillis(s.refreshHours.coerceAtLeast(1).toLong())
-            if (s.refreshHours > 0 && System.currentTimeMillis() - last > maxAge) Refresh.runNow(this@IptvApp)
+            val now = System.currentTimeMillis()
+            if (s.refreshHours > 0 && now - last > maxAge) { Refresh.runNow(this@IptvApp); return@launch }
+            // Playlist recente ma guida mancante o vecchia: si aggiorna solo la guida.
+            val epg = epgDb.epg().state(src.id)
+            if (epgUrlFor(src) != null && (epg == null || epg.url != epgUrlFor(src) || now - epg.lastRefresh > maxAge)) Refresh.runNow(this@IptvApp, epgOnly = true)
         }
     }
 

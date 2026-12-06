@@ -54,6 +54,8 @@ import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.user.HistoryEntity
 import com.iptvapp.tv.player.PlayStatus
 import com.iptvapp.tv.ui.components.RemoteImage
+import com.iptvapp.tv.ui.components.ProgressLine
+import com.iptvapp.tv.data.epg.ChannelProgramme
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.android.awaitFrame
@@ -102,7 +104,16 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
     val rootFocus = remember { FocusRequester() }
 
     // Elenco per lo zapping: il gruppo del canale corrente, nell'ordine della playlist.
-    LaunchedEffect(current.groupName) { list = dao.channelsInGroup(current.sourceId, current.groupName).ifEmpty { listOf(current) } }
+    LaunchedEffect(current.groupName) {
+        val s = app.settingsState.value
+        list = dao.channelsInGroup(current.sourceId, current.groupName).filter { it.id == current.id || !s.isChannelHidden(it.id) }.ifEmpty { listOf(current) }
+    }
+    // Programma in onda e successivo, aggiornati a ogni cambio canale e ogni minuto.
+    var minute by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(60_000); minute++ } }
+    val nowNext by produceState<List<ChannelProgramme>>(emptyList(), current.id, minute) {
+        value = app.epgDb.epg().upcoming(current.id, System.currentTimeMillis())
+    }
 
     // Il flusso parte 300 ms dopo l'ultimo tasto: si può scorrere veloce senza aprire ogni canale.
     LaunchedEffect(current.id) {
@@ -191,7 +202,7 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
         AnimatedVisibility(
             visible = overlay == LiveOverlay.Banner, enter = fadeIn(tween(150)), exit = fadeOut(tween(250)),
             modifier = Modifier.align(Alignment.BottomCenter),
-        ) { ChannelBanner(current, list, session.videoInfo) }
+        ) { ChannelBanner(current, list, session.videoInfo, nowNext) }
 
         if (digits.isNotEmpty()) NumberEntry(digits, digitsMiss, Modifier.align(Alignment.TopEnd).padding(36.dp))
 
@@ -218,10 +229,13 @@ private val BannerScrim = Brush.verticalGradient(listOf(Color.Transparent, Color
 
 /** Banner in basso: logo, numero, nome, gruppo, formato video e ora. */
 @Composable
-private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?) {
+private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?, nowNext: List<ChannelProgramme>) {
     val clock = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
     val pos = list.indexOfFirst { it.id == ch.id }
-    Box(Modifier.fillMaxWidth().height(260.dp).background(BannerScrim), contentAlignment = Alignment.BottomStart) {
+    val t = System.currentTimeMillis()
+    val on = nowNext.firstOrNull()?.takeIf { it.start <= t }
+    val next = if (on != null) nowNext.getOrNull(1) else nowNext.firstOrNull()
+    Box(Modifier.fillMaxWidth().height(if (on != null || next != null) 330.dp else 260.dp).background(BannerScrim), contentAlignment = Alignment.BottomStart) {
         Row(Modifier.fillMaxWidth().padding(start = 56.dp, end = 56.dp, bottom = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(150.dp, 96.dp).background(Color.White.copy(alpha = 0.1f), AppShapes.Card), contentAlignment = Alignment.Center) {
                 if (ch.logo.isNullOrBlank()) Text(ch.name.take(3).uppercase(), style = MaterialTheme.typography.headlineSmall, color = AppColors.TextSecondary)
@@ -242,6 +256,19 @@ private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInf
                         ch.groupName + if (pos >= 0 && list.size > 1) "  ·  ${pos + 1} di ${list.size}" else "",
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                     )
+                }
+                if (on != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(on.title, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text("${clock.format(Date(on.start))} – ${clock.format(Date(on.stop))}", style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    ProgressLine(on.progress(t), Modifier.width(520.dp))
+                }
+                if (next != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Dopo  ${clock.format(Date(next.start))}  ${next.title}", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("▲▼ cambia canale   ◀ elenco canali   ▶ recenti   OK opzioni", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)

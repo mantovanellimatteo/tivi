@@ -53,7 +53,7 @@ import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-val Sections = listOf("Per te", "Live TV", "Film", "Serie TV", "Catchup")
+val Sections = listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV", "Catchup")
 
 private val TopScrim = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent))
 
@@ -105,7 +105,8 @@ fun MainScreen(
     }
 
     val atTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40 } }
-    val navAlpha by animateFloatAsState(if (navHasFocus || atTop) 1f else 0f, tween(200), label = "navAlpha")
+    var immersive by remember { mutableStateOf(false) } // la guida chiede tutto lo schermo
+    val navAlpha by animateFloatAsState(if (navHasFocus || (atTop && !immersive)) 1f else 0f, tween(200), label = "navAlpha")
 
     CompositionLocalProvider(LocalFocusMemory provides memory) {
         Box(Modifier.fillMaxSize()) {
@@ -117,6 +118,7 @@ fun MainScreen(
                     onOpenItem = onOpenItem,
                     onOpenChannel = onOpenChannel,
                     onPlay = onPlay,
+                    onImmersive = { immersive = it },
                     modifier = Modifier.focusRequester(contentRequester).focusRestorer(),
                 )
             }

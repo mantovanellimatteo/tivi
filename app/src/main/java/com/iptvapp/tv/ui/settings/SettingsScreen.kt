@@ -50,7 +50,7 @@ private data class Category(val title: String, val icon: ImageVector, val descri
 private val categories = listOf(
     Category("Sorgenti", Icons.Rounded.Link, "Playlist M3U o server Xtream: URL completo oppure URL base con utente e password."),
     Category("Guida TV", Icons.Rounded.CalendarMonth, "URL della guida XMLTV e intervallo di aggiornamento automatico."),
-    Category("Contenuti nascosti", Icons.Rounded.VisibilityOff, "Canali, gruppi e categorie che hai nascosto. Selezionali per renderli di nuovo visibili."),
+    Category("Contenuti nascosti", Icons.Rounded.VisibilityOff, "Canali, gruppi e categorie da nascondere o rendere di nuovo visibili."),
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
     Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per registrazioni, sincronizzazione e impostazioni condivise."),
     Category("Aspetto", Icons.Rounded.Palette, "Colore principale e animazioni."),
@@ -81,9 +81,13 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit) {
             }
         }
         val c = categories[current]
-        if (current == 0) {
+        if (current <= 2) {
             Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
-                SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
+                when (current) {
+                    0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
+                    1 -> EpgPanel(onEditSource = onEditSource)
+                    else -> HiddenPanel()
+                }
             }
         } else Column(Modifier.padding(start = 56.dp, top = 80.dp, end = Spacing.ScreenH)) {
             Icon(c.icon, null, tint = AppColors.Primary, modifier = Modifier.size(48.dp))

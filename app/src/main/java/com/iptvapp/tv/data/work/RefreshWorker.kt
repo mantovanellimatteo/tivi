@@ -17,18 +17,30 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
-/** Scarica di nuovo la playlist della sorgente attiva (la guida TV si aggiungerà allo Step 4). */
+/** Scarica di nuovo la playlist della sorgente attiva e poi la sua guida TV. */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext.app
         val source = app.settings.current().activeSource ?: return Result.success()
-        val res = app.importer.refresh(source) { msg -> setProgressAsync(workDataOf(KEY_MSG to msg)) }
-        return if (res.isSuccess) Result.success()
-        else if (runAttemptCount < 2) Result.retry()
-        else Result.failure(workDataOf(KEY_MSG to (res.exceptionOrNull()?.message ?: "Errore")))
+        val report: (String) -> Unit = { msg -> setProgressAsync(workDataOf(KEY_MSG to msg)) }
+        if (!inputData.getBoolean(KEY_EPG_ONLY, false)) {
+            val res = app.importer.refresh(source, report)
+            if (res.isFailure) {
+                return if (runAttemptCount < 2) Result.retry()
+                else Result.failure(workDataOf(KEY_MSG to (res.exceptionOrNull()?.message ?: "Errore")))
+            }
+        }
+        // La guida è un di più: se fallisce, la playlist resta valida (l'errore si vede nelle impostazioni).
+        app.epgUrlFor(source)?.let { url ->
+            app.epgImporter.refresh(source.id, url, source.userAgent, app.db.content().allChannels(source.id), report)
+        }
+        return Result.success()
     }
 
-    companion object { const val KEY_MSG = "msg" }
+    companion object {
+        const val KEY_MSG = "msg"
+        const val KEY_EPG_ONLY = "epgOnly"
+    }
 }
 
 data class RefreshStatus(val running: Boolean, val message: String?)
@@ -48,8 +60,9 @@ object Refresh {
         wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, req)
     }
 
-    fun runNow(context: Context) {
-        val req = OneTimeWorkRequestBuilder<RefreshWorker>().setConstraints(network).build()
+    fun runNow(context: Context, epgOnly: Boolean = false) {
+        val req = OneTimeWorkRequestBuilder<RefreshWorker>().setConstraints(network)
+            .setInputData(workDataOf(RefreshWorker.KEY_EPG_ONLY to epgOnly)).build()
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req)
     }
 

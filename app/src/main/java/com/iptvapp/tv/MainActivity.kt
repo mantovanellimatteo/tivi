@@ -32,7 +32,10 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG_TOOLS) return
         val url = intent?.getStringExtra("m3u") ?: return
         lifecycleScope.launch {
-            app.settings.upsertSource(Source(name = intent.getStringExtra("name") ?: "Test", kind = SourceKind.M3U, url = url), makeActive = true)
+            val existing = app.settings.current().sources.firstOrNull { it.url == url }
+            val src = (existing ?: Source(name = intent.getStringExtra("name") ?: "Test", kind = SourceKind.M3U, url = url))
+                .let { s -> intent.getStringExtra("epg")?.let { s.copy(epgUrl = it) } ?: s }
+            app.settings.upsertSource(src, makeActive = true)
             Refresh.runNow(this@MainActivity)
         }
     }

@@ -118,6 +118,9 @@ interface ContentDao {
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND groupName = :group ORDER BY sort")
     suspend fun channelsInGroup(sourceId: String, group: String): List<ChannelEntity>
 
+    @Query("SELECT * FROM channels WHERE sourceId = :sourceId ORDER BY sort")
+    suspend fun allChannels(sourceId: String): List<ChannelEntity>
+
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId ORDER BY sort LIMIT :limit")
     suspend fun firstChannels(sourceId: String, limit: Int): List<ChannelEntity>
 

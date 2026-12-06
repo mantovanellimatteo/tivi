@@ -47,6 +47,20 @@ import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
+import com.iptvapp.tv.data.epg.ChannelProgramme
+import com.iptvapp.tv.data.settings.AppSettings
+import com.iptvapp.tv.ui.components.ActionDialog
+import com.iptvapp.tv.ui.components.DialogAction
+import com.iptvapp.tv.ui.components.rememberAppSettings
+import com.iptvapp.tv.ui.guide.GuideContent
 
 /** Identifica i dati da mostrare: cambia quando cambia sorgente o finisce un aggiornamento. */
 data class ContentContext(val sourceId: String, val version: Long)
@@ -56,39 +70,60 @@ sealed interface RowSpec {
     val title: String
 
     class Channels(override val key: String, override val title: String, val catchup: Boolean = false, val load: suspend () -> List<ChannelEntity>) : RowSpec
-    class Vod(override val key: String, override val title: String, val load: suspend () -> List<VodEntity>) : RowSpec
+    class Vod(override val key: String, override val title: String, val group: String? = null, val kind: Int = 0, val load: suspend () -> List<VodEntity>) : RowSpec
 }
 
 private const val ROW_LIMIT = 40
 
 @Composable
-private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int): List<GroupEntity>? {
+private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int, settings: AppSettings): List<GroupEntity>? {
     val flow = remember(ctx.sourceId, kind) { dao.observeGroups(ctx.sourceId, kind) }
-    return flow.collectAsState(initial = null).value
+    val all = flow.collectAsState(initial = null).value ?: return null
+    return remember(all, settings.hiddenGroups) { all.filterNot { settings.isGroupHidden(kind, it.name) } }
+}
+
+/** Indici delle sezioni (vedi [Sections]). */
+object SectionIndex {
+    const val HOME = 0
+    const val LIVE = 1
+    const val GUIDE = 2
+    const val MOVIES = 3
+    const val SERIES = 4
+    const val CATCHUP = 5
 }
 
 @Composable
-private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao): List<RowSpec>? {
+private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: AppSettings): List<RowSpec>? {
     val id = ctx.sourceId
+    val visible: (List<ChannelEntity>) -> List<ChannelEntity> = { list ->
+        list.filterNot { settings.isChannelHidden(it.id) || settings.isGroupHidden(ContentKind.LIVE, it.groupName) }
+    }
     return when (index) {
-        0 -> remember(ctx) {
+        SectionIndex.HOME -> remember(ctx, settings.hiddenGroups, settings.hiddenChannels) {
             listOf(
-                RowSpec.Channels("ch", "Canali") { dao.firstChannels(id, ROW_LIMIT) },
-                RowSpec.Vod("rm", "Film aggiunti di recente") { dao.recentVod(id, ContentKind.MOVIE, ROW_LIMIT) },
-                RowSpec.Vod("rs", "Serie aggiunte di recente") { dao.recentVod(id, ContentKind.SERIES, ROW_LIMIT) },
+                RowSpec.Channels("ch", "Canali") { visible(dao.firstChannels(id, ROW_LIMIT * 2)).take(ROW_LIMIT) },
+                RowSpec.Vod("rm", "Film aggiunti di recente") { dao.recentVod(id, ContentKind.MOVIE, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(ContentKind.MOVIE, it.groupName) }.take(ROW_LIMIT) },
+                RowSpec.Vod("rs", "Serie aggiunte di recente") { dao.recentVod(id, ContentKind.SERIES, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(ContentKind.SERIES, it.groupName) }.take(ROW_LIMIT) },
             )
         }
-        1 -> groups(dao, ctx, ContentKind.LIVE)?.map { g -> RowSpec.Channels("g:${g.name}", g.name) { dao.channelsInGroup(id, g.name) } }
-        2, 3 -> {
-            val kind = if (index == 2) ContentKind.MOVIE else ContentKind.SERIES
-            groups(dao, ctx, kind)?.let { list ->
-                if (list.isEmpty()) emptyList() else listOf<RowSpec>(RowSpec.Vod("recent", "Aggiunti di recente") { dao.recentVod(id, kind, ROW_LIMIT) }) +
-                    list.map { g -> RowSpec.Vod("g:${g.name}", g.name) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
+        SectionIndex.LIVE -> groups(dao, ctx, ContentKind.LIVE, settings)?.let { list ->
+            remember(list, settings.hiddenChannels) {
+                list.map { g -> RowSpec.Channels("g:${g.name}", g.name) { visible(dao.channelsInGroup(id, g.name)) } }
+            }
+        }
+        SectionIndex.MOVIES, SectionIndex.SERIES -> {
+            val kind = if (index == SectionIndex.MOVIES) ContentKind.MOVIE else ContentKind.SERIES
+            groups(dao, ctx, kind, settings)?.let { list ->
+                remember(list) {
+                    if (list.isEmpty()) emptyList() else listOf<RowSpec>(RowSpec.Vod("recent", "Aggiunti di recente") {
+                        dao.recentVod(id, kind, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(kind, it.groupName) }.take(ROW_LIMIT)
+                    }) + list.map { g -> RowSpec.Vod("g:${g.name}", g.name, group = g.name, kind = kind) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
+                }
             }
         }
         else -> {
-            val st by produceState<List<RowSpec>?>(null, ctx) {
-                value = dao.catchupChannels(id).groupBy { it.groupName }.map { (g, list) ->
+            val st by produceState<List<RowSpec>?>(null, ctx, settings.hiddenGroups, settings.hiddenChannels) {
+                value = visible(dao.catchupChannels(id)).groupBy { it.groupName }.map { (g, list) ->
                     RowSpec.Channels("c:$g", g, catchup = true) { list }
                 }
             }
@@ -99,7 +134,11 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao): List<RowS
 
 @Composable
 private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroInfo? {
-    val kind = when (index) { 0, 2 -> ContentKind.MOVIE; 3 -> ContentKind.SERIES; else -> return null }
+    val kind = when (index) {
+        SectionIndex.HOME, SectionIndex.MOVIES -> ContentKind.MOVIE
+        SectionIndex.SERIES -> ContentKind.SERIES
+        else -> return null
+    }
     val hero by produceState<HeroInfo?>(null, ctx, kind) {
         val pick = dao.recentVod(ctx.sourceId, kind, 30).filter { !it.poster.isNullOrBlank() }.randomOrNull()
             ?: dao.recentVod(ctx.sourceId, if (kind == ContentKind.MOVIE) ContentKind.SERIES else ContentKind.MOVIE, 30)
@@ -117,10 +156,17 @@ private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroInfo?
 private val emptyText = listOf(
     "Nessun contenuto da mostrare.",
     "Nessun canale in questa playlist.",
+    "",
     "Nessun film in questa playlist.",
     "Nessuna serie in questa playlist.",
     "Nessun canale con catchup in questa playlist.",
 )
+
+/** Bersaglio del menu "tieni premuto OK". */
+private sealed interface MenuTarget {
+    class Channel(val ch: ChannelEntity) : MenuTarget
+    class Group(val kind: Int, val name: String) : MenuTarget
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -131,18 +177,36 @@ fun SectionContent(
     onOpenItem: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
     onPlay: (String) -> Unit,
+    onImmersive: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val dao = LocalContext.current.app.db.content()
-    val rows = rowsFor(index, ctx, dao)
+    if (index == SectionIndex.GUIDE) {
+        GuideContent(ctx, onOpenChannel, onImmersive, modifier)
+        return
+    }
+    LaunchedEffect(Unit) { onImmersive(false) }
+    val app = LocalContext.current.app
+    val dao = app.db.content()
+    val settings = rememberAppSettings()
+    val rows = rowsFor(index, ctx, dao, settings)
     val hero = heroFor(index, ctx, dao)
     val scope = rememberCoroutineScope()
     val prefix = "sec$index"
+    var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    val contentFocus = remember { FocusRequester() }
+    // Dopo aver nascosto qualcosa la card a fuoco sparisce: il fuoco torna nella pagina, non sulla barra in alto.
+    fun hide(action: suspend () -> Unit) {
+        scope.launch {
+            action()
+            delay(250)
+            runCatching { contentFocus.requestFocus() }
+        }
+    }
 
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberVerticalPivot()) {
         LazyColumn(
             state = listState,
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.focusRequester(contentFocus).fillMaxSize(),
             contentPadding = PaddingValues(bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.RowGap),
         ) {
@@ -162,7 +226,7 @@ fun SectionContent(
             } else {
                 item(key = "top") { Spacer(Modifier.height(Spacing.TopBarHeight + 8.dp)) }
             }
-            if (index == 0) item(key = "continue") { ContinueRow(prefix, onPlay) }
+            if (index == SectionIndex.HOME) item(key = "continue") { ContinueRow(prefix, onPlay) }
             if (rows != null && rows.isEmpty()) {
                 item(key = "empty") {
                     Text(emptyText[index], style = MaterialTheme.typography.titleLarge, color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH, top = 24.dp))
@@ -170,41 +234,73 @@ fun SectionContent(
             }
             items(rows.orEmpty(), key = { it.key }) { spec ->
                 when (spec) {
-                    is RowSpec.Channels -> ChannelRow(spec, ctx, prefix, onOpenChannel)
-                    is RowSpec.Vod -> VodRow(spec, ctx, prefix, onOpenItem)
+                    is RowSpec.Channels -> ChannelRow(spec, ctx, prefix, onOpenChannel, onMenu = { menu = MenuTarget.Channel(it) })
+                    is RowSpec.Vod -> VodRow(spec, ctx, prefix, onOpenItem, onMenu = { v -> menu = MenuTarget.Group(v.kind, v.groupName) })
                 }
             }
         }
     }
+
+    when (val m = menu) {
+        is MenuTarget.Channel -> ActionDialog(
+            m.ch.name, m.ch.groupName,
+            listOf(
+                DialogAction("Nascondi canale", Icons.Rounded.VisibilityOff) { hide { app.settings.setChannelHidden(m.ch.id, true) } },
+                DialogAction("Nascondi gruppo «${m.ch.groupName}»", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(ContentKind.LIVE, m.ch.groupName, true) } },
+                DialogAction("Annulla", null) {},
+            ),
+            onDismiss = { menu = null },
+        )
+        is MenuTarget.Group -> ActionDialog(
+            m.name, if (m.kind == ContentKind.SERIES) "Categoria di serie TV" else "Categoria di film",
+            listOf(
+                DialogAction("Nascondi categoria", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.kind, m.name, true) } },
+                DialogAction("Annulla", null) {},
+            ),
+            onDismiss = { menu = null },
+        )
+        null -> Unit
+    }
 }
 
 @Composable
-private fun ChannelRow(spec: RowSpec.Channels, ctx: ContentContext, prefix: String, onOpen: (String) -> Unit) {
-    val items by produceState<List<ChannelEntity>?>(null, ctx, spec.key) { value = spec.load() }
+private fun ChannelRow(spec: RowSpec.Channels, ctx: ContentContext, prefix: String, onOpen: (String) -> Unit, onMenu: (ChannelEntity) -> Unit) {
+    val app = LocalContext.current.app
+    val items by produceState<List<ChannelEntity>?>(null, ctx, spec) { value = spec.load() }
     val list = items
+    // Programma in onda adesso, per tutti i canali della riga in una sola lettura.
+    val now by produceState<Map<String, ChannelProgramme>>(emptyMap(), list) {
+        if (list.isNullOrEmpty()) return@produceState
+        val t = System.currentTimeMillis()
+        value = app.epgDb.epg().current(list.map { it.id }, t).associateBy { it.channelId }
+    }
     if (list != null && list.isEmpty()) return
+    val t = remember(now) { System.currentTimeMillis() }
     ContentRow(spec.title) {
         if (list == null) skeleton(CardSize.ChannelW, CardSize.ChannelH)
         else items(list, key = { it.id }) { ch ->
+            val p = now[ch.id]
             ChannelCard(
                 name = ch.name, number = ch.number, logo = ch.logo,
-                subtitle = if (spec.catchup) "Catchup ${ch.catchupDays} giorni" else null,
+                subtitle = p?.title ?: if (spec.catchup) "Catchup ${ch.catchupDays} giorni" else null,
+                progress = p?.progress(t),
                 badge = if (!spec.catchup && ch.catchupDays > 0) "↺" else null,
                 focusKey = "$prefix/${spec.key}/${ch.id}", onClick = { onOpen(ch.id) },
+                onLongClick = { onMenu(ch) },
             )
         }
     }
 }
 
 @Composable
-private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpen: (String) -> Unit) {
-    val items by produceState<List<VodEntity>?>(null, ctx, spec.key) { value = spec.load() }
+private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpen: (String) -> Unit, onMenu: (VodEntity) -> Unit) {
+    val items by produceState<List<VodEntity>?>(null, ctx, spec) { value = spec.load() }
     val list = items
     if (list != null && list.isEmpty()) return
     ContentRow(spec.title) {
         if (list == null) skeleton(CardSize.PosterW, CardSize.PosterH)
         else items(list, key = { it.id }) { v ->
-            PosterCard(v.name, v.poster, "$prefix/${spec.key}/${v.id}", onClick = { onOpen(v.id) })
+            PosterCard(v.name, v.poster, "$prefix/${spec.key}/${v.id}", onClick = { onOpen(v.id) }, onLongClick = { onMenu(v) })
         }
     }
 }

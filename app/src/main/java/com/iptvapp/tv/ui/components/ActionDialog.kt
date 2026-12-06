@@ -1,0 +1,64 @@
+package com.iptvapp.tv.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.iptvapp.tv.app
+import com.iptvapp.tv.data.settings.AppSettings
+import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.AppShapes
+import kotlinx.coroutines.android.awaitFrame
+
+class DialogAction(val label: String, val icon: ImageVector?, val onClick: () -> Unit)
+
+/** Piccolo menu di azioni (es. tenendo premuto OK su una card). Il fuoco resta dentro il dialogo. */
+@Composable
+fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, onDismiss: () -> Unit, focusIndex: Int = 0) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val first = remember { FocusRequester() }
+        LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }
+        Column(
+            Modifier.width(520.dp).background(AppColors.SurfaceHigh, AppShapes.CardLarge).padding(28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+            Spacer(Modifier.height(8.dp))
+            // Elenco scorrevole: serve anche per scegliere fra molti gruppi.
+            LazyColumn(Modifier.heightIn(max = 380.dp), state = rememberLazyListState(initialFirstVisibleItemIndex = (focusIndex - 2).coerceAtLeast(0)), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp)) {
+                itemsIndexed(actions) { i, a ->
+                    PillButton(a.label, a.icon, onClick = { a.onClick(); onDismiss() }, focusRequester = if (i == focusIndex) first else null)
+                }
+            }
+        }
+    }
+}
+
+/** Impostazioni correnti (la prima lettura è immediata: DataStore le tiene in memoria). */
+@Composable
+fun rememberAppSettings(): AppSettings {
+    val app = LocalContext.current.app
+    return app.settingsState.collectAsState().value
+}

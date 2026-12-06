@@ -41,11 +41,20 @@ data class AppSettings(
     val activeSourceId: String? = null,
     /** Aggiornamento automatico di playlist e guida, in ore. 0 = disattivato. */
     val refreshHours: Int = 12,
+    /** Gruppi nascosti, come "tipo:nome" (tipo = ContentKind: 0 live, 1 film, 2 serie). */
     val hiddenGroups: Set<String> = emptySet(),
+    /** Id dei canali nascosti. */
     val hiddenChannels: Set<String> = emptySet(),
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
+
+    fun isGroupHidden(kind: Int, name: String) = groupKey(kind, name) in hiddenGroups
+    fun isChannelHidden(id: String) = id in hiddenChannels
+
+    companion object {
+        fun groupKey(kind: Int, name: String) = "$kind:$name"
+    }
 }
 
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
@@ -84,6 +93,15 @@ class SettingsRepository(context: Context) {
     suspend fun upsertSource(source: Source, makeActive: Boolean) = update("sources", "activeSourceId") { s ->
         val list = if (s.sources.any { it.id == source.id }) s.sources.map { if (it.id == source.id) source else it } else s.sources + source
         s.copy(sources = list, activeSourceId = if (makeActive || s.activeSourceId == null) source.id else s.activeSourceId)
+    }
+
+    suspend fun setGroupHidden(kind: Int, name: String, hidden: Boolean) = update("hiddenGroups") { s ->
+        val k = AppSettings.groupKey(kind, name)
+        s.copy(hiddenGroups = if (hidden) s.hiddenGroups + k else s.hiddenGroups - k)
+    }
+
+    suspend fun setChannelHidden(id: String, hidden: Boolean) = update("hiddenChannels") { s ->
+        s.copy(hiddenChannels = if (hidden) s.hiddenChannels + id else s.hiddenChannels - id)
     }
 
     suspend fun removeSource(id: String) = update("sources", "activeSourceId") { s ->
