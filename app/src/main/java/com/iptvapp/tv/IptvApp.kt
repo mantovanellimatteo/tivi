@@ -13,6 +13,7 @@ import coil3.request.crossfade
 import com.iptvapp.tv.data.db.AppDatabase
 import com.iptvapp.tv.data.settings.SettingsRepository
 import com.iptvapp.tv.data.source.SourceImporter
+import com.iptvapp.tv.data.user.UserDatabase
 import com.iptvapp.tv.data.work.Refresh
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
             .build()
     }
     val db: AppDatabase by lazy { AppDatabase.create(this) }
+    val userDb: UserDatabase by lazy { UserDatabase.create(this) }
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
     val importer: SourceImporter by lazy { SourceImporter(db, http, cacheDir) }
 

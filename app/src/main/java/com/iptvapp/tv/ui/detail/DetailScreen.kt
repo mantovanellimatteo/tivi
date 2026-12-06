@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,11 +39,11 @@ import com.iptvapp.tv.app
 import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.db.EpisodeEntity
 import com.iptvapp.tv.data.db.VodEntity
-import com.iptvapp.tv.data.settings.SourceKind
-import com.iptvapp.tv.data.source.SourceUrls
-import com.iptvapp.tv.data.source.XtreamClient
-import com.iptvapp.tv.data.source.int
-import com.iptvapp.tv.data.source.str
+import com.iptvapp.tv.data.source.loadEpisodes
+import com.iptvapp.tv.data.user.ProgressEntity
+import com.iptvapp.tv.ui.player.formatTime
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.iptvapp.tv.ui.components.Backdrop
 import com.iptvapp.tv.ui.components.ContentRow
 import com.iptvapp.tv.ui.components.MetaLine
@@ -52,12 +53,10 @@ import com.iptvapp.tv.ui.components.WideCard
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 
 /** Scheda di un film o di una serie. Voti esterni, cast e trailer arriveranno allo Step 6. */
 @Composable
-fun DetailScreen(id: String) {
+fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
     val app = LocalContext.current.app
     val item by produceState<VodEntity?>(null, id) { value = app.db.content().vod(id) }
     val v = item ?: return
@@ -67,11 +66,19 @@ fun DetailScreen(id: String) {
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { awaitFrame(); playFocus.requestFocus() }
     var season by rememberSaveable { mutableIntStateOf(-1) }
+    // Al ritorno dal player si rileggono i punti di visione.
+    var resumeTick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++ }
+    val progress by produceState<Map<String, ProgressEntity>>(emptyMap(), id, resumeTick, episodes) {
+        val dao = app.userDb.user()
+        val list = if (v.kind == ContentKind.SERIES) dao.progressForSeries(v.id) else listOfNotNull(dao.progress(v.id))
+        value = list.associateBy { it.itemId }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Backdrop(v.poster, v.name, Modifier.fillMaxWidth().height(440.dp))
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.RowGap)) {
-            item { Header(v, playFocus) }
+            item { Header(v, playFocus, playLabel(v, episodes, progress), progress[v.id], onPlay) }
             val eps = episodes
             if (v.kind == ContentKind.SERIES) {
                 if (eps == null) {
@@ -99,8 +106,9 @@ fun DetailScreen(id: String) {
                                 WideCard(
                                     title = "${e.episode}. ${e.title.removePrefix(v.name).trim(' ', '-', '.', ':').ifBlank { "Episodio ${e.episode}" }}",
                                     subtitle = e.durationSec?.let { "${it / 60} min" },
-                                    image = e.poster ?: v.poster, progress = null,
-                                    focusKey = "ep/${e.id}", onClick = {},
+                                    image = e.poster ?: v.poster,
+                                    progress = progress[e.id]?.let { p -> if (p.finished) 1f else p.fraction },
+                                    focusKey = "ep/${e.id}", onClick = { onPlay(e.id, -1) },
                                 )
                             }
                         }
@@ -113,7 +121,7 @@ fun DetailScreen(id: String) {
 }
 
 @Composable
-private fun Header(v: VodEntity, playFocus: FocusRequester) {
+private fun Header(v: VodEntity, playFocus: FocusRequester, playText: String, movieProgress: ProgressEntity?, onPlay: (String, Long) -> Unit) {
     Row(Modifier.padding(start = Spacing.ScreenH, top = 110.dp, end = Spacing.ScreenH), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.width(580.dp)) {
             Text(v.name, style = MaterialTheme.typography.displayMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -126,7 +134,10 @@ private fun Header(v: VodEntity, playFocus: FocusRequester) {
             )
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Riproduci", Icons.Rounded.PlayArrow, onClick = {}, focusRequester = playFocus)
+                val resume = movieProgress?.takeIf { !it.finished && it.positionMs > 30_000 }
+                // Serie: il player sceglie l'episodio (ultimo iniziato o successivo). Film: riprende dal punto salvato.
+                PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (v.kind == ContentKind.SERIES || resume != null) -1 else 0) }, focusRequester = playFocus)
+                if (resume != null) PillButton("Dall'inizio", Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) })
                 PillButton("Trailer", Icons.Rounded.Movie, onClick = {})
                 PillButton("La mia lista", Icons.Rounded.Add, onClick = {})
             }
@@ -136,34 +147,17 @@ private fun Header(v: VodEntity, playFocus: FocusRequester) {
     }
 }
 
-/** Episodi: dal database per le playlist M3U, dal server (get_series_info) per Xtream. */
-private suspend fun loadEpisodes(app: com.iptvapp.tv.IptvApp, v: VodEntity): List<EpisodeEntity> {
-    val local = app.db.content().episodes(v.id)
-    if (local.isNotEmpty()) return local
-    val src = app.settings.current().sources.firstOrNull { it.id == v.sourceId } ?: return emptyList()
-    val login = when (src.kind) {
-        SourceKind.XTREAM -> SourceUrls.XtreamLogin(src.url, src.username, src.password)
-        SourceKind.M3U -> SourceUrls.detectXtream(src.url) ?: return emptyList()
+
+/** Testo del pulsante principale: "Riproduci", "Riprendi (12:34)" o "Riprendi S1 E3". */
+private fun playLabel(v: VodEntity, episodes: List<EpisodeEntity>?, progress: Map<String, ProgressEntity>): String {
+    if (v.kind != ContentKind.SERIES) {
+        val p = progress[v.id]?.takeIf { !it.finished && it.positionMs > 30_000 } ?: return "Riproduci"
+        return "Riprendi da ${formatTime(p.positionMs)}"
     }
-    return runCatching {
-        val client = XtreamClient(app.http, login.server, login.username, login.password, src.userAgent)
-        val root = client.seriesInfo(v.remoteId)
-        val bySeason = root["episodes"] as? JsonObject ?: return@runCatching emptyList()
-        val list = bySeason.entries.flatMap { (seasonKey, arr) ->
-            (arr as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { e ->
-                val epId = e.str("id") ?: return@mapNotNull null
-                val info = e["info"] as? JsonObject
-                EpisodeEntity(
-                    id = "${v.id}:$epId", seriesId = v.id,
-                    season = e.int("season") ?: seasonKey.toIntOrNull() ?: 1,
-                    episode = e.int("episode_num") ?: 0,
-                    title = e.str("title") ?: "Episodio",
-                    url = client.episodeUrl(epId, e.str("container_extension") ?: "mp4"),
-                    poster = info?.str("movie_image"), plot = info?.str("plot"), durationSec = info?.int("duration_secs"),
-                )
-            }
-        }.sortedWith(compareBy({ it.season }, { it.episode }))
-        app.db.content().insertEpisodes(list) // cache: la prossima apertura è istantanea
-        list
-    }.getOrDefault(emptyList())
+    val eps = episodes ?: return "Riproduci"
+    val last = progress.values.maxByOrNull { it.updatedAt } ?: return "Riproduci S1 E1".takeIf { eps.firstOrNull()?.let { it.season == 1 && it.episode == 1 } == true } ?: "Riproduci"
+    val i = eps.indexOfFirst { it.id == last.itemId }
+    if (i < 0) return "Riproduci"
+    val e = if (last.finished) eps.getOrNull(i + 1) ?: eps[i] else eps[i]
+    return (if (last.finished) "Riproduci" else "Riprendi") + " S${e.season} E${e.episode}"
 }

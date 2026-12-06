@@ -41,6 +41,7 @@ import com.iptvapp.tv.ui.components.ContentRow
 import com.iptvapp.tv.ui.components.FeaturedHero
 import com.iptvapp.tv.ui.components.HeroInfo
 import com.iptvapp.tv.ui.components.PosterCard
+import com.iptvapp.tv.ui.components.WideCard
 import com.iptvapp.tv.ui.components.rememberVerticalPivot
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
@@ -129,6 +130,7 @@ fun SectionContent(
     listState: LazyListState,
     onOpenItem: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
+    onPlay: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dao = LocalContext.current.app.db.content()
@@ -147,7 +149,7 @@ fun SectionContent(
             if (hero != null) {
                 item(key = "hero") {
                     FeaturedHero(
-                        hero, onPlay = { onOpenItem(hero.id) }, onInfo = { onOpenItem(hero.id) },
+                        hero, onPlay = { onPlay(hero.id) }, onInfo = { onOpenItem(hero.id) },
                         focusKeyPrefix = "$prefix/hero",
                         // Sul banner la pagina torna sempre in cima: il banner resta intero.
                         onFocus = {
@@ -160,6 +162,7 @@ fun SectionContent(
             } else {
                 item(key = "top") { Spacer(Modifier.height(Spacing.TopBarHeight + 8.dp)) }
             }
+            if (index == 0) item(key = "continue") { ContinueRow(prefix, onPlay) }
             if (rows != null && rows.isEmpty()) {
                 item(key = "empty") {
                     Text(emptyText[index], style = MaterialTheme.typography.titleLarge, color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH, top = 24.dp))
@@ -202,6 +205,23 @@ private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpe
         if (list == null) skeleton(CardSize.PosterW, CardSize.PosterH)
         else items(list, key = { it.id }) { v ->
             PosterCard(v.name, v.poster, "$prefix/${spec.key}/${v.id}", onClick = { onOpen(v.id) })
+        }
+    }
+}
+
+/** "Continua a guardare": film ed episodi iniziati, il più recente per primo. */
+@Composable
+private fun ContinueRow(prefix: String, onPlay: (String) -> Unit) {
+    val app = LocalContext.current.app
+    val flow = remember { app.userDb.user().continueWatching(20) }
+    val list = flow.collectAsState(initial = emptyList()).value
+    if (list.isEmpty()) return
+    ContentRow("Continua a guardare") {
+        items(list, key = { it.itemId }) { p ->
+            WideCard(
+                title = p.title, subtitle = p.subtitle ?: "Restano ${((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)} min",
+                image = p.image, progress = p.fraction, focusKey = "$prefix/continue/${p.itemId}", onClick = { onPlay(p.itemId) },
+            )
         }
     }
 }

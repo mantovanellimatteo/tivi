@@ -112,6 +112,8 @@ interface ContentDao {
 
     @Query("SELECT * FROM groups WHERE sourceId = :sourceId AND kind = :kind ORDER BY sort")
     fun observeGroups(sourceId: String, kind: Int): Flow<List<GroupEntity>>
+    @Query("SELECT * FROM groups WHERE sourceId = :sourceId AND kind = :kind ORDER BY sort")
+    suspend fun groups(sourceId: String, kind: Int): List<GroupEntity>
 
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND groupName = :group ORDER BY sort")
     suspend fun channelsInGroup(sourceId: String, group: String): List<ChannelEntity>
@@ -136,6 +138,11 @@ interface ContentDao {
     @Query("SELECT * FROM vod WHERE sourceId = :sourceId AND kind = :kind AND name LIKE '%' || :q || '%' ORDER BY added DESC LIMIT :limit")
     suspend fun searchVod(sourceId: String, kind: Int, q: String, limit: Int): List<VodEntity>
     @Query("SELECT * FROM episodes WHERE seriesId = :seriesId ORDER BY season, episode") suspend fun episodes(seriesId: String): List<EpisodeEntity>
+    @Query("SELECT * FROM episodes WHERE id = :id") suspend fun episode(id: String): EpisodeEntity?
+
+    @Query("SELECT * FROM channels WHERE id = :id") suspend fun channel(id: String): ChannelEntity?
+    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND number = :number ORDER BY sort LIMIT 1")
+    suspend fun channelByNumber(sourceId: String, number: Int): ChannelEntity?
 }
 
 @Database(

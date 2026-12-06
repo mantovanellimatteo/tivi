@@ -1,0 +1,295 @@
+package com.iptvapp.tv.ui.player
+
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.iptvapp.tv.app
+import com.iptvapp.tv.data.db.ChannelEntity
+import com.iptvapp.tv.data.db.ContentKind
+import com.iptvapp.tv.data.db.GroupEntity
+import com.iptvapp.tv.data.user.HistoryEntity
+import com.iptvapp.tv.player.PlaybackSession
+import com.iptvapp.tv.ui.components.FocusSurface
+import com.iptvapp.tv.ui.components.RemoteImage
+import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.AppShapes
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val LeftScrim = Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.92f), 0.75f to Color.Black.copy(alpha = 0.8f), 1f to Color.Transparent)
+private val RightScrim = Brush.horizontalGradient(0f to Color.Transparent, 0.25f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black.copy(alpha = 0.92f))
+
+/** Riga di un elenco nei pannelli: a fuoco diventa una pillola chiara, come i pulsanti. */
+@Composable
+private fun PanelRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    onFocus: (() -> Unit)? = null,
+    content: @Composable RowScope.(focused: Boolean, fg: Color) -> Unit,
+) {
+    FocusSurface(
+        onClick = onClick, onFocus = onFocus, focusRequester = focusRequester,
+        modifier = modifier.fillMaxWidth().height(56.dp), shape = AppShapes.Card, focusedScale = 1.03f, ringWidth = 0.dp,
+    ) { focused ->
+        val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
+        Row(
+            Modifier.fillMaxSize().background(if (focused) AppColors.FocusFill else Color.Transparent, AppShapes.Card).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) { content(focused, fg) }
+    }
+}
+
+@Composable
+private fun PanelTitle(text: String, sub: String? = null) {
+    Column(Modifier.padding(start = 14.dp, bottom = 12.dp)) {
+        Text(text, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+    }
+}
+
+/** Richiede il fuoco su un elemento appena il pannello è composto. */
+@Composable
+private fun FocusOnOpen(requester: FocusRequester) {
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { requester.requestFocus() }
+    }
+}
+
+// ───────────────────────── ◀ Lista canali ─────────────────────────
+
+/**
+ * Lista canali rapida: a sinistra i gruppi, a destra i canali del gruppo a fuoco.
+ * Si apre sul canale in visione; OK cambia canale e chiude.
+ */
+@Composable
+fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelEntity) -> Unit) {
+    val dao = LocalContext.current.app.db.content()
+    val groups by produceState<List<GroupEntity>>(emptyList(), sourceId) { value = dao.groups(sourceId, ContentKind.LIVE) }
+    var group by remember { mutableStateOf(current.groupName) }
+    val channels by produceState<List<ChannelEntity>?>(null, group) {
+        delay(if (group == current.groupName) 0 else 320) // scorrendo i gruppi non carica ogni passaggio
+        value = dao.channelsInGroup(sourceId, group)
+    }
+    Box(Modifier.fillMaxHeight().width(980.dp).background(LeftScrim)) {
+        Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
+            // Gruppi
+            Column(Modifier.width(260.dp)) {
+                PanelTitle("Gruppi")
+                val initial = groups.indexOfFirst { it.name == current.groupName }.coerceAtLeast(0)
+                val state = rememberLazyListState(initialFirstVisibleItemIndex = (initial - 3).coerceAtLeast(0))
+                LazyColumn(state = state, modifier = Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    itemsIndexed(groups, key = { _, g -> g.name }) { _, g ->
+                        PanelRow(onClick = { group = g.name }, onFocus = { group = g.name }) { _, fg ->
+                            Text(g.name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text("${g.count}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.width(20.dp))
+            // Canali del gruppo
+            Column(Modifier.width(440.dp)) {
+                PanelTitle(group, channels?.let { "${it.size} canali" })
+                val list = channels.orEmpty()
+                val start = list.indexOfFirst { it.id == current.id }
+                val focus = remember { FocusRequester() }
+                if (list.isNotEmpty()) key(group) {
+                    val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 3).coerceAtLeast(0))
+                    LazyColumn(
+                        state = state, modifier = Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
+                            PanelRow(onClick = { onPick(ch) }, focusRequester = if (i == start.coerceAtLeast(0)) focus else null) { _, fg ->
+                                ChannelLine(ch.number, ch.name, ch.logo, fg, playing = ch.id == current.id)
+                            }
+                        }
+                    }
+                    // Apertura: fuoco sul canale in visione (solo la prima volta, nel suo gruppo).
+                    if (group == current.groupName) FocusOnOpen(focus)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ChannelLine(number: Int, name: String, logo: String?, fg: Color, playing: Boolean, extra: String? = null) {
+    Text(if (number > 0) "$number" else "", color = fg.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(44.dp))
+    Box(Modifier.size(56.dp, 36.dp).background(Color.White.copy(alpha = 0.08f), AppShapes.Small), contentAlignment = Alignment.Center) {
+        RemoteImage(logo, 56.dp, 36.dp, Modifier.size(56.dp, 36.dp), radius = 0.dp, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+    }
+    Column(Modifier.weight(1f)) {
+        Text(name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (extra != null) Text(extra, color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+    if (playing) Box(Modifier.size(10.dp).background(AppColors.Live, AppShapes.Pill))
+}
+
+// ───────────────────────── ▶ Cronologia ─────────────────────────
+
+@Composable
+fun HistoryPanel(currentId: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    val dao = LocalContext.current.app.userDb.user()
+    val items by produceState<List<HistoryEntity>?>(null) { value = dao.history(30) }
+    val fmt = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
+    Box(modifier.fillMaxHeight().width(620.dp).background(RightScrim), contentAlignment = Alignment.TopEnd) {
+        Column(Modifier.width(460.dp).fillMaxHeight().padding(top = 40.dp, end = 36.dp, bottom = 24.dp)) {
+            PanelTitle("Visti di recente")
+            val list = items ?: return@Column
+            if (list.isEmpty()) {
+                Text("Ancora nessun canale.", color = AppColors.TextSecondary, modifier = Modifier.padding(start = 14.dp))
+                return@Column
+            }
+            // Il primo è quasi sempre il canale in visione: il fuoco parte dal precedente (zapping avanti/indietro).
+            val start = if (list.first().channelId == currentId && list.size > 1) 1 else 0
+            val focus = remember { FocusRequester() }
+            LazyColumn(Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(list, key = { _, h -> h.channelId }) { i, h ->
+                    PanelRow(onClick = { onPick(h.channelId) }, focusRequester = if (i == start) focus else null) { _, fg ->
+                        ChannelLine(h.number, h.name, h.logo, fg, playing = h.channelId == currentId, extra = fmt.format(Date(h.watchedAt)))
+                    }
+                }
+            }
+            FocusOnOpen(focus)
+        }
+    }
+}
+
+// ───────────────────────── OK › Opzioni ─────────────────────────
+
+private class TrackChoice(val label: String, val selected: Boolean, val apply: () -> Unit)
+
+@OptIn(UnstableApi::class)
+private fun trackLabel(f: Format, n: Int): String {
+    val lang = f.language?.takeIf { it != "und" && it.isNotBlank() }?.let { code ->
+        Locale.forLanguageTag(code).getDisplayLanguage(Locale.ITALIAN).replaceFirstChar { it.titlecase(Locale.ITALIAN) }.ifBlank { code }
+    }
+    val ch = when (f.channelCount) { 1 -> "Mono"; 2 -> "Stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> null }
+    return listOfNotNull(f.label ?: lang ?: "Traccia $n", ch).joinToString(" · ")
+}
+
+@OptIn(UnstableApi::class)
+private fun choices(session: PlaybackSession, tracks: Tracks, type: Int): List<TrackChoice> {
+    val player = session.player
+    val out = mutableListOf<TrackChoice>()
+    var n = 0
+    for (g in tracks.groups) {
+        if (g.type != type) continue
+        for (i in 0 until g.length) {
+            if (!g.isTrackSupported(i)) continue
+            n++
+            out += TrackChoice(trackLabel(g.getTrackFormat(i), n), g.isTrackSelected(i)) {
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(type, false)
+                    .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
+                    .build()
+            }
+        }
+    }
+    return out
+}
+
+/** Pannello opzioni: audio, sottotitoli, formato immagine e dati tecnici del flusso. */
+@OptIn(UnstableApi::class)
+@Composable
+fun OptionsPanel(session: PlaybackSession, aspect: AspectMode, onAspect: (AspectMode) -> Unit, modifier: Modifier = Modifier) {
+    val tracks = session.tracks
+    val audio = remember(tracks) { choices(session, tracks, C.TRACK_TYPE_AUDIO) }
+    val text = remember(tracks) { choices(session, tracks, C.TRACK_TYPE_TEXT) }
+    val player = session.player
+    val textOff = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) || text.none { it.selected }
+    var refresh by remember { mutableStateOf(0) } // ridisegna i segni di spunta dopo una scelta
+    val first = remember { FocusRequester() }
+
+    Box(modifier.fillMaxHeight().width(620.dp).background(RightScrim), contentAlignment = Alignment.TopEnd) {
+        LazyColumn(
+            Modifier.width(420.dp).fillMaxHeight().padding(end = 36.dp),
+            contentPadding = PaddingValues(top = 40.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item { PanelTitle("Opzioni", listOfNotNull(session.videoInfo, session.lastStartupMs?.let { "avvio ${it} ms" }).joinToString(" · ").ifBlank { null }) }
+            item { Section("Formato immagine") }
+            AspectMode.entries.forEachIndexed { i, m ->
+                item(key = "a$i") { Choice(m.label, m == aspect, if (i == 0) first else null) { onAspect(m) } }
+            }
+            if (audio.size > 1) {
+                item { Section("Audio") }
+                audio.forEachIndexed { i, c -> item(key = "au$i$refresh") { Choice(c.label, c.selected) { c.apply(); refresh++ } } }
+            }
+            if (text.isNotEmpty()) {
+                item { Section("Sottotitoli") }
+                item(key = "toff$refresh") {
+                    Choice("Disattivati", textOff) {
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                        refresh++
+                    }
+                }
+                text.forEachIndexed { i, c -> item(key = "t$i$refresh") { Choice(c.label, c.selected && !textOff) { c.apply(); refresh++ } } }
+            }
+        }
+        FocusOnOpen(first)
+    }
+}
+
+@Composable
+private fun Section(title: String) {
+    Text(title.uppercase(Locale.ITALIAN), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 6.dp))
+}
+
+@Composable
+private fun Choice(label: String, selected: Boolean, requester: FocusRequester? = null, onClick: () -> Unit) {
+    PanelRow(onClick = onClick, focusRequester = requester) { _, fg ->
+        Text(label, color = fg, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (selected) Icon(Icons.Rounded.Check, null, tint = if (fg == AppColors.OnFocusFill) fg else AppColors.Primary, modifier = Modifier.size(22.dp))
+    }
+}
+

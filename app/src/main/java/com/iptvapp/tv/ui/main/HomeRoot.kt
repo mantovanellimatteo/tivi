@@ -40,6 +40,7 @@ fun HomeRoot(
     onAddSource: () -> Unit,
     onOpenItem: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
+    onPlay: (String) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -72,6 +73,7 @@ fun HomeRoot(
         contentContext = ContentContext(source.id, st!!.lastRefresh),
         onOpenItem = onOpenItem,
         onOpenChannel = onOpenChannel,
+        onPlay = onPlay,
         onSearch = onSearch,
         onSettings = onSettings,
     )

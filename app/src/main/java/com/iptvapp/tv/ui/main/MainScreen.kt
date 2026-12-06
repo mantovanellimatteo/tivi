@@ -62,6 +62,7 @@ fun MainScreen(
     contentContext: ContentContext,
     onOpenItem: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
+    onPlay: (String) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -115,6 +116,7 @@ fun MainScreen(
                     listState = listState,
                     onOpenItem = onOpenItem,
                     onOpenChannel = onOpenChannel,
+                    onPlay = onPlay,
                     modifier = Modifier.focusRequester(contentRequester).focusRestorer(),
                 )
             }

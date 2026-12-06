@@ -1,0 +1,268 @@
+package com.iptvapp.tv.ui.player
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.media3.common.MediaItem
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.iptvapp.tv.app
+import com.iptvapp.tv.data.db.ChannelEntity
+import com.iptvapp.tv.data.settings.Source
+import com.iptvapp.tv.data.user.HistoryEntity
+import com.iptvapp.tv.player.PlayStatus
+import com.iptvapp.tv.ui.components.RemoteImage
+import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.AppShapes
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private enum class LiveOverlay { None, Banner, Channels, History, Options }
+
+private class LiveStart(val source: Source?, val channel: ChannelEntity)
+
+@Composable
+fun LivePlayerScreen(channelId: String, onExit: () -> Unit) {
+    val app = LocalContext.current.app
+    val start by produceState<LiveStart?>(null, channelId) {
+        val ch = app.db.content().channel(channelId)
+        if (ch == null) { onExit(); return@produceState }
+        value = LiveStart(app.settings.current().sources.firstOrNull { it.id == ch.sourceId }, ch)
+    }
+    val s = start
+    if (s == null) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { Spinner() }
+        return
+    }
+    LivePlayer(s.source, s.channel)
+}
+
+@Composable
+private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
+    val app = LocalContext.current.app
+    val dao = app.db.content()
+    val scope = rememberCoroutineScope()
+    val session = rememberPlaybackSession(live = true, userAgent = source?.userAgent)
+
+    /** Canale mostrato nel banner: durante lo zapping cambia subito, il flusso lo segue dopo una pausa. */
+    var current by remember { mutableStateOf(startChannel) }
+    var list by remember { mutableStateOf(listOf(startChannel)) }
+    var overlay by remember { mutableStateOf(LiveOverlay.Banner) }
+    var bannerTick by remember { mutableIntStateOf(0) }
+    var digits by remember { mutableStateOf("") }
+    var digitsMiss by remember { mutableStateOf(false) }
+    var aspect by remember { mutableStateOf(AspectMode.Fit) }
+    var firstPlay by remember { mutableStateOf(true) }
+    val rootFocus = remember { FocusRequester() }
+
+    // Elenco per lo zapping: il gruppo del canale corrente, nell'ordine della playlist.
+    LaunchedEffect(current.groupName) { list = dao.channelsInGroup(current.sourceId, current.groupName).ifEmpty { listOf(current) } }
+
+    // Il flusso parte 300 ms dopo l'ultimo tasto: si può scorrere veloce senza aprire ogni canale.
+    LaunchedEffect(current.id) {
+        if (!firstPlay) delay(300)
+        firstPlay = false
+        session.play(MediaItem.fromUri(current.url))
+        val ch = current
+        app.userDb.user().upsertHistory(HistoryEntity(ch.id, ch.name, ch.number, ch.logo, System.currentTimeMillis()))
+    }
+
+    // Il banner si nasconde da solo dopo qualche secondo.
+    LaunchedEffect(overlay, bannerTick) {
+        if (overlay == LiveOverlay.Banner) { delay(5_000); overlay = LiveOverlay.None }
+    }
+    // Inserimento numero canale: si conferma da solo dopo 1,5 s.
+    LaunchedEffect(digits) {
+        if (digits.isEmpty()) return@LaunchedEffect
+        delay(1_500)
+        val ch = dao.channelByNumber(current.sourceId, digits.toInt())
+        if (ch != null) { current = ch; overlay = LiveOverlay.Banner; bannerTick++; digits = "" } else { digitsMiss = true; delay(1_200); digits = ""; digitsMiss = false }
+    }
+    // Chiuso un pannello, i tasti tornano al player.
+    LaunchedEffect(overlay) {
+        if (overlay == LiveOverlay.None || overlay == LiveOverlay.Banner) { awaitFrame(); runCatching { rootFocus.requestFocus() } }
+    }
+    // App in background: si ferma il flusso (non occupa banda né una connessione del provider); al ritorno riparte.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.player.stop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (!firstPlay) session.retry() }
+
+    BackHandler(enabled = overlay != LiveOverlay.None || digits.isNotEmpty()) {
+        digits = ""
+        overlay = LiveOverlay.None
+    }
+
+    fun zap(step: Int) {
+        if (list.size < 2) return
+        val i = list.indexOfFirst { it.id == current.id }
+        current = list[(i + step).mod(list.size)]
+        overlay = LiveOverlay.Banner
+        bannerTick++
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .focusRequester(rootFocus)
+            .onKeyEvent { ev ->
+                if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
+                digitOf(ev.key.nativeKeyCode)?.let { d ->
+                    if (digits.length < 4) digits += d
+                    return@onKeyEvent true
+                }
+                when (ev.key) {
+                    Key.DirectionUp, Key.ChannelUp -> { zap(+1); true }
+                    Key.DirectionDown, Key.ChannelDown -> { zap(-1); true }
+                    Key.DirectionLeft, Key.Guide -> { overlay = LiveOverlay.Channels; true }
+                    Key.DirectionRight -> { overlay = LiveOverlay.History; true }
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        when {
+                            session.status is PlayStatus.Failed -> session.retry()
+                            overlay == LiveOverlay.Banner -> overlay = LiveOverlay.Options
+                            else -> { overlay = LiveOverlay.Banner; bannerTick++ }
+                        }
+                        true
+                    }
+                    Key.Info -> { overlay = LiveOverlay.Banner; bannerTick++; true }
+                    else -> false
+                }
+            }
+            .focusable(),
+    ) {
+        VideoSurface(session.player, aspect)
+
+        when (val st = session.status) {
+            PlayStatus.Loading, PlayStatus.Buffering -> Spinner(Modifier.align(Alignment.Center))
+            is PlayStatus.Reconnecting -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spinner()
+                Spacer(Modifier.height(14.dp))
+                Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(st.reason, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            }
+            is PlayStatus.Failed -> CenterMessage("Canale non disponibile", st.message + "\nPremi OK per riprovare, ▲▼ per cambiare canale.")
+            else -> Unit
+        }
+
+        AnimatedVisibility(
+            visible = overlay == LiveOverlay.Banner, enter = fadeIn(tween(150)), exit = fadeOut(tween(250)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) { ChannelBanner(current, list, session.videoInfo) }
+
+        if (digits.isNotEmpty()) NumberEntry(digits, digitsMiss, Modifier.align(Alignment.TopEnd).padding(36.dp))
+
+        when (overlay) {
+            LiveOverlay.Channels -> ChannelListPanel(current.sourceId, current, onPick = { ch ->
+                current = ch
+                overlay = LiveOverlay.Banner
+                bannerTick++
+            })
+            LiveOverlay.History -> HistoryPanel(current.id, modifier = Modifier.align(Alignment.CenterEnd), onPick = { id ->
+                scope.launch {
+                    dao.channel(id)?.let { current = it }
+                    overlay = LiveOverlay.Banner
+                    bannerTick++
+                }
+            })
+            LiveOverlay.Options -> OptionsPanel(session, aspect, onAspect = { aspect = it }, modifier = Modifier.align(Alignment.CenterEnd))
+            else -> Unit
+        }
+    }
+}
+
+private val BannerScrim = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))
+
+/** Banner in basso: logo, numero, nome, gruppo, formato video e ora. */
+@Composable
+private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?) {
+    val clock = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
+    val pos = list.indexOfFirst { it.id == ch.id }
+    Box(Modifier.fillMaxWidth().height(260.dp).background(BannerScrim), contentAlignment = Alignment.BottomStart) {
+        Row(Modifier.fillMaxWidth().padding(start = 56.dp, end = 56.dp, bottom = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(150.dp, 96.dp).background(Color.White.copy(alpha = 0.1f), AppShapes.Card), contentAlignment = Alignment.Center) {
+                if (ch.logo.isNullOrBlank()) Text(ch.name.take(3).uppercase(), style = MaterialTheme.typography.headlineSmall, color = AppColors.TextSecondary)
+                RemoteImage(ch.logo, 130.dp, 80.dp, Modifier.size(130.dp, 80.dp), contentScale = ContentScale.Fit)
+            }
+            Spacer(Modifier.width(24.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (ch.number > 0) Text("${ch.number}", style = MaterialTheme.typography.headlineMedium, color = AppColors.Primary)
+                    Text(ch.name, style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Chip("LIVE", AppColors.Live)
+                    if (videoInfo != null) Chip(videoInfo, Color.White.copy(alpha = 0.16f))
+                    if (ch.catchupDays > 0) Chip("Catchup ${ch.catchupDays} gg", Color.White.copy(alpha = 0.16f))
+                    Text(
+                        ch.groupName + if (pos >= 0 && list.size > 1) "  ·  ${pos + 1} di ${list.size}" else "",
+                        style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("▲▼ cambia canale   ◀ elenco canali   ▶ recenti   OK opzioni", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+            }
+            Text(clock.format(Date()), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, bg: Color) {
+    Text(
+        text, style = MaterialTheme.typography.labelMedium, color = Color.White,
+        modifier = Modifier.background(bg, AppShapes.Small).padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun NumberEntry(digits: String, miss: Boolean, modifier: Modifier) {
+    Column(modifier.background(Color.Black.copy(alpha = 0.75f), AppShapes.Card).padding(horizontal = 22.dp, vertical = 12.dp), horizontalAlignment = Alignment.End) {
+        Text(digits, style = MaterialTheme.typography.displaySmall, color = if (miss) AppColors.Live else Color.White)
+        if (miss) Text("Nessun canale", style = MaterialTheme.typography.labelMedium, color = AppColors.TextSecondary)
+    }
+}
