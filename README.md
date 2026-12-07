@@ -12,7 +12,14 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 
 ## Installazione
 
-Serve una TV con le opzioni sviluppatore attive (Debug USB o Debug wireless).
+L'APK pronto è nella pagina [Releases](../../releases/latest). Serve una TV con le opzioni sviluppatore attive (Debug USB o Debug wireless):
+
+```bash
+adb connect <IP-TV>:<PORTA>
+adb install -r TiVi-<versione>.apk
+```
+
+In alternativa, compilandola da sé:
 
 ```bash
 ./gradlew assembleRelease
@@ -35,4 +42,4 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 ## Per chi sviluppa
 
 Chiavi di prova facoltative in `local.properties` (mai nel repository): `tmdb.key=…`, `omdb.key=…`.
-Non distribuire un APK compilato con queste chiavi.
+Per un APK da distribuire usa `./gradlew assembleRelease -PpublicBuild`: esclude le chiavi e gli strumenti di sviluppo.

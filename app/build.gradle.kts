@@ -2,7 +2,9 @@ import java.util.Properties
 
 // Chiavi personali facoltative in local.properties (mai nel repository): tmdb.key=…, omdb.key=…
 val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
-fun localKey(name: String) = "\"" + (localProps.getProperty(name) ?: "").trim().replace("\"", "") + "\""
+// Build da distribuire (./gradlew assembleRelease -PpublicBuild): niente chiavi personali né strumenti di sviluppo.
+val publicBuild = project.hasProperty("publicBuild")
+fun localKey(name: String) = "\"" + (if (publicBuild) "" else localProps.getProperty(name) ?: "").trim().replace("\"", "") + "\""
 
 plugins {
     alias(libs.plugins.android.application)
@@ -22,7 +24,7 @@ android {
         versionCode = 2
         versionName = "0.2.0"
         // Strumenti di sviluppo (playlist via adb). Da disattivare per la versione finale.
-        buildConfigField("boolean", "DEBUG_TOOLS", "true")
+        buildConfigField("boolean", "DEBUG_TOOLS", (!publicBuild).toString())
         buildConfigField("String", "TMDB_KEY", localKey("tmdb.key"))
         buildConfigField("String", "OMDB_KEY", localKey("omdb.key"))
     }
