@@ -194,6 +194,9 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
             .focusRequester(rootFocus)
             .onKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
+                // Con un pannello aperto le frecce spostano il fuoco nel pannello, non cambiano canale.
+                val panelOpen = overlay == LiveOverlay.Channels || overlay == LiveOverlay.History || overlay == LiveOverlay.Options
+                if (panelOpen && ev.key in PanelKeys) return@onKeyEvent false
                 digitOf(ev.key.nativeKeyCode)?.let { d ->
                     if (digits.length < 4) digits += d
                     return@onKeyEvent true

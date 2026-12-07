@@ -199,6 +199,7 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
             .focusRequester(rootFocus)
             .onKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
+                if (options && ev.key in PanelKeys) return@onKeyEvent false // le frecce restano nel pannello opzioni
                 when (ev.key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause -> {
                         when {

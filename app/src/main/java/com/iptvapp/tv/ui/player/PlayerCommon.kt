@@ -1,5 +1,6 @@
 package com.iptvapp.tv.ui.player
 
+import androidx.compose.ui.input.key.Key
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
@@ -147,3 +148,6 @@ fun digitOf(keyCode: Int): Int? = when (keyCode) {
     in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> keyCode - android.view.KeyEvent.KEYCODE_NUMPAD_0
     else -> null
 }
+
+/** Tasti che, con un pannello aperto sopra il video, devono arrivare al pannello e non al lettore. */
+internal val PanelKeys = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
