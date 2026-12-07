@@ -101,6 +101,7 @@ fun ChannelsPanel() {
     var localOrder by remember { mutableStateOf<List<String>?>(null) }
     val listState = rememberLazyListState()
     val first = remember { FocusRequester() }
+    val adultFocus = remember { FocusRequester() }
     val listFocus = remember { FocusRequester() }
     val backFocus = remember { FocusRequester() }
     // Riga da mettere a fuoco appena compare (aprendo un gruppo: la prima; chiudendolo: il gruppo di prima).
@@ -173,8 +174,13 @@ fun ChannelsPanel() {
         SwitchRow(
             "Nascondi i canali che iniziano con un trattino",
             "Molte liste li usano come titolo di sezione (es. «----Italia----»).",
-            settings.hideDashChannels, first, Modifier.focusProperties { down = tabRequesters[tab] },
+            settings.hideDashChannels, first,
         ) { scope.launch { app.settings.setHideDashChannels(!settings.hideDashChannels) } }
+        SwitchRow(
+            "Nascondi i contenuti per adulti",
+            "Gruppi con XXX, Adult, Porn o 18+ nel nome: canali, film e serie.",
+            settings.hideAdult, adultFocus, Modifier.focusProperties { down = tabRequesters[tab] },
+        ) { scope.launch { app.settings.setHideAdult(!settings.hideAdult) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.focusProperties { down = listFocus }) {
             tabs.forEachIndexed { i, (_, label) ->
                 // La scheda cambia solo con OK: passandoci sopra per sbaglio non si cambia elenco.
@@ -249,9 +255,10 @@ private suspend fun loadEntries(
     kind != ContentKind.LIVE || openGroup == null -> {
         val groups = s.sortGroups(kind, dao.groups(sourceId, kind)) { it.name }.map { g ->
             val hidden = s.isGroupHidden(kind, g.name)
+            val adult = s.isAdultGroup(g.name)
             Entry(
-                g.name, g.name, "${g.count} ${if (kind == ContentKind.LIVE) "canali" else "titoli"}",
-                hidden = hidden, hideable = true, favorite = null, movable = true, opens = kind == ContentKind.LIVE,
+                g.name, g.name, if (adult) "Escluso: contenuti per adulti" else "${g.count} ${if (kind == ContentKind.LIVE) "canali" else "titoli"}",
+                hidden = hidden, hideable = !adult, favorite = null, movable = true, opens = kind == ContentKind.LIVE,
             )
         }
         if (kind == ContentKind.LIVE) listOf(

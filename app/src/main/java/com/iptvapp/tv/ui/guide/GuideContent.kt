@@ -106,7 +106,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     val epg = app.epgDb.epg()
 
     var group by rememberSaveable { mutableStateOf<String?>(null) } // null = tutti
-    val groups by produceState(emptyList<String>(), ctx, settings.hiddenGroups, settings.groupOrder) {
+    val groups by produceState(emptyList<String>(), ctx, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
         value = settings.sortGroups(ContentKind.LIVE, dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }) { it }
     }
     val channels by produceState<List<ChannelEntity>?>(null, ctx, group, settings) {

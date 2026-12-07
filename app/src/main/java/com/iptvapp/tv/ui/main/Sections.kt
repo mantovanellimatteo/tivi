@@ -86,7 +86,7 @@ private const val ROW_LIMIT = 40
 private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int, settings: AppSettings): List<GroupEntity>? {
     val flow = remember(ctx.sourceId, kind) { dao.observeGroups(ctx.sourceId, kind) }
     val all = flow.collectAsState(initial = null).value ?: return null
-    return remember(all, settings.hiddenGroups, settings.groupOrder) {
+    return remember(all, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
         settings.sortGroups(kind, all.filterNot { settings.isGroupHidden(kind, it.name) }) { it.name }
     }
 }
@@ -116,11 +116,11 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
         list.filter { settings.isChannelVisible(it.id, it.name) && !settings.isGroupHidden(ContentKind.LIVE, it.groupName) }
     }
     return when (index) {
-        SectionIndex.HOME -> remember(ctx, settings.hiddenGroups, settings.hiddenChannels, settings.hideDashChannels) {
+        SectionIndex.HOME -> remember(ctx, settings.hiddenGroups, settings.hideAdult, settings.hiddenChannels, settings.hideDashChannels) {
             listOf(
                 RowSpec.Channels("ch", "Canali") { visible(dao.firstChannels(id, ROW_LIMIT * 2)).take(ROW_LIMIT) },
-                RowSpec.Vod("rm", "Film aggiunti di recente") { dao.recentVod(id, ContentKind.MOVIE, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(ContentKind.MOVIE, it.groupName) }.take(ROW_LIMIT) },
-                RowSpec.Vod("rs", "Serie aggiunte di recente") { dao.recentVod(id, ContentKind.SERIES, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(ContentKind.SERIES, it.groupName) }.take(ROW_LIMIT) },
+                RowSpec.Vod("rm", "Film aggiunti di recente") { dao.visibleRecentVod(id, ContentKind.MOVIE, ROW_LIMIT, settings) },
+                RowSpec.Vod("rs", "Serie aggiunte di recente") { dao.visibleRecentVod(id, ContentKind.SERIES, ROW_LIMIT, settings) },
             )
         }
         SectionIndex.LIVE -> groups(dao, ctx, ContentKind.LIVE, settings)?.let { list ->
@@ -137,7 +137,7 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
             groups(dao, ctx, kind, settings)?.let { list ->
                 remember(list) {
                     if (list.isEmpty()) emptyList() else listOf<RowSpec>(RowSpec.Vod("recent", "Aggiunti di recente") {
-                        dao.recentVod(id, kind, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(kind, it.groupName) }.take(ROW_LIMIT)
+                        dao.visibleRecentVod(id, kind, ROW_LIMIT, settings)
                     }) + list.map { g -> RowSpec.Vod("g:${g.name}", g.name, group = g.name, kind = kind) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
                 }
             }
@@ -154,7 +154,7 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
 }
 
 @Composable
-private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroState {
+private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: AppSettings): HeroState {
     val kind = when (index) {
         SectionIndex.HOME, SectionIndex.MOVIES -> ContentKind.MOVIE
         SectionIndex.SERIES -> ContentKind.SERIES
@@ -162,11 +162,15 @@ private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroState
     }
     // Il titolo in evidenza si sceglie a caso una volta sola: tornando da un dettaglio resta lo stesso.
     var heroId by rememberSaveable(ctx.sourceId, kind) { mutableStateOf<String?>(null) }
-    val hero by produceState(HeroState(false, null), ctx, kind) {
-        val pick = heroId?.let { dao.vod(it) }
-            ?: dao.recentVod(ctx.sourceId, kind, 30).filter { !it.poster.isNullOrBlank() }.randomOrNull()
-            ?: dao.recentVod(ctx.sourceId, if (kind == ContentKind.MOVIE) ContentKind.SERIES else ContentKind.MOVIE, 30)
-                .filter { !it.poster.isNullOrBlank() }.randomOrNull()
+    // Mai da un gruppo nascosto (es. contenuti per adulti), neppure il titolo già scelto.
+    val hidden = settings.hiddenGroups to settings.hideAdult
+    val hero by produceState(HeroState(false, null), ctx, kind, hidden) {
+        fun ok(v: VodEntity) = !v.poster.isNullOrBlank() && !settings.isGroupHidden(v.kind, v.groupName)
+        val pick = heroId?.let { dao.vod(it) }?.takeIf(::ok)
+            ?: dao.visibleRecentVod(ctx.sourceId, kind, 30, settings) { !it.poster.isNullOrBlank() }.randomOrNull()
+            ?: dao.visibleRecentVod(ctx.sourceId, if (kind == ContentKind.MOVIE) ContentKind.SERIES else ContentKind.MOVIE, 30, settings) {
+                !it.poster.isNullOrBlank()
+            }.randomOrNull()
         heroId = pick?.id
         value = HeroState(true, pick?.let {
             HeroInfo(
@@ -177,6 +181,27 @@ private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao): HeroState
     }
     return hero
 }
+
+/**
+ * I più recenti fuori dai gruppi nascosti, filtrati già nella query: in certe liste gli ultimi
+ * arrivati sono decine di migliaia di titoli di gruppi nascosti (es. per adulti).
+ */
+private suspend fun ContentDao.visibleRecentVod(
+    sourceId: String, kind: Int, limit: Int, s: AppSettings, extra: (VodEntity) -> Boolean = { true },
+): List<VodEntity> {
+    val (hidden, visible) = groups(sourceId, kind).map { it.name }.partition { s.isGroupHidden(kind, it) }
+    // Si passa l'elenco più corto (SQLite limita il numero di parametri).
+    val rows = when {
+        hidden.isEmpty() -> recentVod(sourceId, kind, limit * 3)
+        hidden.size <= visible.size && hidden.size <= MAX_SQL_ARGS -> recentVodNotIn(sourceId, kind, hidden, limit * 3)
+        visible.isEmpty() -> emptyList()
+        visible.size <= MAX_SQL_ARGS -> recentVodIn(sourceId, kind, visible, limit * 3)
+        else -> recentVod(sourceId, kind, limit * 20)
+    }
+    return rows.filter { !s.isGroupHidden(kind, it.groupName) && extra(it) }.take(limit)
+}
+
+private const val MAX_SQL_ARGS = 900
 
 private class HeroState(val loaded: Boolean, val hero: HeroInfo?)
 
@@ -218,7 +243,7 @@ fun SectionContent(
     val dao = app.db.content()
     val settings = rememberAppSettings()
     val rows = rowsFor(index, ctx, dao, settings)
-    val heroState = heroFor(index, ctx, dao)
+    val heroState = heroFor(index, ctx, dao, settings)
     val hero = heroState.hero
     val scope = rememberCoroutineScope()
     val prefix = "sec$index"

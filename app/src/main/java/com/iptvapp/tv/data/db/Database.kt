@@ -137,6 +137,12 @@ interface ContentDao {
     @Query("SELECT * FROM vod WHERE sourceId = :sourceId AND kind = :kind ORDER BY added DESC, sort LIMIT :limit")
     suspend fun recentVod(sourceId: String, kind: Int, limit: Int): List<VodEntity>
 
+    @Query("SELECT * FROM vod WHERE sourceId = :sourceId AND kind = :kind AND groupName IN (:groups) ORDER BY added DESC, sort LIMIT :limit")
+    suspend fun recentVodIn(sourceId: String, kind: Int, groups: List<String>, limit: Int): List<VodEntity>
+
+    @Query("SELECT * FROM vod WHERE sourceId = :sourceId AND kind = :kind AND groupName NOT IN (:groups) ORDER BY added DESC, sort LIMIT :limit")
+    suspend fun recentVodNotIn(sourceId: String, kind: Int, groups: List<String>, limit: Int): List<VodEntity>
+
     @Query("SELECT * FROM vod WHERE id = :id") suspend fun vod(id: String): VodEntity?
 
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND name LIKE '%' || :q || '%' ORDER BY sort LIMIT :limit")

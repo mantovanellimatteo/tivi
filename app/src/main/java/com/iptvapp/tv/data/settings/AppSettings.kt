@@ -56,11 +56,15 @@ data class AppSettings(
     val channelOrder: Map<String, List<String>> = emptyMap(),
     /** Nasconde i canali il cui nome inizia con un trattino (molte liste li usano come separatori). */
     val hideDashChannels: Boolean = false,
+    /** Nasconde i gruppi per adulti (nome con XXX, adult, porn, 18+…) di canali, film e serie. */
+    val hideAdult: Boolean = true,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
 
-    fun isGroupHidden(kind: Int, name: String) = groupKey(kind, name) in hiddenGroups
+    fun isGroupHidden(kind: Int, name: String) = groupKey(kind, name) in hiddenGroups || isAdultGroup(name)
+    /** Gruppo escluso dal filtro "contenuti per adulti". */
+    fun isAdultGroup(name: String) = hideAdult && ADULT.containsMatchIn(name)
     fun isChannelHidden(id: String) = id in hiddenChannels
     fun isFavorite(id: String) = id in favorites
     /** Canale escluso dal filtro "inizia con un trattino". */
@@ -96,6 +100,7 @@ data class AppSettings(
 
     companion object {
         fun groupKey(kind: Int, name: String) = "$kind:$name"
+        private val ADULT = Regex("""(?i)\b(xxx|adult[oi]?|adults|porn\w*|erotic\w*|hentai)\b|\b18\s*\+|\+\s*18\b""")
         private const val LIVE_KEY = "0"
     }
 }
@@ -157,6 +162,7 @@ class SettingsRepository(context: Context) {
     suspend fun setGroupOrder(kind: Int, names: List<String>) = update("groupOrder") { it.copy(groupOrder = it.groupOrder + (kind.toString() to names)) }
     suspend fun setChannelOrder(group: String, ids: List<String>) = update("channelOrder") { it.copy(channelOrder = it.channelOrder + (group to ids)) }
     suspend fun setHideDashChannels(hide: Boolean) = update("hideDashChannels") { it.copy(hideDashChannels = hide) }
+    suspend fun setHideAdult(hide: Boolean) = update("hideAdult") { it.copy(hideAdult = hide) }
 
     suspend fun removeSource(id: String) = update("sources", "activeSourceId") { s ->
         val list = s.sources.filterNot { it.id == id }

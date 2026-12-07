@@ -28,4 +28,11 @@ class OrderingTest {
         assertTrue(s.isChannelVisible("x", "Rai 1"))
         assertFalse(AppSettings().isDashChannel("-Sep-"))
     }
+
+    @Test fun adultGroupsHiddenByDefault() {
+        val s = AppSettings()
+        for (g in listOf("XXX Live", "XXX Abella Danger", "XXX FULLHD Porn", "Adulti", "For Adults", "Canali 18+", "+18 Club")) assertTrue(g, s.isGroupHidden(1, g))
+        for (g in listOf("Azione", "Cinema 4K - FHD", "Film 2018", "Xxxenophobia", "Sport")) assertFalse(g, s.isGroupHidden(1, g))
+        assertFalse(AppSettings(hideAdult = false).isGroupHidden(1, "XXX Live"))
+    }
 }
