@@ -171,6 +171,9 @@ class SyncManager(private val app: IptvApp) {
             "openLastChannel" to { a, b -> a.copy(openLastChannel = b.openLastChannel) },
             "screensaverMinutes" to { a, b -> a.copy(screensaverMinutes = b.screensaverMinutes) },
             "weather" to { a, b -> a.copy(weather = b.weather) },
+            "recConnections" to { a, b -> a.copy(recConnections = b.recConnections) },
+            "recBefore" to { a, b -> a.copy(recBefore = b.recBefore) },
+            "recAfter" to { a, b -> a.copy(recAfter = b.recAfter) },
             "theme" to { a, b -> a.copy(theme = b.theme) },
         )
 

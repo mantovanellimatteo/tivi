@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.Flow
 object PlayKind {
     const val MOVIE = 1
     const val EPISODE = 3
+    /** Registrazione sulla share. */
+    const val RECORDING = 5
 }
 
 /** Punto di visione di un film o di un episodio (sincronizzato sulla share). */

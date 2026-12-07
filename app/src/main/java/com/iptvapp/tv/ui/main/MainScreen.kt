@@ -59,7 +59,7 @@ import com.iptvapp.tv.app
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-val Sections = listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV", "Catchup")
+val Sections = listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV", "Catchup", "Registrazioni")
 
 
 @Composable

@@ -61,7 +61,7 @@ private const val PHONE_FIELDS = """
 /** Impostazioni › Share di rete: percorso e credenziali (solo su questa TV), prova e stato della sincronizzazione. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SharePanel() {
+fun SharePanel(showHeader: Boolean = true) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
     val path = rememberTextFieldState()
@@ -120,12 +120,14 @@ fun SharePanel() {
         Modifier.focusProperties { enter = { firstField } }.focusGroup().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Share di rete", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Una cartella sul NAS o su un computer di casa. Lì l'app salva impostazioni e punti di visione, " +
-                "così tutte le TV di casa restano allineate.",
-            style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
-        )
+        if (showHeader) {
+            Text("Share di rete", style = MaterialTheme.typography.headlineMedium)
+            Text(
+                "Una cartella sul NAS o su un computer di casa. Lì l'app salva impostazioni e punti di visione, " +
+                    "così tutte le TV di casa restano allineate.",
+                style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
+            )
+        }
         StatusCard(config, status, fmt, dayFmt)
         phoneAddress?.let {
             Row(

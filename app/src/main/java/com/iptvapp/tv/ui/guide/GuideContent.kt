@@ -64,6 +64,10 @@ import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.epg.ChannelProgramme
 import com.iptvapp.tv.data.epg.EpgImporter
 import com.iptvapp.tv.ui.components.ActionDialog
+import com.iptvapp.tv.ui.rec.recActions
+import com.iptvapp.tv.data.rec.RecStatus
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
 import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.components.FocusSurface
 import com.iptvapp.tv.ui.components.RemoteImage
@@ -140,6 +144,15 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 
     var groupPicker by remember { mutableStateOf(false) }
     val catchupNav = LocalCatchupNav.current
+    // Registrazioni in programma o in corso, per canale (pallino rosso nella griglia).
+    val recState by app.recordings.state.collectAsState()
+    val recMarks = remember(recState) {
+        recState.items.filter { it.status == RecStatus.PENDING || it.status == RecStatus.RECORDING }.groupBy({ it.channelId }, { it.start })
+    }
+    var progMenu by remember { mutableStateOf<Pair<ChannelEntity, ChannelProgramme>?>(null) }
+    // OK tenuto premuto: menu del programma. Si agisce al rilascio, solo se la pressione è partita qui.
+    var okDown by remember { mutableStateOf(false) }
+    var okLong by remember { mutableStateOf(false) }
     // Nella griglia la barra in alto si nasconde e la guida sale: più canali visibili.
     LaunchedEffect(gridFocused) { onImmersive(gridFocused) }
     val top by animateDpAsState(if (gridFocused) 18.dp else Spacing.TopBarHeight, tween(220), label = "guideTop")
@@ -210,8 +223,13 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                     p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> catchupNav.play(ch.id, p.start, p.stop)
                     p.stop <= now && ch.catchupDays > 0 -> notice = "Troppo vecchio: il catchup di questo canale copre ${ch.catchupDays} giorni."
                     p.stop <= now -> notice = "Programma già andato in onda: questo canale non ha il catchup."
-                    else -> notice = "Inizia alle ${hhmm(p.start)}: i promemoria arriveranno presto."
+                    else -> progMenu = ch to p
                 }
+            }
+            fun openMenu(ch: ChannelEntity, cell: Cell) {
+                val p = cell.programme
+                if (p == null) notice = "Nessun programma in questo orario"
+                else progMenu = ch to p
             }
             // Tocco: un tocco sceglie la cella, un secondo tocco sulla stessa la apre; sul canale apre la diretta.
             val onTapAt by rememberUpdatedState { x: Float, y: Float, density: Float ->
@@ -249,7 +267,18 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                         )
                         .onFocusChanged { gridFocused = it.isFocused }
                         .onKeyEvent { ev ->
-                            if (ev.type != KeyEventType.KeyDown || focusedChannel == null || focusedCell == null) return@onKeyEvent false
+                            if (focusedChannel == null || focusedCell == null) return@onKeyEvent false
+                            if (ev.key == Key.DirectionCenter || ev.key == Key.Enter || ev.key == Key.NumPadEnter) {
+                                when (ev.type) {
+                                    KeyEventType.KeyDown -> when {
+                                        ev.nativeKeyEvent.repeatCount == 0 -> { okDown = true; okLong = false }
+                                        okDown && !okLong -> { okLong = true; openMenu(focusedChannel, focusedCell) }
+                                    }
+                                    KeyEventType.KeyUp -> { if (okDown && !okLong) activate(focusedChannel, focusedCell); okDown = false }
+                                }
+                                return@onKeyEvent true
+                            }
+                            if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
                             when (ev.key) {
                                 Key.DirectionUp -> if (row == 0) false else { moveRow(row - 1); true }
                                 Key.DirectionDown -> { moveRow(row + 1); true }
@@ -275,7 +304,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 }
                                 Key.MediaFastForward -> { focusTime += EpgImporter.DAY; viewStart += EpgImporter.DAY; true }
                                 Key.MediaRewind -> { focusTime -= EpgImporter.DAY; viewStart -= EpgImporter.DAY; true }
-                                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { activate(focusedChannel, focusedCell); true }
+                                Key.Menu -> { openMenu(focusedChannel, focusedCell); true }
                                 else -> false
                             }
                         }
@@ -287,6 +316,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 ch, progs[ch.id], viewStart, span, areaWidth, now,
                                 focused = if ((gridFocused || touch) && i == row) focusedCell else null,
                                 loaded = progs.containsKey(ch.id) || progs.isNotEmpty(),
+                                recStarts = recMarks[ch.id].orEmpty(),
                             )
                         }
                     }
@@ -294,6 +324,19 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                 }
             }
         }
+    }
+    progMenu?.let { (ch, p) ->
+        val t = System.currentTimeMillis()
+        val actions = buildList {
+            if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) })
+            if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction("Guarda", Icons.Rounded.PlayArrow) { catchupNav.play(ch.id, p.start, p.stop) })
+            addAll(recActions(app, ch, p, t) { notice = it })
+        }
+        if (actions.isEmpty()) { progMenu = null; notice = "Programma già andato in onda: questo canale non ha il catchup." }
+        else ActionDialog(
+            p.title, "${ch.name} · ${dayLabel(p.start, t)} ${hhmm(p.start)} – ${hhmm(p.stop)}",
+            actions, onDismiss = { progMenu = null },
+        )
     }
     if (groupPicker) {
         val options = listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + groups
@@ -395,7 +438,7 @@ private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, groupLabel: St
 @Composable
 private fun GuideRow(
     ch: ChannelEntity, programmes: List<ChannelProgramme>?, viewStart: Long, span: Long, areaWidth: Dp, now: Long,
-    focused: Cell?, loaded: Boolean,
+    focused: Cell?, loaded: Boolean, recStarts: List<Long> = emptyList(),
 ) {
     Row(Modifier.fillMaxWidth().height(RowHeight).padding(start = Spacing.ScreenH)) {
         // Canale
@@ -446,7 +489,12 @@ private fun GuideRow(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     if (w > 26.dp) {
-                        Text(p.title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // In programma o in registrazione: pallino rosso davanti al titolo.
+                        val rec = recStarts.any { it >= p.start && it < p.stop }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (rec) Text("● ", style = MaterialTheme.typography.titleSmall, color = AppColors.Live, maxLines = 1)
+                            Text(p.title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         if (w > 110.dp) Text(
                             (if (past && ch.catchupDays > 0) "↺ " else "") + "${hhmm(p.start)} – ${hhmm(p.stop)}",
                             style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f), maxLines = 1,

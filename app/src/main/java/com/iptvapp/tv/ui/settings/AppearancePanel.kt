@@ -36,14 +36,14 @@ import kotlinx.coroutines.launch
 
 /** Scelta della combinazione di colori: si applica subito a tutta l'app (e alle altre TV con la share). */
 @Composable
-fun AppearancePanel() {
+fun AppearancePanel(showHeader: Boolean = true) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
     val selected = Palettes.byId(rememberAppSettings().theme)
     val first = remember { FocusRequester() }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Aspetto", style = MaterialTheme.typography.headlineMedium)
-        Text("Combinazione di colori dell'interfaccia. Il video resta sempre su fondo nero.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+        if (showHeader) Text("Aspetto", style = MaterialTheme.typography.headlineMedium)
+        if (showHeader) Text("Combinazione di colori dell'interfaccia. Il video resta sempre su fondo nero.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
         Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Palettes.all.forEachIndexed { i, p ->
                 ThemeRow(p, p.id == selected.id, if (i == 0) first else null) { scope.launch { app.settings.setTheme(p.id) } }

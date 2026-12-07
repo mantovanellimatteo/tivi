@@ -4,6 +4,7 @@ import com.iptvapp.tv.IptvApp
 import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.db.EpisodeEntity
 import com.iptvapp.tv.data.db.VodEntity
+import com.iptvapp.tv.data.rec.Recordings
 import com.iptvapp.tv.data.source.loadEpisodes
 import com.iptvapp.tv.data.user.PlayKind
 
@@ -33,6 +34,16 @@ object VodItems {
      * [startMs] < 0 significa "riprendi dal punto salvato, se c'è".
      */
     suspend fun resolve(app: IptvApp, id: String, startMs: Long): VodItem? {
+        if (id.startsWith(Recordings.PLAY_PREFIX)) {
+            val file = id.removePrefix(Recordings.PLAY_PREFIX)
+            val info = runCatching { app.recordings.info(file) }.getOrNull()
+            val day = java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.ITALIAN)
+            return VodItem(
+                id, PlayKind.RECORDING, info?.title ?: file.substringAfterLast('/').substringBeforeLast('.'),
+                info?.let { "${it.channelName} · ${day.format(java.util.Date(it.start))}" }, Recordings.uriFor(file),
+                info?.logo, null, "", start(app, id, startMs),
+            )
+        }
         val dao = app.db.content()
         dao.vod(id)?.let { v ->
             return when (v.kind) {

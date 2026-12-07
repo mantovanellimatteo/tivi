@@ -131,6 +131,8 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG_TOOLS) return
         // `--ei sleepMin 2`: timer di spegnimento breve, per le prove.
         intent?.getIntExtra("sleepMin", 0)?.takeIf { it > 0 }?.let { app.sleepTimer.start(it) }
+        // `--ez wizard true`: apre la procedura guidata anche con una playlist già presente.
+        if (intent?.getBooleanExtra("wizard", false) == true) app.wizardActive.value = true
         val url = intent?.getStringExtra("m3u") ?: return
         lifecycleScope.launch {
             val existing = app.settings.current().sources.firstOrNull { it.url == url }

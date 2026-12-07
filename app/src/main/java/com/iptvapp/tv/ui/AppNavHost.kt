@@ -43,6 +43,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.flow.filter
 import com.iptvapp.tv.ui.screensaver.ScreensaverHost
 import com.iptvapp.tv.ui.screensaver.SleepWarning
+import com.iptvapp.tv.data.rec.Recordings
+import com.iptvapp.tv.ui.rec.RecStartPrompt
+import com.iptvapp.tv.ui.rec.StreamGuard
 
 @Serializable object MainRoute
 @Serializable data class DetailRoute(val id: String)
@@ -112,8 +115,12 @@ fun AppNavHost() {
         ) {
             val r = it.toRoute<PlayerRoute>()
             VideoTheme {
-                if (r.live) LivePlayerScreen(r.id, onExit = { nav.popBackStack() })
-                else VodPlayerScreen(r.id, r.startMs, onExit = { nav.popBackStack() })
+                // Le registrazioni si leggono dalla share: non occupano connessioni del provider.
+                if (!r.live && r.id.startsWith(Recordings.PLAY_PREFIX)) VodPlayerScreen(r.id, r.startMs, onExit = { nav.popBackStack() })
+                else StreamGuard(onCancel = { nav.popBackStack() }) {
+                    if (r.live) LivePlayerScreen(r.id, onExit = { nav.popBackStack() })
+                    else VodPlayerScreen(r.id, r.startMs, onExit = { nav.popBackStack() })
+                }
             }
         }
         composable<CatchupRoute>(
@@ -121,7 +128,11 @@ fun AppNavHost() {
             popEnterTransition = { fadeIn(tween(0)) }, popExitTransition = { fadeOut(tween(0)) },
         ) {
             val r = it.toRoute<CatchupRoute>()
-            VideoTheme { CatchupPlayerScreen(r.channelId, r.start, r.stop, onExit = { nav.popBackStack() }, onLive = { id -> replaceTop(PlayerRoute(live = true, id = id)) }) }
+            VideoTheme {
+                StreamGuard(onCancel = { nav.popBackStack() }) {
+                    CatchupPlayerScreen(r.channelId, r.start, r.stop, onExit = { nav.popBackStack() }, onLive = { id -> replaceTop(PlayerRoute(live = true, id = id)) })
+                }
+            }
         }
         composable<CatchupChannelRoute> { CatchupChannelScreen(it.toRoute<CatchupChannelRoute>().channelId) }
         composable<SettingsRoute> {
@@ -141,6 +152,12 @@ fun AppNavHost() {
     }
     ScreensaverHost(video)
     SleepWarning()
+    RecStartPrompt(closePlayer = {
+        // Si chiudono i video aperti (diretta, film, catchup): la connessione passa alla registrazione.
+        while (nav.currentBackStackEntry?.destination?.let { d -> d.hasRoute<PlayerRoute>() || d.hasRoute<CatchupRoute>() } == true) {
+            if (!nav.popBackStack()) break
+        }
+    })
     }
 }
 

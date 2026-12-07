@@ -1,0 +1,181 @@
+package com.iptvapp.tv.ui.wizard
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.android.awaitFrame
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.iptvapp.tv.app
+import com.iptvapp.tv.ui.components.PillButton
+import com.iptvapp.tv.ui.components.rememberAppSettings
+import com.iptvapp.tv.ui.settings.AppearancePanel
+import com.iptvapp.tv.ui.settings.MetaPanel
+import com.iptvapp.tv.ui.settings.SharePanel
+import com.iptvapp.tv.ui.settings.StartupPanel
+import com.iptvapp.tv.ui.settings.WeatherSection
+import com.iptvapp.tv.ui.sources.SourceEditScreen
+import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.Spacing
+
+private class Step(val title: String, val text: String)
+
+private val STEPS = listOf(
+    Step(
+        "Share di rete (facoltativa)",
+        "La share è una cartella condivisa sul NAS o su un computer di casa, ad esempio smb://nas/video/TiVi. " +
+            "TiVì ci salva impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi: così tutte le TV di casa " +
+            "restano allineate e riprendi da dove eri rimasto anche cambiando stanza. Lì finiranno anche le registrazioni. " +
+            "Se in casa c'è già una TV con TiVì, scrivi la stessa cartella e il resto arriva da solo. Non hai un NAS? Salta: si collega quando vuoi dalle Impostazioni.",
+    ),
+    Step(
+        "La tua playlist",
+        "È l'elenco di canali, film e serie del tuo abbonamento: un link M3U oppure indirizzo, utente e password di un server Xtream. " +
+            "Dopo il salvataggio TiVì la scarica mentre prosegui. Puoi scriverla anche dal telefono inquadrando il QR.",
+    ),
+    Step(
+        "Copertine e trame (facoltativo)",
+        "Con una chiave gratuita di TMDB film e serie mostrano trama in italiano, cast, voti, sfondi e trailer; senza, restano i dati del tuo provider. " +
+            "Si crea in un paio di minuti su themoviedb.org › Impostazioni › API.",
+    ),
+    Step(
+        "Tema e meteo",
+        "Scegli i colori dell'interfaccia (il video resta sempre su fondo nero) e la città per il meteo che compare nel salvaschermo.",
+    ),
+    Step(
+        "Avvio e spegnimento",
+        "Come accendere la TV: all'apertura TiVì riparte dall'ultimo canale visto. Nei menu, dopo un po' senza usare il telecomando, parte il salvaschermo. " +
+            "Il permesso di spegnimento serve al timer per mettere la TV in standby.",
+    ),
+)
+
+/** Procedura guidata del primo avvio: un passo per volta, con i pallini dell'avanzamento in alto. */
+@Composable
+fun SetupWizard(onFinish: () -> Unit) {
+    val app = LocalContext.current.app
+    val s = rememberAppSettings()
+    val share by app.shareConfig.config.collectAsState(initial = null)
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    val nextFocus = remember { FocusRequester() }
+    val hasSource = s.activeSource != null
+    val shareOn = share?.enabled == true
+
+    BackHandler(enabled = step > 0) { step--; hint = null }
+    fun next() { hint = null; if (step < STEPS.lastIndex) step++ else onFinish() }
+
+    // Ad ogni passo il fuoco parte dal pulsante principale (la playlist mette da sé il fuoco sul primo campo).
+    LaunchedEffect(step) { if (step != 1) { awaitFrame(); runCatching { nextFocus.requestFocus() } } }
+
+    val st = STEPS[step]
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.ScreenH, vertical = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dots(STEPS.size, step)
+            Spacer(Modifier.width(16.dp))
+            Text("Passo ${step + 1} di ${STEPS.size}", style = MaterialTheme.typography.labelLarge, color = AppColors.TextTertiary)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(st.title, style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(st.text, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, modifier = Modifier.widthIn(max = 860.dp))
+        Spacer(Modifier.height(14.dp))
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            key(step) {
+                when (step) {
+                    0 -> SharePanel(showHeader = false)
+                    1 -> SourceEditScreen(s.activeSource?.id, onDone = ::next, embedded = true)
+                    2 -> MetaPanel(showHeader = false)
+                    3 -> Row(Modifier.fillMaxSize()) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { AppearancePanel(showHeader = false) }
+                        Spacer(Modifier.width(36.dp))
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            Text("Meteo", style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.height(8.dp))
+                            WeatherSection(showTry = false)
+                        }
+                    }
+                    else -> StartupPanel(wizard = true)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (step > 0) PillButton("Indietro", Icons.AutoMirrored.Rounded.ArrowBack, onClick = { step--; hint = null })
+            Spacer(Modifier.weight(1f))
+            hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Live) }
+            if (step == 0 && shareOn && hasSource) PillButton("Rivedi i passaggi", Icons.AutoMirrored.Rounded.ArrowForward, onClick = ::next)
+            // Un solo pulsante principale che cambia scritta: il fuoco resta lì.
+            val (label, icon) = when {
+                step == 0 && shareOn && hasSource -> "Fine: è arrivato tutto dalla share" to Icons.Rounded.Check
+                step == 0 -> (if (shareOn) "Avanti" else "Salta") to Icons.AutoMirrored.Rounded.ArrowForward
+                step == 2 && s.tmdbKey.isBlank() -> "Salta" to Icons.AutoMirrored.Rounded.ArrowForward
+                step == STEPS.lastIndex -> "Inizia a guardare" to Icons.Rounded.PlayArrow
+                else -> "Avanti" to Icons.AutoMirrored.Rounded.ArrowForward
+            }
+            PillButton(label, icon, focusRequester = nextFocus, onClick = {
+                when {
+                    step == 0 && shareOn && hasSource -> onFinish()
+                    step == 1 && !hasSource -> hint = "Salva la playlist per continuare"
+                    else -> next()
+                }
+            })
+        }
+    }
+}
+
+/** Pallini dei passi: quello corrente è allungato e nel colore brillante del tema, quelli fatti più tenui. */
+@Composable
+private fun Dots(count: Int, current: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            val w by animateDpAsState(if (i == current) 28.dp else 10.dp, label = "dot")
+            Box(
+                Modifier.size(w, 10.dp).background(
+                    when {
+                        i == current -> AppColors.Bright
+                        i < current -> AppColors.Primary.copy(alpha = 0.6f)
+                        else -> AppColors.tint(0.22f)
+                    },
+                    AppShapes.Pill,
+                ),
+            )
+        }
+    }
+}

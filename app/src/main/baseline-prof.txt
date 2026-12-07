@@ -1,0 +1,11 @@
+# Profilo di base: queste classi e metodi vengono compilati in anticipo all'installazione
+# (anche da APK scaricato, tramite profileinstaller), così l'app è fluida da subito sulla Chromecast
+# senza dover lanciare a mano "cmd package compile". Le librerie Compose/Media3 hanno già il loro.
+HSPLcom/iptvapp/tv/**->**(**)**
+Lcom/iptvapp/tv/**;
+HSPLandroidx/tv/material3/**->**(**)**
+Landroidx/tv/material3/**;
+HSPLcoil3/**->**(**)**
+Lcoil3/**;
+HSPLkotlinx/serialization/json/**->**(**)**
+Lkotlinx/serialization/json/**;

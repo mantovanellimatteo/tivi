@@ -59,37 +59,11 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** Prima apertura senza sorgenti. */
-@Composable
-fun WelcomeScreen(onAdd: () -> Unit, onShare: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { awaitFrame(); focus.requestFocus() }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-        Column(Modifier.padding(start = 96.dp).width(560.dp)) {
-            Icon(Icons.Rounded.Tv, null, tint = AppColors.Primary, modifier = Modifier.size(56.dp))
-            Spacer(Modifier.height(20.dp))
-            Text("Benvenuto", style = MaterialTheme.typography.displayMedium)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Per iniziare aggiungi la tua playlist: un link M3U oppure i dati del server Xtream (indirizzo, utente e password). " +
-                    "Potrai inserirli col telecomando o, più comodamente, dal telefono. " +
-                    "Se in casa c'è già un'altra TV con TiVì collegata a una share di rete, collega la stessa share: le impostazioni arrivano da lì.",
-                style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary,
-            )
-            Spacer(Modifier.height(28.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Aggiungi playlist", Icons.Rounded.Add, onAdd, focusRequester = focus)
-                PillButton("Collega share di rete", Icons.Rounded.Folder, onShare)
-            }
-        }
-    }
-}
-
 private fun TextFieldState.value() = text.toString().trim()
 
 /** Aggiunta / modifica di una sorgente. */
 @Composable
-fun SourceEditScreen(sourceId: String?, onDone: () -> Unit) {
+fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = false) {
     val context = LocalContext.current
     val app = context.app
     val scope = rememberCoroutineScope()
@@ -183,10 +157,10 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit) {
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .padding(start = Spacing.ScreenH, end = 32.dp, top = Spacing.ScreenV, bottom = Spacing.ScreenV),
+                .padding(start = if (embedded) 0.dp else Spacing.ScreenH, end = 32.dp, top = if (embedded) 4.dp else Spacing.ScreenV, bottom = Spacing.ScreenV),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(if (existing == null) "Aggiungi sorgente" else "Modifica sorgente", style = MaterialTheme.typography.headlineMedium)
+            if (!embedded) Text(if (existing == null) "Aggiungi sorgente" else "Modifica sorgente", style = MaterialTheme.typography.headlineMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KindPill("Link M3U", kind == SourceKind.M3U, firstField) { kind = SourceKind.M3U }
                 KindPill("Xtream Codes", kind == SourceKind.XTREAM, null) { kind = SourceKind.XTREAM }
@@ -213,11 +187,14 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit) {
                 .width(340.dp)
                 .fillMaxHeight()
                 .background(AppColors.Surface)
-                .padding(28.dp),
+                .padding(if (embedded) 20.dp else 28.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(Icons.Rounded.Smartphone, null, tint = AppColors.Primary, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.height(14.dp))
+            // Nella procedura guidata lo spazio è meno: niente icona e QR più piccolo.
+            if (!embedded) {
+                Icon(Icons.Rounded.Smartphone, null, tint = AppColors.Primary, modifier = Modifier.size(40.dp))
+                Spacer(Modifier.height(14.dp))
+            }
             Text("Più comodo dal telefono", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
@@ -226,7 +203,7 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit) {
             )
             phoneAddress?.let {
                 Spacer(Modifier.height(16.dp))
-                QrCode(it, 168.dp)
+                QrCode(it, if (embedded) 120.dp else 168.dp)
             }
             Spacer(Modifier.height(12.dp))
             Text(

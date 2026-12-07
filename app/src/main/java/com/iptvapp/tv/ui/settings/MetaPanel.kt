@@ -56,7 +56,7 @@ private const val PHONE_FIELDS = """
 /** Impostazioni › Copertine e trame: chiavi TMDB/OMDb, verifica e cache. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun MetaPanel() {
+fun MetaPanel(showHeader: Boolean = true) {
     val firstField = remember { FocusRequester() }
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
@@ -106,8 +106,8 @@ fun MetaPanel() {
 
     // Entrando da sinistra si parte sempre dalla chiave TMDB.
     Column(Modifier.focusProperties { enter = { firstField } }.focusGroup().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Copertine e trame", style = MaterialTheme.typography.headlineMedium)
-        Text(
+        if (showHeader) Text("Copertine e trame", style = MaterialTheme.typography.headlineMedium)
+        if (showHeader) Text(
             "Con una chiave TMDB (gratuita: themoviedb.org › Impostazioni › API) film e serie mostrano trama in italiano, cast, " +
                 "voti, sfondi e trailer. Con OMDb (facoltativa) anche i voti IMDb e Rotten Tomatoes.",
             style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,

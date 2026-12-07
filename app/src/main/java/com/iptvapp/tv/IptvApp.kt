@@ -57,7 +57,10 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val meta: MetaRepository by lazy { MetaRepository(this) }
     val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir) }
     val idle = com.iptvapp.tv.data.power.IdleTracker()
+    /** Procedura guidata del primo avvio in corso (non si salva: riaprendo l'app con una playlist si va alla Home). */
+    val wizardActive = androidx.compose.runtime.mutableStateOf(false)
     val sleepTimer: com.iptvapp.tv.data.power.SleepTimer by lazy { com.iptvapp.tv.data.power.SleepTimer(this, appScope) }
+    val recordings: com.iptvapp.tv.data.rec.Recordings by lazy { com.iptvapp.tv.data.rec.Recordings(this) }
     val weather: com.iptvapp.tv.data.weather.WeatherClient by lazy { com.iptvapp.tv.data.weather.WeatherClient(http) }
 
     /**
@@ -79,6 +82,8 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         settingsState // inizia subito a leggere le impostazioni
         sync.start() // impostazioni e punti di visione dalla share (se configurata)
+        // Registrazioni: riprende quelle interrotte e ripunta la sveglia della prossima.
+        appScope.launch { recordings.expandSeries(); com.iptvapp.tv.data.rec.RecorderService.check(this@IptvApp) }
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context, i: android.content.Intent) { openLiveOnStart.value = true }
         }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))

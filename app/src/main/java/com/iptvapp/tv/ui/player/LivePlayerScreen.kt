@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +56,7 @@ import androidx.media3.common.MediaItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.app
+import com.iptvapp.tv.data.rec.RecStatus
 import com.iptvapp.tv.data.db.ChannelEntity
 import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.user.HistoryEntity
@@ -163,7 +165,17 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
         val t = System.currentTimeMillis()
         return nowNext.firstOrNull()?.takeIf { it.start <= t && it.stop > t && Catchup.isAvailable(current, it.start, t) }
     }
+    val recState by app.recordings.state.collectAsState()
+    val recording = recState.items.firstOrNull { it.channelId == current.id && it.status == RecStatus.RECORDING }
+    var recNotice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(recNotice) { if (recNotice != null) { delay(4_000); recNotice = null } }
     val liveActions = buildList<Pair<String, () -> Unit>> {
+        if (recording != null) add("■  Ferma la registrazione" to { scope.launch { app.recordings.cancel(recording.id); recNotice = "Registrazione fermata: quanto registrato è sulla share" } })
+        else add("●  Registra" + (nowNext.firstOrNull()?.takeIf { it.start <= System.currentTimeMillis() }?.let { " fino alle ${SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(it.stop))}" } ?: " (un'ora)") to {
+            val ch = current
+            // Se i flussi non bastano per guardare e registrare insieme, compare la domanda se chiudere il video.
+            scope.launch { recNotice = app.recordings.recordNow(ch) }
+        })
         restartable()?.let { p -> add("⟲  Ricomincia dall'inizio (${p.title})" to { catchupNav.play(current.id, p.start, p.stop) }) }
         if (current.catchupDays > 0) add("↺  Programmi precedenti" to { catchupNav.channel(current.id) })
     }
@@ -252,6 +264,16 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
         }
 
         if (digits.isNotEmpty()) NumberEntry(digits, digitsMiss, Modifier.align(Alignment.TopEnd).padding(36.dp))
+        if (recording != null && digits.isEmpty()) Text(
+            "● REC", style = MaterialTheme.typography.titleMedium, color = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(36.dp).background(AppColors.Live, AppShapes.Small).padding(horizontal = 12.dp, vertical = 4.dp),
+        )
+        recNotice?.let {
+            Text(
+                it, style = MaterialTheme.typography.titleSmall, color = Color.White,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 36.dp, start = 120.dp, end = 120.dp).background(Color.Black.copy(alpha = 0.8f), AppShapes.Card).padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+        }
 
         when (overlay) {
             LiveOverlay.Channels -> ChannelListPanel(current.sourceId, current, onPick = { ch ->

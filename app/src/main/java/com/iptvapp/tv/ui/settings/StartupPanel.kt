@@ -65,14 +65,13 @@ private val TIMER_CHOICES = listOf(15, 30, 60, 90, 120)
 /** Impostazioni › Avvio e spegnimento: ultimo canale all'apertura, salvaschermo, meteo e timer. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun StartupPanel() {
+fun StartupPanel(wizard: Boolean = false) {
     val context = LocalContext.current
     val app = context.app
     val scope = rememberCoroutineScope()
     val s = rememberAppSettings()
     val first = remember { FocusRequester() }
-    // Pulsanti che restano: ricevono il fuoco quando quello premuto sparisce.
-    val searchFocus = remember { FocusRequester() }
+    // Pulsante che resta: riceve il fuoco quando "Annulla" sparisce.
     val timerFocus = remember { FocusRequester() }
 
     // Il permesso si concede in una schermata di sistema: al ritorno si rilegge.
@@ -84,16 +83,13 @@ fun StartupPanel() {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(deadline) { while (deadline != null) { now = System.currentTimeMillis(); delay(5_000) } }
 
-    val city = rememberTextFieldState()
-    var results by remember { mutableStateOf<List<WeatherPlace>>(emptyList()) }
-    var weatherMsg by remember { mutableStateOf<String?>(null) }
     var permMsg by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.focusProperties { enter = { first } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Avvio e spegnimento", style = MaterialTheme.typography.headlineMedium)
+        if (!wizard) Text("Avvio e spegnimento", style = MaterialTheme.typography.headlineMedium)
 
         SwitchRow(
             "Apri sull'ultimo canale", "All'apertura dell'app e dopo lo standby riparte la diretta, come accendendo la TV",
@@ -106,43 +102,13 @@ fun StartupPanel() {
             val i = SCREENSAVER_CHOICES.indexOf(s.screensaverMinutes)
             scope.launch { app.settings.setScreensaverMinutes(SCREENSAVER_CHOICES[(i + 1) % SCREENSAVER_CHOICES.size]) }
         }
-        Text(
-            "Meteo: " + (s.weather?.name ?: "nessuna località"),
-            style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        TvTextField("Località per il meteo", city, placeholder = "Es. Bologna")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Cerca", Icons.Rounded.Search, focusRequester = searchFocus, onClick = {
-                val q = city.text.toString().trim()
-                if (q.isEmpty()) return@PillButton
-                weatherMsg = "Cerco…"
-                scope.launch {
-                    runCatching { app.weather.search(q) }
-                        .onSuccess { results = it; weatherMsg = if (it.isEmpty()) "Nessuna località trovata." else "Scegli la località:" }
-                        .onFailure { weatherMsg = "Servizio meteo non raggiungibile (${it.message})." }
-                }
-            })
-            if (s.weather != null) PillButton("Togli il meteo", Icons.Rounded.Close, onClick = {
-                runCatching { searchFocus.requestFocus() }
-                scope.launch { app.settings.setWeather(null) }
-                results = emptyList(); weatherMsg = null
-            })
-            PillButton("Prova il salvaschermo", Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
-        }
-        weatherMsg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
-        results.forEach { place ->
-            ValueRow(place.name, "") {
-                runCatching { searchFocus.requestFocus() }
-                scope.launch { app.settings.setWeather(place) }
-                results = emptyList()
-                city.setTextAndPlaceCursorAtEnd("")
-                weatherMsg = "Meteo impostato: ${place.name}"
-            }
-        }
+        if (wizard) PillButton("Prova il salvaschermo", Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
+        else WeatherSection()
 
         // Timer di spegnimento
-        Section("Timer di spegnimento", "Un minuto prima compare un avviso per annullarlo o rimandarlo.")
+        Section("Timer di spegnimento", if (wizard) "Lo avvii quando serve da Impostazioni › Avvio e spegnimento. Perché spenga davvero la TV, consenti qui lo standby." else "Un minuto prima compare un avviso per annullarlo o rimandarlo.")
         val end = deadline
+        if (!wizard) {
         Text(
             if (end == null) "Spento"
             else "Spegne alle ${SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(end))} (tra ${((end - now) / 60_000 + 1).coerceAtLeast(1)} min)",
@@ -157,6 +123,7 @@ fun StartupPanel() {
                 )
             }
             if (end != null) PillButton("Annulla", Icons.Rounded.TimerOff, onClick = { runCatching { timerFocus.requestFocus() }; app.sleepTimer.cancel() })
+        }
         }
         Text(
             if (canSleep) "La TV va in standby allo scadere; con HDMI-CEC attivo si spegne anche il televisore."
@@ -207,5 +174,54 @@ private fun ValueRow(title: String, value: String, onClick: () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = fg, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.titleSmall, color = if (focused) fg else AppColors.Primary)
         }
+    }
+}
+
+/** Località per il meteo del salvaschermo (cerca per nome, poi si sceglie fra i risultati). */
+@Composable
+fun WeatherSection(firstFocus: FocusRequester? = null, showTry: Boolean = true) {
+    val app = LocalContext.current.app
+    val scope = rememberCoroutineScope()
+    val s = rememberAppSettings()
+    // Pulsante che resta: riceve il fuoco quando quello premuto sparisce.
+    val searchFocus = remember { FocusRequester() }
+    val city = rememberTextFieldState()
+    var results by remember { mutableStateOf<List<WeatherPlace>>(emptyList()) }
+    var weatherMsg by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            "Meteo: " + (s.weather?.name ?: "nessuna località"),
+            style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        TvTextField("Località per il meteo", city, placeholder = "Es. Bologna", focusRequester = firstFocus)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("Cerca", Icons.Rounded.Search, focusRequester = searchFocus, onClick = {
+                val q = city.text.toString().trim()
+                if (q.isEmpty()) return@PillButton
+                weatherMsg = "Cerco…"
+                scope.launch {
+                    runCatching { app.weather.search(q) }
+                        .onSuccess { results = it; weatherMsg = if (it.isEmpty()) "Nessuna località trovata." else "Scegli la località:" }
+                        .onFailure { weatherMsg = "Servizio meteo non raggiungibile (${it.message})." }
+                }
+            })
+            if (s.weather != null) PillButton("Togli il meteo", Icons.Rounded.Close, onClick = {
+                runCatching { searchFocus.requestFocus() }
+                scope.launch { app.settings.setWeather(null) }
+                results = emptyList(); weatherMsg = null
+            })
+            if (showTry) PillButton("Prova il salvaschermo", Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
+        }
+        weatherMsg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
+        results.forEach { place ->
+            ValueRow(place.name, "") {
+                runCatching { searchFocus.requestFocus() }
+                scope.launch { app.settings.setWeather(place) }
+                results = emptyList()
+                city.setTextAndPlaceCursorAtEnd("")
+                weatherMsg = "Meteo impostato: ${place.name}"
+            }
+        }
+
     }
 }

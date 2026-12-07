@@ -34,6 +34,8 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         app.epgUrlFor(source)?.let { url ->
             app.epgImporter.refresh(source.id, url, source.userAgent, app.db.content().allChannels(source.id), report)
         }
+        // Guida nuova: nuovi passaggi delle serie da registrare.
+        runCatching { app.recordings.expandSeries() }
         return Result.success()
     }
 

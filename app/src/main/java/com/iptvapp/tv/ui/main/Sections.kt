@@ -107,6 +107,7 @@ object SectionIndex {
     const val MOVIES = 3
     const val SERIES = 4
     const val CATCHUP = 5
+    const val RECORDINGS = 6
 }
 
 @Composable
@@ -239,6 +240,10 @@ fun SectionContent(
         return
     }
     LaunchedEffect(Unit) { onImmersive(false) }
+    if (index == SectionIndex.RECORDINGS) {
+        com.iptvapp.tv.ui.rec.RecordingsContent(onPlay, modifier)
+        return
+    }
     val app = LocalContext.current.app
     val dao = app.db.content()
     val settings = rememberAppSettings()

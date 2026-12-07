@@ -50,7 +50,9 @@ object PlayerFactory {
             .setTsExtractorTimestampSearchBytes(600 * 188)
             .setConstantBitrateSeekingEnabled(true)
 
-        val mediaSources = DefaultMediaSourceFactory(dataSource, extractors)
+        // Le registrazioni (tivirec:///…) si leggono dalla share, tutto il resto dalla rete.
+        val routing = RoutingDataSourceFactory(dataSource, context.applicationContext as com.iptvapp.tv.IptvApp)
+        val mediaSources = DefaultMediaSourceFactory(routing, extractors)
             .setLoadErrorHandlingPolicy(PatientRetryPolicy())
 
         // Buffer: avvio rapido (1 s), poi accumula fino a ~50 s per assorbire cali di banda.

@@ -24,34 +24,48 @@ class SmbStore(private val cfg: ShareConfig) {
     private val loc = cfg.location ?: throw IOException("Percorso della share non valido")
 
     /** Esegue [block] dentro la cartella dell'app (creata se manca). I percorsi sono relativi a quella cartella. */
-    suspend fun <T> use(block: Folder.() -> T): T = withContext(Dispatchers.IO) {
+    suspend fun <T> use(block: Folder.() -> T): T = withContext(Dispatchers.IO) { blocking(block) }
+
+    /** Come [use], ma bloccante: per chi lavora già su un proprio thread (registrazioni, lettura dei video). */
+    fun <T> blocking(block: Folder.() -> T): T = try {
+        open().use { it.folder.block() }
+    } catch (e: SMBApiException) {
+        throw IOException(describe(e.status), e)
+    } catch (e: java.net.UnknownHostException) {
+        throw IOException("NAS \"${loc.host}\" non trovato in rete", e)
+    } catch (e: java.net.ConnectException) {
+        throw IOException("Il NAS \"${loc.host}\" non risponde (porta ${loc.port})", e)
+    } catch (e: java.net.SocketTimeoutException) {
+        throw IOException("Il NAS \"${loc.host}\" non risponde", e)
+    }
+
+    /** Connessione aperta sulla cartella dell'app: va chiusa da chi la apre. */
+    class Opened(private val closeables: List<AutoCloseable>, val folder: Folder) : java.io.Closeable {
+        override fun close() { closeables.asReversed().forEach { runCatching { it.close() } } }
+    }
+
+    fun open(): Opened {
         val config = SmbConfig.builder()
             .withSecurityProvider(BCSecurityProvider())
             .withTimeout(15, TimeUnit.SECONDS)
-            .withSoTimeout(20, TimeUnit.SECONDS)
+            .withSoTimeout(30, TimeUnit.SECONDS)
             .build()
+        val opened = mutableListOf<AutoCloseable>()
         try {
-            SMBClient(config).use { client ->
-                client.connect(loc.host, loc.port).use { conn ->
-                    val user = cfg.username.trim()
-                    val domain = if ('\\' in user) user.substringBefore('\\') else ""
-                    val name = user.substringAfter('\\')
-                    val auth = if (user.isEmpty()) AuthenticationContext.guest()
-                    else AuthenticationContext(name, cfg.password.toCharArray(), domain)
-                    conn.authenticate(auth).use { session ->
-                        val share = session.connectShare(loc.share) as? DiskShare ?: throw IOException("\"${loc.share}\" non è una cartella condivisa")
-                        share.use { Folder(it, loc.folder.replace('/', '\\')).apply { ensure("") }.block() }
-                    }
-                }
-            }
-        } catch (e: SMBApiException) {
-            throw IOException(describe(e.status), e)
-        } catch (e: java.net.UnknownHostException) {
-            throw IOException("NAS \"${loc.host}\" non trovato in rete", e)
-        } catch (e: java.net.ConnectException) {
-            throw IOException("Il NAS \"${loc.host}\" non risponde (porta ${loc.port})", e)
-        } catch (e: java.net.SocketTimeoutException) {
-            throw IOException("Il NAS \"${loc.host}\" non risponde", e)
+            val client = SMBClient(config).also { opened += it }
+            val conn = client.connect(loc.host, loc.port).also { opened += it }
+            val user = cfg.username.trim()
+            val domain = if ('\\' in user) user.substringBefore('\\') else ""
+            val name = user.substringAfter('\\')
+            val auth = if (user.isEmpty()) AuthenticationContext.guest()
+            else AuthenticationContext(name, cfg.password.toCharArray(), domain)
+            val session = conn.authenticate(auth).also { opened += it }
+            val share = session.connectShare(loc.share) as? DiskShare ?: throw IOException("\"${loc.share}\" non è una cartella condivisa")
+            opened += share
+            return Opened(opened, Folder(share, loc.folder.replace('/', '\\')).apply { ensure("") })
+        } catch (e: Throwable) {
+            opened.asReversed().forEach { runCatching { it.close() } }
+            throw e
         }
     }
 
@@ -101,6 +115,23 @@ class SmbStore(private val cfg: ShareConfig) {
             val p = full(rel)
             if (fileExists(p)) share.rm(p)
         }
+
+        /** File aperto per aggiungere in coda (creato se manca): per le registrazioni, che crescono per ore. */
+        fun appendStream(rel: String): java.io.OutputStream {
+            val f = share.openFile(full(rel), setOf(AccessMask.GENERIC_WRITE, AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN_IF, null)
+            val out = f.getOutputStream(true)
+            return object : java.io.FilterOutputStream(out) {
+                override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len) }
+                override fun close() { try { out.close() } finally { f.close() } }
+            }
+        }
+
+        fun size(rel: String): Long = if (!fileExists(full(rel))) -1 else
+            share.getFileInformation(full(rel)).standardInformation.endOfFile
+
+        /** File aperto in lettura (per riprodurre una registrazione). */
+        fun openRead(rel: String): com.hierynomus.smbj.share.File =
+            share.openFile(full(rel), setOf(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)
 
         /** Scrittura atomica: file temporaneo e poi rinomina, così chi legge non vede mai un file a metà. */
         fun write(rel: String, bytes: ByteArray) {

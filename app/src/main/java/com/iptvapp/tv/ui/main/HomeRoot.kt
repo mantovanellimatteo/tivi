@@ -30,7 +30,6 @@ import com.iptvapp.tv.data.settings.AppSettings
 import com.iptvapp.tv.data.work.Refresh
 import com.iptvapp.tv.data.work.RefreshStatus
 import com.iptvapp.tv.ui.components.PillButton
-import com.iptvapp.tv.ui.sources.WelcomeScreen
 import com.iptvapp.tv.ui.theme.AppColors
 import kotlinx.coroutines.android.awaitFrame
 
@@ -54,8 +53,11 @@ fun HomeRoot(
 
     val s: AppSettings = settings ?: return // primo frame: impostazioni non ancora lette
     val source = s.activeSource
-    if (source == null) {
-        WelcomeScreen(onAdd = onAddSource, onShare = onShare)
+    // Senza playlist parte la procedura guidata, che resta aperta fino all'ultimo passo
+    // anche dopo aver aggiunto la playlist (o ricevuto tutto dalla share).
+    if (source == null) androidx.compose.runtime.LaunchedEffect(Unit) { app.wizardActive.value = true }
+    if (source == null || app.wizardActive.value) {
+        com.iptvapp.tv.ui.wizard.SetupWizard(onFinish = { app.wizardActive.value = false })
         return
     }
     val st: SourceStateEntity? = states?.firstOrNull { it.sourceId == source.id }
