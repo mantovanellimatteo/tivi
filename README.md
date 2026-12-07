@@ -12,11 +12,11 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
 
 <p>
-  <img src="docs/screenshots/per-te.jpg" width="49%" alt="Per te">
+  <img src="docs/screenshots/per-te-2.jpg" width="49%" alt="Per te">
   <img src="docs/screenshots/live-tv.jpg" width="49%" alt="Live TV">
-  <img src="docs/screenshots/film.jpg" width="49%" alt="Film">
-  <img src="docs/screenshots/scheda-film.jpg" width="49%" alt="Scheda di un film">
-  <img src="docs/screenshots/serie-tv.jpg" width="49%" alt="Serie TV">
+  <img src="docs/screenshots/film-2.jpg" width="49%" alt="Film">
+  <img src="docs/screenshots/scheda-film-2.jpg" width="49%" alt="Scheda di un film">
+  <img src="docs/screenshots/serie-tv-2.jpg" width="49%" alt="Serie TV">
   <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Impostazioni: canali e gruppi">
 </p>
 
