@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -181,8 +182,9 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
 @Composable
 private fun WideBackdrop(url: String, modifier: Modifier) {
     val context = LocalContext.current
-    val req = remember(url) {
-        ImageRequest.Builder(context).data(url).size(BakedBackdrop.W, BakedBackdrop.H).transformations(BakedBackdrop()).build()
+    val bg = AppColors.Background.toArgb()
+    val req = remember(url, bg) {
+        ImageRequest.Builder(context).data(url).size(BakedBackdrop.W, BakedBackdrop.H).transformations(BakedBackdrop(bg)).build()
     }
     AsyncImage(req, null, contentScale = ContentScale.FillBounds, modifier = modifier)
 }

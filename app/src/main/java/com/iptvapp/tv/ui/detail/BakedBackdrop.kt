@@ -6,23 +6,21 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Shader
-import androidx.compose.ui.graphics.toArgb
 import coil3.size.Size
 import coil3.transform.Transformation
-import com.iptvapp.tv.ui.theme.AppColors
 
 /**
  * Sfondo della scheda già "cotto": immagine, velatura e sfumature disegnate una volta sola
  * in una bitmap opaca. A schermo resta un'unica immagine senza trasparenze da miscelare
  * a ogni fotogramma (la GPU del Chromecast è il collo di bottiglia).
  */
-class BakedBackdrop : Transformation() {
-    override val cacheKey = "baked-backdrop-v1"
+/** [bg]: colore di sfondo del tema (ARGB), su cui sfuma l'immagine. */
+class BakedBackdrop(private val bg: Int) : Transformation() {
+    override val cacheKey = "baked-backdrop-v2-$bg"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
         val w = W
         val h = H
-        val bg = AppColors.Background.toArgb()
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.drawColor(bg)

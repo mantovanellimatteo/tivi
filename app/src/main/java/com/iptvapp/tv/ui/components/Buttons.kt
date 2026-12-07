@@ -44,7 +44,7 @@ fun PillButton(
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
         Row(
             Modifier
-                .background(if (focused) AppColors.FocusFill else Color.White.copy(alpha = 0.14f), AppShapes.Pill)
+                .background(if (focused) AppColors.FocusFill else AppColors.tint(0.14f), AppShapes.Pill)
                 .padding(horizontal = 22.dp)
                 .height(44.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -339,7 +339,7 @@ private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, groupLabel: St
         // Scelta del gruppo (▲ dalla prima riga della griglia).
         FocusSurface(onClick = onPickGroup, shape = AppShapes.Pill, focusedScale = 1.04f, ringWidth = 0.dp, modifier = Modifier.width(ChannelColumn - 10.dp).fillMaxHeight()) { focused ->
             Row(
-                Modifier.fillMaxSize().background(if (focused) AppColors.FocusFill else Color.White.copy(alpha = 0.1f), AppShapes.Pill).padding(horizontal = 14.dp),
+                Modifier.fillMaxSize().background(if (focused) AppColors.FocusFill else AppColors.tint(0.1f), AppShapes.Pill).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(groupLabel, style = MaterialTheme.typography.labelLarge, color = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -352,7 +352,7 @@ private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, groupLabel: St
             while (t < viewStart + spanMin * MIN) {
                 val x = PerMinute * ((t - viewStart) / MIN).toFloat()
                 Text(if (t == viewStart) "${dayLabel(t, now)} ${hhmm(t)}" else hhmm(t), style = MaterialTheme.typography.labelLarge, color = if (t == viewStart) AppColors.Primary else AppColors.TextSecondary, modifier = Modifier.offset(x = x + 6.dp).align(Alignment.CenterStart))
-                Box(Modifier.offset(x = x).width(1.dp).height(14.dp).align(Alignment.BottomStart).background(Color.White.copy(alpha = 0.25f)))
+                Box(Modifier.offset(x = x).width(1.dp).height(14.dp).align(Alignment.BottomStart).background(AppColors.tint(0.25f)))
                 t += SLOT
             }
         }
@@ -384,7 +384,7 @@ private fun GuideRow(
             val visible = programmes.orEmpty().filter { it.stop > viewStart && it.start < end }
             if (visible.isEmpty()) {
                 Box(
-                    Modifier.fillMaxSize().padding(end = 3.dp).background(if (focused != null) AppColors.FocusFill else Color.White.copy(alpha = 0.04f), AppShapes.Small).padding(horizontal = 12.dp),
+                    Modifier.fillMaxSize().padding(end = 3.dp).background(if (focused != null) AppColors.FocusFill else AppColors.tint(0.04f), AppShapes.Small).padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(
@@ -404,7 +404,7 @@ private fun GuideRow(
                 val bg = when {
                     isFocused -> AppColors.FocusFill
                     live -> AppColors.SurfaceHighest
-                    past -> Color.White.copy(alpha = 0.05f)
+                    past -> AppColors.tint(0.05f)
                     else -> AppColors.SurfaceHigh
                 }
                 val fg = if (isFocused) AppColors.OnFocusFill else if (past) AppColors.TextTertiary else AppColors.TextPrimary

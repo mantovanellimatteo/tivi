@@ -132,7 +132,7 @@ private fun SlotRow(s: Slot, now: Long, requester: FocusRequester?, onClick: () 
     FocusSurface(onClick = onClick, focusRequester = requester, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, modifier = Modifier.fillMaxWidth().height(72.dp)) { focused ->
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
         Row(
-            Modifier.fillMaxSize().background(if (focused) AppColors.FocusFill else Color.White.copy(alpha = 0.05f), AppShapes.Card).padding(horizontal = 18.dp),
+            Modifier.fillMaxSize().background(if (focused) AppColors.FocusFill else AppColors.tint(0.05f), AppShapes.Card).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text("${hhmm(s.start)}", style = MaterialTheme.typography.titleMedium, color = if (focused) fg else AppColors.Primary, modifier = Modifier.width(64.dp))

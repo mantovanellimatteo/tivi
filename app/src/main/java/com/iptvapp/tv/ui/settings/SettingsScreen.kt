@@ -55,7 +55,7 @@ private val categories = listOf(
     Category("Copertine e trame", Icons.Rounded.Movie, "Chiavi TMDB e OMDb per trame, cast, voti e trailer."),
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
     Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per sincronizzare impostazioni e punti di visione (e per le registrazioni)."),
-    Category("Aspetto", Icons.Rounded.Palette, "Colore principale e animazioni."),
+    Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
     Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e stato della sincronizzazione."),
 )
 
@@ -83,13 +83,14 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
             }
         }
         val c = categories[current]
-        if (current <= 3 || current == 5) {
+        if (current <= 3 || current == 5 || current == 6) {
             Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
                 when (current) {
                     0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
                     1 -> EpgPanel(onEditSource = onEditSource)
                     2 -> ChannelsPanel()
                     3 -> MetaPanel()
+                    6 -> AppearancePanel()
                     else -> SharePanel()
                 }
             }
@@ -117,7 +118,7 @@ private fun SettingsEntry(c: Category, selected: Boolean, onFocus: () -> Unit, r
                 .background(
                     when {
                         focused -> AppColors.FocusFill
-                        selected -> Color.White.copy(alpha = 0.08f)
+                        selected -> AppColors.tint(0.08f)
                         else -> Color.Transparent
                     },
                     AppShapes.Card,

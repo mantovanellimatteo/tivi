@@ -13,13 +13,17 @@ import com.iptvapp.tv.data.settings.SourceKind
 import com.iptvapp.tv.data.work.Refresh
 import com.iptvapp.tv.ui.AppNavHost
 import com.iptvapp.tv.ui.theme.AppTheme
+import com.iptvapp.tv.ui.theme.Palettes
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleDevIntent(intent)
-        setContent { AppTheme { AppNavHost() } }
+        setContent {
+            val theme = com.iptvapp.tv.ui.components.rememberAppSettings().theme
+            AppTheme(Palettes.byId(theme)) { AppNavHost() }
+        }
         // Finché l'app è in primo piano: sincronizza con la share all'apertura e poi ogni 5 minuti.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

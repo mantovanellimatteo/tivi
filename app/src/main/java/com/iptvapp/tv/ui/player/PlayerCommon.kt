@@ -112,9 +112,11 @@ private fun Subtitles(player: Player, modifier: Modifier) {
 fun Spinner(modifier: Modifier = Modifier, size: Dp = 56.dp) {
     val t = rememberInfiniteTransition(label = "spin")
     val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "angle")
+    val track = AppColors.tint(0.18f)
+    val arc = AppColors.FocusFill
     Canvas(modifier.size(size)) {
-        drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, style = Stroke(5.dp.toPx()))
-        drawArc(AppColors.FocusFill, angle, 100f, false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+        drawArc(track, 0f, 360f, false, style = Stroke(5.dp.toPx()))
+        drawArc(arc, angle, 100f, false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 

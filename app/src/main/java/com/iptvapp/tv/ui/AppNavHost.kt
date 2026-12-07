@@ -1,5 +1,6 @@
 package com.iptvapp.tv.ui
 
+import com.iptvapp.tv.ui.theme.VideoTheme
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,15 +83,17 @@ fun AppNavHost() {
             popEnterTransition = { fadeIn(tween(0)) }, popExitTransition = { fadeOut(tween(0)) },
         ) {
             val r = it.toRoute<PlayerRoute>()
-            if (r.live) LivePlayerScreen(r.id, onExit = { nav.popBackStack() })
-            else VodPlayerScreen(r.id, r.startMs, onExit = { nav.popBackStack() })
+            VideoTheme {
+                if (r.live) LivePlayerScreen(r.id, onExit = { nav.popBackStack() })
+                else VodPlayerScreen(r.id, r.startMs, onExit = { nav.popBackStack() })
+            }
         }
         composable<CatchupRoute>(
             enterTransition = { fadeIn(tween(0)) }, exitTransition = { fadeOut(tween(0)) },
             popEnterTransition = { fadeIn(tween(0)) }, popExitTransition = { fadeOut(tween(0)) },
         ) {
             val r = it.toRoute<CatchupRoute>()
-            CatchupPlayerScreen(r.channelId, r.start, r.stop, onExit = { nav.popBackStack() }, onLive = { id -> replaceTop(PlayerRoute(live = true, id = id)) })
+            VideoTheme { CatchupPlayerScreen(r.channelId, r.start, r.stop, onExit = { nav.popBackStack() }, onLive = { id -> replaceTop(PlayerRoute(live = true, id = id)) }) }
         }
         composable<CatchupChannelRoute> { CatchupChannelScreen(it.toRoute<CatchupChannelRoute>().channelId) }
         composable<SettingsRoute> {

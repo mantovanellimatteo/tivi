@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -68,7 +69,7 @@ fun TopNav(
             .focusRestorer(tabRequesters[selected]),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp))
+        Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp), colorFilter = ColorFilter.tint(AppColors.Primary))
         Spacer(Modifier.width(14.dp))
         IconPill(Icons.Rounded.Search, "Cerca", onSearch, modifier = down)
         Spacer(Modifier.width(16.dp))
@@ -90,7 +91,7 @@ private fun NavTab(title: String, selected: Boolean, requester: FocusRequester, 
     val bg by animateColorAsState(
         when {
             focused -> AppColors.FocusFill
-            selected -> Color.White.copy(alpha = 0.14f)
+            selected -> AppColors.tint(0.14f)
             else -> Color.Transparent
         },
         tween(Motion.Fast), label = "tabBg",

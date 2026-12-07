@@ -304,7 +304,7 @@ private fun EntryRow(
             val bg = when {
                 focused -> AppColors.FocusFill
                 moving -> AppColors.Primary.copy(alpha = 0.25f)
-                else -> Color.White.copy(alpha = 0.05f)
+                else -> AppColors.tint(0.05f)
             }
             Row(
                 Modifier.fillMaxWidth().height(58.dp).background(bg, AppShapes.Card).padding(horizontal = 16.dp),
@@ -345,7 +345,7 @@ private fun RowIcon(icon: ImageVector, description: String, active: Boolean, onC
                 when {
                     focused && highlight -> AppColors.Primary
                     focused -> AppColors.FocusFill
-                    else -> Color.White.copy(alpha = 0.05f)
+                    else -> AppColors.tint(0.05f)
                 },
                 AppShapes.Card,
             ),
@@ -369,7 +369,7 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, request
     FocusSurface(onClick = onToggle, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, focusRequester = requester, modifier = modifier.fillMaxWidth().height(64.dp)) { focused ->
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
         Row(
-            Modifier.fillMaxWidth().height(64.dp).background(if (focused) AppColors.FocusFill else Color.White.copy(alpha = 0.05f), AppShapes.Card).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(64.dp).background(if (focused) AppColors.FocusFill else AppColors.tint(0.05f), AppShapes.Card).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(Modifier.weight(1f)) {
@@ -378,7 +378,7 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, request
             }
             // Interruttore disegnato: pillola con pallino.
             Box(
-                Modifier.size(48.dp, 28.dp).background(if (checked) AppColors.Primary else Color.White.copy(alpha = 0.18f), AppShapes.Pill).padding(4.dp),
+                Modifier.size(48.dp, 28.dp).background(if (checked) AppColors.Primary else AppColors.tint(0.18f), AppShapes.Pill).padding(4.dp),
                 contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
                 Box(Modifier.size(20.dp).background(if (checked) AppColors.OnPrimary else AppColors.TextSecondary, AppShapes.Pill))

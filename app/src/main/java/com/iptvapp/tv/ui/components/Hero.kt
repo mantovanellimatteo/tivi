@@ -46,8 +46,6 @@ data class HeroInfo(
     val image: String?,
 )
 
-private val BottomFade = Brush.verticalGradient(0.4f to Color.Transparent, 1f to AppColors.Background)
-private val SideFade = Brush.horizontalGradient(0f to AppColors.Background.copy(alpha = 0.9f), 0.65f to AppColors.Background.copy(alpha = 0.2f))
 
 /**
  * Sfondo a tutta larghezza. L'immagine (di solito una locandina verticale) viene decodificata
@@ -61,8 +59,13 @@ fun Backdrop(image: String?, seedLabel: String, modifier: Modifier = Modifier) {
     Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         ArtPlaceholder(seedLabel.hashCode(), seedLabel, Modifier.fillMaxSize(), showLabel = false)
         if (req != null) AsyncImage(req, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), alpha = 0.85f)
-        Box(Modifier.fillMaxSize().background(SideFade))
-        Box(Modifier.fillMaxSize().background(BottomFade))
+        val bg = AppColors.Background
+        val fades = remember(bg) {
+            Brush.horizontalGradient(0f to bg.copy(alpha = 0.9f), 0.65f to bg.copy(alpha = 0.2f)) to
+                Brush.verticalGradient(0.4f to Color.Transparent, 1f to bg)
+        }
+        Box(Modifier.fillMaxSize().background(fades.first))
+        Box(Modifier.fillMaxSize().background(fades.second))
     }
 }
 

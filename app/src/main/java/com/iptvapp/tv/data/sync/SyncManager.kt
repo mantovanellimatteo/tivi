@@ -168,6 +168,7 @@ class SyncManager(private val app: IptvApp) {
             "channelOrder" to { a, b -> a.copy(channelOrder = b.channelOrder) },
             "hideDashChannels" to { a, b -> a.copy(hideDashChannels = b.hideDashChannels) },
             "hideAdult" to { a, b -> a.copy(hideAdult = b.hideAdult) },
+            "theme" to { a, b -> a.copy(theme = b.theme) },
         )
 
         fun mergeSettings(local: AppSettings, remote: AppSettings): AppSettings {

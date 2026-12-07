@@ -2,8 +2,16 @@ package com.iptvapp.tv.ui.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -12,26 +20,95 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
+import androidx.tv.material3.lightColorScheme
 
+/** Combinazione di colori dell'interfaccia. I contenuti video restano sempre su nero. */
+@Immutable
+data class Palette(
+    val id: String,
+    val name: String,
+    val isLight: Boolean,
+    val background: Color,
+    val surface: Color,
+    val surfaceHigh: Color,
+    val surfaceHighest: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val accent: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textTertiary: Color,
+    val focusFill: Color,
+    val onFocusFill: Color,
+) {
+    /** Colore "inchiostro" per velature e superfici leggere: bianco sui temi scuri, quasi nero su quelli chiari. */
+    val ink: Color get() = if (isLight) Color(0xFF0B1220) else Color.White
+}
+
+object Palettes {
+    val Viola = Palette(
+        "viola", "Viola", false,
+        background = Color(0xFF0E0F13), surface = Color(0xFF1A1B22), surfaceHigh = Color(0xFF262833), surfaceHighest = Color(0xFF33354A),
+        primary = Color(0xFFB9A3FF), onPrimary = Color(0xFF21005D), accent = Color(0xFFFFB4A1),
+        textPrimary = Color(0xFFF1EFF7), textSecondary = Color(0xFFB4B1C0), textTertiary = Color(0xFF7D7A8A),
+        focusFill = Color(0xFFF7F4FF), onFocusFill = Color(0xFF14121C),
+    )
+    val Azzurro = Palette(
+        "azzurro", "Chiaro e azzurro", true,
+        background = Color(0xFFF3F6FA), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFE4EBF4), surfaceHighest = Color(0xFFD2DDEA),
+        primary = Color(0xFF0A7CFF), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFF00A3E0),
+        textPrimary = Color(0xFF0E1726), textSecondary = Color(0xFF4A5668), textTertiary = Color(0xFF7B8798),
+        focusFill = Color(0xFF0A7CFF), onFocusFill = Color(0xFFFFFFFF),
+    )
+    val CartaDaZucchero = Palette(
+        "zucchero", "Carta da zucchero", false,
+        background = Color(0xFF0C1117), surface = Color(0xFF161E28), surfaceHigh = Color(0xFF202A36), surfaceHighest = Color(0xFF2C3846),
+        primary = Color(0xFF93B4D8), onPrimary = Color(0xFF0A1E33), accent = Color(0xFFC9DAEC),
+        textPrimary = Color(0xFFEDF2F7), textSecondary = Color(0xFFAAB6C3), textTertiary = Color(0xFF73808F),
+        focusFill = Color(0xFFEAF1F8), onFocusFill = Color(0xFF0F1720),
+    )
+    val Petrolio = Palette(
+        "petrolio", "Nero e petrolio", false,
+        background = Color(0xFF000000), surface = Color(0xFF0A0E0F), surfaceHigh = Color(0xFF131A1B), surfaceHighest = Color(0xFF1D2729),
+        primary = Color(0xFF3FAEB5), onPrimary = Color(0xFF001A1C), accent = Color(0xFF7FD0D4),
+        textPrimary = Color(0xFFECEFEF), textSecondary = Color(0xFFA6AFB0), textTertiary = Color(0xFF6C7778),
+        focusFill = Color(0xFFE6F3F4), onFocusFill = Color(0xFF041314),
+    )
+    val Mattone = Palette(
+        "mattone", "Mattone", false,
+        background = Color(0xFF110D0C), surface = Color(0xFF1D1715), surfaceHigh = Color(0xFF29211F), surfaceHighest = Color(0xFF382D2A),
+        primary = Color(0xFFE0866A), onPrimary = Color(0xFF3B0E03), accent = Color(0xFFF2B8A2),
+        textPrimary = Color(0xFFF6EFEC), textSecondary = Color(0xFFBFB2AD), textTertiary = Color(0xFF877975),
+        focusFill = Color(0xFFFCF3EF), onFocusFill = Color(0xFF1C110E),
+    )
+    val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone)
+    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: Viola
+}
+
+val LocalPalette = staticCompositionLocalOf { Palettes.Viola }
+
+/** Colori del tema in uso (da [LocalPalette]): si leggono solo dentro una funzione @Composable. */
 object AppColors {
-    val Background = Color(0xFF0E0F13)
-    val Surface = Color(0xFF1A1B22)
-    val SurfaceHigh = Color(0xFF262833)
-    val SurfaceHighest = Color(0xFF33354A)
-    val Primary = Color(0xFFB9A3FF)
-    val OnPrimary = Color(0xFF21005D)
-    val Accent = Color(0xFFFFB4A1)
+    val Background: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.background
+    val Surface: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.surface
+    val SurfaceHigh: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.surfaceHigh
+    val SurfaceHighest: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.surfaceHighest
+    val Primary: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.primary
+    val OnPrimary: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onPrimary
+    val Accent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.accent
+    val TextPrimary: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.textPrimary
+    val TextSecondary: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.textSecondary
+    val TextTertiary: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.textTertiary
+    /** Anello di focus e pulsante a fuoco (pieno con testo a contrasto). */
+    val FocusRing: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.focusFill
+    val FocusFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.focusFill
+    val OnFocusFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onFocusFill
+    /** Velatura leggera per superfici non a fuoco: si adatta a tema chiaro o scuro. */
+    @Composable @ReadOnlyComposable
+    fun tint(alpha: Float): Color = LocalPalette.current.ink.copy(alpha = if (LocalPalette.current.isLight) alpha * 0.9f else alpha)
+
     val Live = Color(0xFFFF5449)
     val Rating = Color(0xFFF5C518)
-    val TextPrimary = Color(0xFFF1EFF7)
-    val TextSecondary = Color(0xFFB4B1C0)
-    val TextTertiary = Color(0xFF7D7A8A)
-
-    /** Anello di focus: bianco caldo, leggibile su qualsiasi copertina (stile Apple TV). */
-    val FocusRing = Color(0xFFF7F4FF)
-    /** Pulsante a fuoco: pieno chiaro con testo scuro. */
-    val FocusFill = Color(0xFFF7F4FF)
-    val OnFocusFill = Color(0xFF14121C)
     val Scrim = Color(0x99000000)
 }
 
@@ -58,17 +135,12 @@ object Motion {
     val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }
 
-private val colors = darkColorScheme(
-    primary = AppColors.Primary,
-    onPrimary = AppColors.OnPrimary,
-    secondary = AppColors.Accent,
-    background = AppColors.Background,
-    surface = AppColors.Surface,
-    surfaceVariant = AppColors.SurfaceHigh,
-    onBackground = AppColors.TextPrimary,
-    onSurface = AppColors.TextPrimary,
-    onSurfaceVariant = AppColors.TextSecondary,
-    error = AppColors.Live,
+private fun colorsFor(p: Palette) = if (p.isLight) lightColorScheme(
+    primary = p.primary, onPrimary = p.onPrimary, secondary = p.accent, background = p.background, surface = p.surface,
+    surfaceVariant = p.surfaceHigh, onBackground = p.textPrimary, onSurface = p.textPrimary, onSurfaceVariant = p.textSecondary, error = AppColors.Live,
+) else darkColorScheme(
+    primary = p.primary, onPrimary = p.onPrimary, secondary = p.accent, background = p.background, surface = p.surface,
+    surfaceVariant = p.surfaceHigh, onBackground = p.textPrimary, onSurface = p.textPrimary, onSurfaceVariant = p.textSecondary, error = AppColors.Live,
 )
 
 private val typography = Typography(
@@ -86,10 +158,23 @@ private val typography = Typography(
 )
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography) {
-        // I testi senza colore esplicito usano LocalContentColor, che fuori da una Surface è nero:
-        // su sfondo scuro diventano illeggibili. Il colore predefinito è quindi il testo principale.
-        CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides AppColors.TextPrimary, content = content)
+fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit) {
+    val scheme = remember(palette) { colorsFor(palette) }
+    CompositionLocalProvider(LocalPalette provides palette) {
+        MaterialTheme(colorScheme = scheme, typography = typography) {
+            // I testi senza colore esplicito usano LocalContentColor, che fuori da una Surface è nero:
+            // il colore predefinito è quindi il testo principale del tema.
+            CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides palette.textPrimary) {
+                // Fondo del tema sotto ogni schermata (la finestra di sistema ha un colore fisso).
+                Box(Modifier.fillMaxSize().background(palette.background)) { content() }
+            }
+        }
     }
+}
+
+/** Sopra il video (lettori, pannelli rapidi) il tema chiaro non è leggibile: si usa la sua variante scura. */
+@Composable
+fun VideoTheme(content: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    if (!p.isLight) content() else AppTheme(Palettes.Viola.copy(primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF00213F), accent = p.accent), content)
 }

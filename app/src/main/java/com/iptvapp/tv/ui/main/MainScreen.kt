@@ -59,7 +59,6 @@ import kotlinx.coroutines.launch
 
 val Sections = listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV", "Catchup")
 
-private val TopScrim = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent))
 
 @Composable
 fun MainScreen(
@@ -152,7 +151,7 @@ fun MainScreen(
                     .fillMaxWidth()
                     .height(Spacing.TopBarHeight + 24.dp)
                     .graphicsLayer { alpha = navAlpha }
-                    .background(TopScrim),
+                    .background(topScrim()),
             )
             TopNav(
                 sections = Sections,
@@ -178,4 +177,13 @@ fun MainScreen(
 private fun Modifier.hiddenSection() = layout { measurable, constraints ->
     measurable.measure(constraints)
     layout(constraints.maxWidth, constraints.maxHeight) {}
+}
+
+/** Velatura dietro la barra in alto: scura sui temi scuri, chiara sul tema chiaro. */
+@Composable
+private fun topScrim(): Brush {
+    val p = com.iptvapp.tv.ui.theme.LocalPalette.current
+    return remember(p) {
+        Brush.verticalGradient(listOf((if (p.isLight) p.background.copy(alpha = 0.8f) else Color.Black.copy(alpha = 0.55f)), Color.Transparent))
+    }
 }
