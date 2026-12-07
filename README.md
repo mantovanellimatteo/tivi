@@ -12,6 +12,7 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
 - **Come accendere la TV**: all'apertura riparte l'ultimo canale visto
 - **Salvaschermo** con le ultime aggiunte, orologio e meteo, e **timer di spegnimento** (con HDMI-CEC spegne anche il televisore)
+- **Registrazioni sulla share**: dalla diretta, programmate dalla guida (anche con la TV in standby), download dal catchup e tutti gli episodi di una serie
 - Funziona anche su **telefoni e tablet** Android, in orizzontale e con comandi a tocco
 
 <p>
@@ -48,9 +49,15 @@ Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.d
 
 ## Primo avvio
 
-1. **Aggiungi playlist**: URL M3U oppure server, utente e password Xtream.
-2. Facoltativo, in **Impostazioni › Copertine e trame**: una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
-3. Facoltativo, in **Impostazioni › Share di rete**: una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV.
+Al primo avvio una procedura guidata accompagna nei passaggi, con una breve spiegazione per ciascuno:
+
+1. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì.
+2. **Playlist**: URL M3U oppure server, utente e password Xtream.
+3. **Copertine e trame** (facoltativo): una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
+4. **Tema e meteo** del salvaschermo.
+5. **Avvio e spegnimento**: ultimo canale all'apertura, salvaschermo, permesso per il timer di spegnimento.
+
+Tutto si può cambiare in seguito dalle Impostazioni.
 
 Nessun dato personale è incluso nell'app: playlist, chiavi e share si inseriscono dalle impostazioni e restano sulla TV (o sulla tua share).
 
@@ -58,17 +65,27 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.2.7
+- **Registrazioni** nella cartella "registrazioni" della share, visibili da tutte le TV collegate e riproducibili con la ripresa della visione:
+  - dalla diretta (OK › Registra), fino alla fine del programma in onda;
+  - dalla Guida TV: OK su un programma futuro, oppure OK tenuto premuto (o tasto Menu) su qualsiasi programma. Partono da sole all'orario, con margini regolabili, anche con la TV in standby;
+  - **Scarica sulla share** i programmi passati dal catchup;
+  - **Registra tutti gli episodi**: ogni passaggio con lo stesso titolo sullo stesso canale.
+- Nuova scheda **Registrazioni**: in corso, in programma, serie, registrate e non riuscite. Si imposta quanti **flussi contemporanei** permette l'abbonamento: se non bastano per guardare e registrare insieme, TiVì chiede cosa fare.
+- **Procedura guidata** al primo avvio, con spiegazioni e pallini dei passi.
+- Avvio e scorrimento più fluidi grazie al Baseline Profile.
+
 ### 0.2.6
 - **Si riparte dalla diretta**: all'apertura dell'app e al risveglio dallo standby si torna sull'ultimo canale visto, come accendendo la TV. Disattivabile in Impostazioni › Avvio e spegnimento.
 - **Salvaschermo** nei menu dopo un tempo a scelta (mai sopra un video): ultime aggiunte di film e serie con voto, anno, durata e generi, dissolvenza sfocata, orologio e meteo della località scelta.
 - **Timer di spegnimento** con avviso un minuto prima. Con il permesso di bloccare lo schermo mette la TV in standby e, con HDMI-CEC attivo sul televisore, spegne anche quello; senza permesso chiude l'app e ferma il video.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.5)</summary>
+
 ### 0.2.5
 - **Lista canali nella diretta**: con la lista aperta (◀) ▲▼ scorrono i canali e OK apre quello scelto, invece di cambiare canale chiudendo la lista. ◀ passa ai gruppi, ▶ torna ai canali.
 - **Pannello Opzioni** in film, serie e catchup: frecce e OK si muovono nel pannello invece di saltare o mettere in pausa.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.4)</summary>
 
 ### 0.2.4
 - **Telefoni e tablet Android**: TiVì funziona in orizzontale su smartphone e tablet, con l'interfaccia adattata allo schermo.
