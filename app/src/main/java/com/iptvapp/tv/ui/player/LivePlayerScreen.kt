@@ -105,10 +105,11 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
     var firstPlay by remember { mutableStateOf(true) }
     val rootFocus = remember { FocusRequester() }
 
-    // Elenco per lo zapping: il gruppo del canale corrente, nell'ordine della playlist.
+    // Elenco per lo zapping: il gruppo del canale corrente, nell'ordine scelto.
     LaunchedEffect(current.groupName) {
         val s = app.settingsState.value
-        list = dao.channelsInGroup(current.sourceId, current.groupName).filter { it.id == current.id || !s.isChannelHidden(it.id) }.ifEmpty { listOf(current) }
+        list = s.sortChannels(dao.channelsInGroup(current.sourceId, current.groupName).filter { it.id == current.id || s.isChannelVisible(it.id, it.name) }, { it.id }, { it.groupName })
+            .ifEmpty { listOf(current) }
     }
     // Programma in onda e successivo, aggiornati a ogni cambio canale e ogni minuto.
     var minute by remember { mutableIntStateOf(0) }

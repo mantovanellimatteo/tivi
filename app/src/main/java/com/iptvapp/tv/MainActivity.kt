@@ -4,7 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.settings.SourceKind
 import com.iptvapp.tv.data.work.Refresh
@@ -17,6 +20,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleDevIntent(intent)
         setContent { AppTheme { AppNavHost() } }
+        // Finché l'app è in primo piano: sincronizza con la share all'apertura e poi ogni 5 minuti.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    app.sync.syncNow()
+                    delay(5 * 60_000L)
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Uscendo dall'app si pubblica subito il punto di visione, così l'altra TV lo trova.
+        app.appScope.launch { app.sync.push() }
     }
 
     override fun onNewIntent(intent: Intent) {

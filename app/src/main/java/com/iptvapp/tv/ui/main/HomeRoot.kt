@@ -43,6 +43,7 @@ fun HomeRoot(
     onPlay: (String) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    onShare: () -> Unit,
 ) {
     val context = LocalContext.current
     val app = context.app
@@ -53,7 +54,7 @@ fun HomeRoot(
     val s: AppSettings = settings ?: return // primo frame: impostazioni non ancora lette
     val source = s.activeSource
     if (source == null) {
-        WelcomeScreen(onAdd = onAddSource)
+        WelcomeScreen(onAdd = onAddSource, onShare = onShare)
         return
     }
     val st: SourceStateEntity? = states?.firstOrNull { it.sourceId == source.id }

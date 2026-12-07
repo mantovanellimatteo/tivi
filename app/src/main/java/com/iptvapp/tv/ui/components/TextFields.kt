@@ -17,6 +17,21 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.android.awaitFrame
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,7 +47,10 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 
-/** Campo di testo per TV: anello di focus evidente, OK apre la tastiera di sistema. */
+/**
+ * Campo di testo per TV. Col telecomando ci si passa sopra senza aprire la tastiera (le frecce
+ * restano libere di spostarsi fra i campi); OK la apre, Indietro / su / giù / "Avanti" la chiudono.
+ */
 @Composable
 fun TvTextField(
     label: String,
@@ -43,41 +61,73 @@ fun TvTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     focusRequester: FocusRequester? = null,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val fieldModifier = Modifier
+    val outer = focusRequester ?: remember { FocusRequester() }
+    val inner = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    var editing by remember { mutableStateOf(false) }
+    val outerInteraction = remember { MutableInteractionSource() }
+    val innerInteraction = remember { MutableInteractionSource() }
+    val outerFocused by outerInteraction.collectIsFocusedAsState()
+    val innerFocused by innerInteraction.collectIsFocusedAsState()
+    val focused = outerFocused || innerFocused
+    LaunchedEffect(editing) { if (editing) { awaitFrame(); runCatching { inner.requestFocus() } } }
+    fun stopEditing(move: FocusDirection? = null) {
+        editing = false
+        runCatching { outer.requestFocus() }
+        if (move != null) focusManager.moveFocus(move)
+    }
+
+    val boxModifier = Modifier
         .fillMaxWidth()
-        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+        .focusRequester(outer)
+        .onPreviewKeyEvent { e ->
+            if (!editing || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (e.key) {
+                Key.Back -> { stopEditing(); true }
+                Key.DirectionDown -> { stopEditing(FocusDirection.Down); true }
+                Key.DirectionUp -> { stopEditing(FocusDirection.Up); true }
+                else -> false
+            }
+        }
+        .clickable(interactionSource = outerInteraction, indication = null) { editing = true }
         .background(if (focused) AppColors.SurfaceHighest else AppColors.SurfaceHigh, AppShapes.Card)
         .border(2.dp, if (focused) AppColors.FocusRing else Color.Transparent, AppShapes.Card)
         .padding(horizontal = 18.dp, vertical = 12.dp)
+    val fieldModifier = Modifier
+        .fillMaxWidth()
+        .focusRequester(inner)
+        .focusProperties { canFocus = editing }
+        .onFocusChanged { if (!it.isFocused && editing && !it.hasFocus) editing = false }
     val style = MaterialTheme.typography.titleMedium.copy(color = AppColors.TextPrimary)
     val keyboard = KeyboardOptions(keyboardType = if (secure) KeyboardType.Password else keyboardType, imeAction = ImeAction.Next, autoCorrectEnabled = false)
-    val decorator: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+    val onAction = KeyboardActionHandler { stopEditing(FocusDirection.Down) }
+    val decorator: @Composable (@Composable () -> Unit) -> Unit = { innerField ->
         Box {
             if (state.text.isEmpty() && placeholder.isNotEmpty()) {
                 Text(placeholder, style = MaterialTheme.typography.titleMedium, color = AppColors.TextTertiary, maxLines = 1)
             }
-            inner()
+            innerField()
         }
     }
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.titleSmall, color = if (focused) AppColors.TextPrimary else AppColors.TextSecondary)
         Spacer(Modifier.height(6.dp))
-        if (secure) {
-            BasicSecureTextField(
-                state = state, modifier = fieldModifier, textStyle = style, interactionSource = interaction,
-                cursorBrush = SolidColor(AppColors.Primary), keyboardOptions = keyboard,
-                textObfuscationMode = TextObfuscationMode.RevealLastTyped,
-                decorator = { decorator(it) },
-            )
-        } else {
-            BasicTextField(
-                state = state, modifier = fieldModifier, textStyle = style, interactionSource = interaction,
-                cursorBrush = SolidColor(AppColors.Primary), keyboardOptions = keyboard,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                decorator = { decorator(it) },
-            )
+        Box(boxModifier) {
+            if (secure) {
+                BasicSecureTextField(
+                    state = state, modifier = fieldModifier, textStyle = style, interactionSource = innerInteraction,
+                    cursorBrush = SolidColor(AppColors.Primary), keyboardOptions = keyboard, onKeyboardAction = onAction,
+                    textObfuscationMode = TextObfuscationMode.RevealLastTyped,
+                    decorator = { decorator(it) },
+                )
+            } else {
+                BasicTextField(
+                    state = state, modifier = fieldModifier, textStyle = style, interactionSource = innerInteraction,
+                    cursorBrush = SolidColor(AppColors.Primary), keyboardOptions = keyboard, onKeyboardAction = onAction,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    decorator = { decorator(it) },
+                )
+            }
         }
     }
 }

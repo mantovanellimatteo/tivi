@@ -1,5 +1,7 @@
 package com.iptvapp.tv.ui.player
 
+import com.iptvapp.tv.ui.main.FAVORITES_GROUP
+import com.iptvapp.tv.ui.main.favoriteChannels
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -112,13 +114,18 @@ private fun FocusOnOpen(requester: FocusRequester) {
 @Composable
 fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelEntity) -> Unit) {
     val dao = LocalContext.current.app.db.content()
-    val groups by produceState<List<GroupEntity>>(emptyList(), sourceId) { value = dao.groups(sourceId, ContentKind.LIVE) }
-    var group by remember { mutableStateOf(current.groupName) }
     val app = LocalContext.current.app
     val settings = app.settingsState.value
+    // Gruppi nell'ordine scelto, con "Preferiti" per primo se ce ne sono.
+    val groups by produceState<List<GroupEntity>>(emptyList(), sourceId) {
+        val fav = if (settings.favorites.isEmpty()) emptyList() else listOf(GroupEntity(sourceId, ContentKind.LIVE, FAVORITES_GROUP, -1, settings.favorites.size))
+        value = fav + settings.sortGroups(ContentKind.LIVE, dao.groups(sourceId, ContentKind.LIVE)) { it.name }
+    }
+    var group by remember { mutableStateOf(current.groupName) }
     val channels by produceState<List<ChannelEntity>?>(null, group) {
         delay(if (group == current.groupName) 0 else 320) // scorrendo i gruppi non carica ogni passaggio
-        value = dao.channelsInGroup(sourceId, group).filter { it.id == current.id || !settings.isChannelHidden(it.id) }
+        value = if (group == FAVORITES_GROUP) dao.favoriteChannels(settings)
+        else settings.sortChannels(dao.channelsInGroup(sourceId, group).filter { it.id == current.id || settings.isChannelVisible(it.id, it.name) }, { it.id }, { it.groupName })
     }
     // Programma in onda per i canali del gruppo mostrato.
     val onAir by produceState<Map<String, String>>(emptyMap(), channels) {
@@ -136,7 +143,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                 LazyColumn(state = state, modifier = Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     itemsIndexed(groups.filter { it.name == current.groupName || !settings.isGroupHidden(ContentKind.LIVE, it.name) }, key = { _, g -> g.name }) { _, g ->
                         PanelRow(onClick = { group = g.name }, onFocus = { group = g.name }) { _, fg ->
-                            Text(g.name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(if (g.name == FAVORITES_GROUP) "★ Preferiti" else g.name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text("${g.count}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -145,7 +152,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
             Spacer(Modifier.width(20.dp))
             // Canali del gruppo
             Column(Modifier.width(440.dp)) {
-                PanelTitle(group, channels?.let { "${it.size} canali" })
+                PanelTitle(if (group == FAVORITES_GROUP) "Preferiti" else group, channels?.let { "${it.size} canali" })
                 val list = channels.orEmpty()
                 val start = list.indexOfFirst { it.id == current.id }
                 val focus = remember { FocusRequester() }

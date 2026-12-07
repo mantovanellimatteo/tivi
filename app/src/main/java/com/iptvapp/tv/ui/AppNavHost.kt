@@ -27,7 +27,8 @@ import kotlinx.serialization.Serializable
 @Serializable object MainRoute
 @Serializable data class DetailRoute(val id: String)
 @Serializable object SearchRoute
-@Serializable object SettingsRoute
+/** [category]: categoria aperta all'ingresso (5 = Share di rete). */
+@Serializable data class SettingsRoute(val category: Int = 0)
 @Serializable data class SourceEditRoute(val id: String? = null)
 @Serializable data class CatchupRoute(val channelId: String, val start: Long, val stop: Long)
 @Serializable data class CatchupChannelRoute(val channelId: String)
@@ -69,7 +70,8 @@ fun AppNavHost() {
                 onOpenChannel = { nav.navigate(PlayerRoute(live = true, id = it)) },
                 onPlay = { nav.navigate(PlayerRoute(live = false, id = it)) },
                 onSearch = { nav.navigate(SearchRoute) },
-                onSettings = { nav.navigate(SettingsRoute) },
+                onSettings = { nav.navigate(SettingsRoute()) },
+                onShare = { nav.navigate(SettingsRoute(category = 5)) },
             )
         }
         composable<DetailRoute> { DetailScreen(it.toRoute<DetailRoute>().id, onPlay = { id, start -> nav.navigate(PlayerRoute(false, id, start)) }) }
@@ -93,6 +95,7 @@ fun AppNavHost() {
         composable<CatchupChannelRoute> { CatchupChannelScreen(it.toRoute<CatchupChannelRoute>().channelId) }
         composable<SettingsRoute> {
             SettingsScreen(
+                initialCategory = it.toRoute<SettingsRoute>().category,
                 onAddSource = { nav.navigate(SourceEditRoute()) },
                 onEditSource = { id -> nav.navigate(SourceEditRoute(id)) },
             )

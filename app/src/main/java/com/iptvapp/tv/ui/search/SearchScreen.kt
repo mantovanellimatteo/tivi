@@ -53,7 +53,7 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
             val dao = app.db.content()
             val s = app.settingsState.value
             results = Results(
-                dao.searchChannels(src.id, q, 60).filterNot { s.isChannelHidden(it.id) || s.isGroupHidden(ContentKind.LIVE, it.groupName) }.take(40),
+                dao.searchChannels(src.id, q, 60).filter { s.isChannelVisible(it.id, it.name) && !s.isGroupHidden(ContentKind.LIVE, it.groupName) }.take(40),
                 dao.searchVod(src.id, ContentKind.MOVIE, q, 60).filterNot { s.isGroupHidden(ContentKind.MOVIE, it.groupName) }.take(40),
                 dao.searchVod(src.id, ContentKind.SERIES, q, 60).filterNot { s.isGroupHidden(ContentKind.SERIES, it.groupName) }.take(40),
             )

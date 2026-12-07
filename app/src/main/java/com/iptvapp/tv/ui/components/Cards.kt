@@ -1,5 +1,7 @@
 package com.iptvapp.tv.ui.components
 
+import coil3.request.transformations
+import coil3.transform.RoundedCornersTransformation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,9 +33,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import coil3.request.transformations
 import coil3.size.Scale
-import coil3.transform.RoundedCornersTransformation
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 
@@ -95,6 +95,8 @@ fun RemoteImage(
     if (url.isNullOrBlank()) return
     val context = LocalContext.current
     val density = LocalDensity.current
+    // Angoli arrotondati "cotti" nell'immagine (in background) e non ritagliati in disegno:
+    // sulla GPU della Chromecast il ritaglio arrotondato crea un livello fuori schermo per ogni card.
     val request = remember(url, width, height, radius) {
         val w = with(density) { width.roundToPx() }
         val h = with(density) { height.roundToPx() }
@@ -129,9 +131,9 @@ fun PosterCard(title: String, image: String?, focusKey: String, onClick: () -> U
 
 /** Card 16:9 con avanzamento: "Continua a guardare", catchup, episodi. */
 @Composable
-fun WideCard(title: String, subtitle: String?, image: String?, progress: Float?, focusKey: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun WideCard(title: String, subtitle: String?, image: String?, progress: Float?, focusKey: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     Column(modifier.width(CardSize.WideW)) {
-        FocusSurface(onClick = onClick, focusKey = focusKey, focusedScale = 1.06f, modifier = Modifier.size(CardSize.WideW, CardSize.WideH)) {
+        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusedScale = 1.06f, modifier = Modifier.size(CardSize.WideW, CardSize.WideH)) {
             ArtPlaceholder(title.hashCode(), title, Modifier.fillMaxSize(), shape = AppShapes.Card)
             RemoteImage(image, CardSize.WideW, CardSize.WideH, Modifier.fillMaxSize(), radius = CardSize.CardRadius)
             if (progress != null) {
@@ -158,19 +160,21 @@ fun ChannelCard(
     progress: Float? = null,
     badge: String? = null,
     onLongClick: (() -> Unit)? = null,
+    /** Dimensione rispetto alla card normale (es. 0.7 per i canali recenti). */
+    scale: Float = 1f,
 ) {
-    Column(modifier.width(CardSize.ChannelW)) {
-        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusedScale = 1.06f, modifier = Modifier.size(CardSize.ChannelW, CardSize.ChannelH)) {
+    Column(modifier.width(CardSize.ChannelW * scale)) {
+        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusedScale = 1.06f, modifier = Modifier.size(CardSize.ChannelW * scale, CardSize.ChannelH * scale)) {
             Box(Modifier.fillMaxSize().background(AppColors.SurfaceHigh, AppShapes.Card))
             if (logo.isNullOrBlank()) {
                 Box(
-                    Modifier.align(Alignment.Center).size(72.dp, 44.dp).background(remember(name) { artBrush(name.hashCode()) }, AppShapes.Small),
+                    Modifier.align(Alignment.Center).size(72.dp * scale, 44.dp * scale).background(remember(name) { artBrush(name.hashCode()) }, AppShapes.Small),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(name.take(3).uppercase(), fontWeight = FontWeight.Black, fontSize = 16.sp, color = Color.White, maxLines = 1)
                 }
             } else {
-                RemoteImage(logo, 120.dp, 64.dp, Modifier.align(Alignment.Center).size(120.dp, 64.dp), contentScale = ContentScale.Fit)
+                RemoteImage(logo, 120.dp * scale, 64.dp * scale, Modifier.align(Alignment.Center).size(120.dp * scale, 64.dp * scale), contentScale = ContentScale.Fit)
             }
             Text(
                 number.toString(), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary,

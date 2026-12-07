@@ -2,7 +2,10 @@ package com.iptvapp.tv.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.painterResource
+import com.iptvapp.tv.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -65,6 +68,8 @@ fun TopNav(
             .focusRestorer(tabRequesters[selected]),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp))
+        Spacer(Modifier.width(14.dp))
         IconPill(Icons.Rounded.Search, "Cerca", onSearch, modifier = down)
         Spacer(Modifier.width(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

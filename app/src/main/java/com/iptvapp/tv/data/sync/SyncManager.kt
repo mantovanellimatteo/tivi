@@ -1,0 +1,186 @@
+package com.iptvapp.tv.data.sync
+
+import android.util.Log
+import com.iptvapp.tv.IptvApp
+import com.iptvapp.tv.data.settings.AppSettings
+import com.iptvapp.tv.data.user.ProgressEntity
+import com.iptvapp.tv.data.work.Refresh
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Sincronizzazione tramite la share: impostazioni e punti di visione.
+ *
+ * Ogni TV scrive SOLO i propri file (sync/settings-<id>.json, sync/progress-<id>.json) e legge quelli
+ * di tutte: due TV non si sovrascrivono mai a vicenda. L'unione è per campo (impostazioni, con l'ora
+ * di modifica di ciascun campo) e per contenuto (punti di visione, il più recente vince).
+ */
+class SyncManager(private val app: IptvApp) {
+    data class Status(
+        val state: State = State.OFF,
+        val message: String? = null,
+        val lastSync: Long = 0,
+        /** Altre TV che usano la stessa share (nome → ultima sincronizzazione). */
+        val devices: Map<String, Long> = emptyMap(),
+    )
+    enum class State { OFF, SYNCING, OK, ERROR }
+
+    @Serializable
+    data class SettingsFile(val deviceId: String, val deviceName: String, val updatedAt: Long, val settings: AppSettings)
+
+    @Serializable
+    data class ProgressItem(
+        val itemId: String, val kind: Int, val title: String, val subtitle: String? = null, val image: String? = null,
+        val parentId: String? = null, val positionMs: Long, val durationMs: Long, val updatedAt: Long, val finished: Boolean,
+    )
+
+    @Serializable
+    data class ProgressFile(val deviceId: String, val updatedAt: Long, val items: List<ProgressItem>)
+
+    private val _status = MutableStateFlow(Status())
+    val status: StateFlow<Status> = _status
+    private val mutex = Mutex()
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    /** Segue le modifiche locali e le pubblica (la lettura delle altre TV la avvia MainActivity). */
+    @OptIn(FlowPreview::class)
+    fun start() {
+        // Impostazioni cambiate qui → si pubblicano dopo una breve pausa.
+        app.appScope.launch {
+            app.settings.settings.map { it.stamps }.distinctUntilChanged().drop(1).debounce(2_000).collect { push(settings = true, progress = false) }
+        }
+        // Punti di visione: al massimo una scrittura ogni 30 s mentre si guarda.
+        app.appScope.launch {
+            app.userDb.user().lastProgressUpdate().filterNotNull().distinctUntilChanged().drop(1).conflate().collect {
+                delay(30_000)
+                push(settings = false, progress = true)
+            }
+        }
+    }
+
+    /** Legge le altre TV, applica le novità e pubblica lo stato di questa. */
+    suspend fun syncNow(): Result<Unit> = mutex.withLock {
+        val cfg = app.shareConfig.current()
+        if (!cfg.active) { _status.value = Status(); return Result.success(Unit) }
+        _status.value = _status.value.copy(state = State.SYNCING)
+        runCatching {
+            SmbStore(cfg).use {
+                ensure("sync")
+                val names = list("sync")
+                val others = names.filter { it.startsWith("settings-") && it.endsWith(".json") && it != "settings-${cfg.deviceId}.json" }
+                    .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<SettingsFile>(b.decodeToString()) }.getOrNull() } }
+                val remoteProgress = names.filter { it.startsWith("progress-") && it.endsWith(".json") && it != "progress-${cfg.deviceId}.json" }
+                    .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<ProgressFile>(b.decodeToString()) }.getOrNull() } }
+                others to remoteProgress
+            }.let { (others, remoteProgress) ->
+                applySettings(others.map { it.settings })
+                applyProgress(remoteProgress.flatMap { it.items })
+                _status.value = _status.value.copy(devices = others.associate { it.deviceName to it.updatedAt })
+            }
+            writeOwn(cfg, settings = true, progress = true)
+        }.onSuccess {
+            _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis())
+        }.onFailure { e ->
+            Log.w(TAG, "Sincronizzazione non riuscita: ${e.message}")
+            _status.value = _status.value.copy(state = State.ERROR, message = e.message ?: "Errore sconosciuto")
+        }
+    }
+
+    /** Pubblica subito lo stato di questa TV (es. quando l'app va in secondo piano). */
+    suspend fun push(settings: Boolean = true, progress: Boolean = true) = mutex.withLock {
+        val cfg = app.shareConfig.current()
+        if (!cfg.active) return@withLock
+        runCatching { writeOwn(cfg, settings, progress) }
+            .onSuccess { _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis()) }
+            .onFailure { e ->
+                Log.w(TAG, "Pubblicazione non riuscita: ${e.message}")
+                _status.value = _status.value.copy(state = State.ERROR, message = e.message)
+            }
+    }
+
+    private suspend fun writeOwn(cfg: ShareConfig, settings: Boolean, progress: Boolean) {
+        val now = System.currentTimeMillis()
+        val s = if (settings) json.encodeToString(SettingsFile(cfg.deviceId, cfg.deviceName, now, app.settings.current())) else null
+        val p = if (progress) json.encodeToString(ProgressFile(cfg.deviceId, now, app.userDb.user().recentProgress(MAX_ITEMS).map { it.toItem() })) else null
+        SmbStore(cfg).use {
+            ensure("sync")
+            s?.let { write("sync/settings-${cfg.deviceId}.json", it.encodeToByteArray()) }
+            p?.let { write("sync/progress-${cfg.deviceId}.json", it.encodeToByteArray()) }
+        }
+        Log.i(TAG, "Pubblicato su ${cfg.location}: ${listOfNotNull(s?.let { "impostazioni" }, p?.let { "punti di visione" }).joinToString(" e ")}")
+    }
+
+    /** Unione per campo: per ciascuno vince la modifica più recente fra questa TV e le altre. */
+    private suspend fun applySettings(remote: List<AppSettings>) {
+        if (remote.isEmpty()) return
+        val local = app.settings.current()
+        var merged = local
+        for (r in remote) merged = mergeSettings(merged, r)
+        if (merged == local) return
+        app.settings.replaceFromSync(merged)
+        val changed = FIELDS.keys.filter { local.stamps[it] != merged.stamps[it] }
+        Log.i(TAG, "Impostazioni aggiornate da un'altra TV: ${changed.joinToString()}")
+        // Sorgente attiva diversa (o modificata): si caricano i suoi contenuti.
+        if (local.activeSource != merged.activeSource) Refresh.runNow(app)
+    }
+
+    private suspend fun applyProgress(remote: List<ProgressItem>) {
+        if (remote.isEmpty()) return
+        val dao = app.userDb.user()
+        val newest = remote.groupBy { it.itemId }.mapValues { (_, l) -> l.maxBy { it.updatedAt } }
+        val local = dao.progressFor(newest.keys.toList()).associateBy { it.itemId }
+        var n = 0
+        for ((id, item) in newest) {
+            val l = local[id]
+            if (l == null || item.updatedAt > l.updatedAt) { dao.upsertProgress(item.toEntity()); n++ }
+        }
+        if (n > 0) Log.i(TAG, "Punti di visione aggiornati da altre TV: $n")
+    }
+
+    companion object {
+        private const val TAG = "IptvSync"
+        private const val MAX_ITEMS = 3000
+
+        /** Campi sincronizzati: nome (come in AppSettings.stamps) → copia del valore da un'altra versione. */
+        private val FIELDS: Map<String, (AppSettings, AppSettings) -> AppSettings> = mapOf(
+            "sources" to { a, b -> a.copy(sources = b.sources) },
+            "activeSourceId" to { a, b -> a.copy(activeSourceId = b.activeSourceId) },
+            "refreshHours" to { a, b -> a.copy(refreshHours = b.refreshHours) },
+            "hiddenGroups" to { a, b -> a.copy(hiddenGroups = b.hiddenGroups) },
+            "hiddenChannels" to { a, b -> a.copy(hiddenChannels = b.hiddenChannels) },
+            "tmdbKey" to { a, b -> a.copy(tmdbKey = b.tmdbKey) },
+            "omdbKey" to { a, b -> a.copy(omdbKey = b.omdbKey) },
+            "favorites" to { a, b -> a.copy(favorites = b.favorites) },
+            "groupOrder" to { a, b -> a.copy(groupOrder = b.groupOrder) },
+            "channelOrder" to { a, b -> a.copy(channelOrder = b.channelOrder) },
+            "hideDashChannels" to { a, b -> a.copy(hideDashChannels = b.hideDashChannels) },
+        )
+
+        fun mergeSettings(local: AppSettings, remote: AppSettings): AppSettings {
+            var out = local
+            var stamps = local.stamps
+            for ((field, copy) in FIELDS) {
+                val r = remote.stamps[field] ?: continue
+                val l = local.stamps[field] ?: 0L
+                if (r > l) { out = copy(out, remote); stamps = stamps + (field to r) }
+            }
+            return out.copy(stamps = stamps)
+        }
+
+        private fun ProgressEntity.toItem() = ProgressItem(itemId, kind, title, subtitle, image, parentId, positionMs, durationMs, updatedAt, finished)
+        private fun ProgressItem.toEntity() = ProgressEntity(itemId, kind, title, subtitle, image, parentId, positionMs, durationMs, updatedAt, finished)
+    }
+}

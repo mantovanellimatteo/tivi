@@ -1,5 +1,7 @@
 package com.iptvapp.tv.ui.guide
 
+import com.iptvapp.tv.ui.main.FAVORITES_GROUP
+import com.iptvapp.tv.ui.main.favoriteChannels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +86,7 @@ private val ChannelColumn = 230.dp
 
 /** Filtro speciale: solo i canali che hanno la guida. */
 private const val WITH_EPG = "\u0000epg"
-private fun groupLabel(g: String?) = when (g) { null -> "Tutti i canali"; WITH_EPG -> "Solo con guida TV"; else -> g }
+private fun groupLabel(g: String?) = when (g) { null -> "Tutti i canali"; WITH_EPG -> "Solo con guida TV"; FAVORITES_GROUP -> "Preferiti"; else -> g }
 
 private fun floorSlot(t: Long) = t - Math.floorMod(t, SLOT)
 
@@ -104,16 +106,19 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     val epg = app.epgDb.epg()
 
     var group by rememberSaveable { mutableStateOf<String?>(null) } // null = tutti
-    val groups by produceState(emptyList<String>(), ctx, settings.hiddenGroups) {
-        value = dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }
+    val groups by produceState(emptyList<String>(), ctx, settings.hiddenGroups, settings.groupOrder) {
+        value = settings.sortGroups(ContentKind.LIVE, dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }) { it }
     }
-    val channels by produceState<List<ChannelEntity>?>(null, ctx, group, settings.hiddenGroups, settings.hiddenChannels) {
+    val channels by produceState<List<ChannelEntity>?>(null, ctx, group, settings) {
+        if (group == FAVORITES_GROUP) { value = dao.favoriteChannels(settings); return@produceState }
         val all = when (group) {
             null -> dao.allChannels(ctx.sourceId)
             WITH_EPG -> epg.mappedChannelIds().toHashSet().let { ids -> dao.allChannels(ctx.sourceId).filter { it.id in ids } }
             else -> dao.channelsInGroup(ctx.sourceId, group!!)
         }
-        value = all.filterNot { settings.isChannelHidden(it.id) || settings.isGroupHidden(ContentKind.LIVE, it.groupName) }
+        value = settings.sortChannels(
+            all.filter { settings.isChannelVisible(it.id, it.name) && !settings.isGroupHidden(ContentKind.LIVE, it.groupName) }, { it.id }, { it.groupName },
+        )
     }
     val epgState by remember(ctx.sourceId) { epg.observeState(ctx.sourceId) }.collectAsState(initial = null)
 
@@ -258,7 +263,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
         }
     }
     if (groupPicker) {
-        val options = listOf<String?>(null, WITH_EPG) + groups
+        val options = listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + groups
         ActionDialog(
             "Mostra nella guida", null,
             options.map { g -> DialogAction((if (g == group) "● " else "") + groupLabel(g), null) { group = g } },

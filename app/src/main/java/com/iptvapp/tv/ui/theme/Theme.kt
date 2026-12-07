@@ -3,6 +3,7 @@ package com.iptvapp.tv.ui.theme
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -86,5 +87,9 @@ private val typography = Typography(
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    MaterialTheme(colorScheme = colors, typography = typography) {
+        // I testi senza colore esplicito usano LocalContentColor, che fuori da una Surface è nero:
+        // su sfondo scuro diventano illeggibili. Il colore predefinito è quindi il testo principale.
+        CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides AppColors.TextPrimary, content = content)
+    }
 }

@@ -25,6 +25,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
@@ -69,7 +73,8 @@ fun MainScreen(
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var shown by rememberSaveable { mutableIntStateOf(0) }
     val memory = rememberSaveable(saver = Saver(save = { it.last ?: "" }, restore = { FocusMemory(it.ifEmpty { null }) })) { FocusMemory() }
-    val contentRequester = remember { FocusRequester() }
+    // Un punto d'ingresso del fuoco per sezione: ogni sezione visitata resta composta (vedi sotto).
+    val contentRequesters = remember { List(Sections.size) { FocusRequester() } }
 
     val tabRequesters = remember { List(Sections.size) { FocusRequester() } }
     val ctx = contentContext
@@ -96,7 +101,21 @@ fun MainScreen(
         }
     }
 
-    val listState = key(shown) { rememberSaveable(saver = LazyListState.Saver) { LazyListState() } }
+    val listStates = Sections.indices.map { i -> key(i) { rememberSaveable(saver = LazyListState.Saver) { LazyListState() } } }
+    val listState = listStates[shown]
+    // Sezioni già visitate: restano composte ma nascoste (non misurate né disegnate). Tornandoci
+    // non si ricostruisce nulla: niente ricomposizione, niente letture dal database, niente decodifica immagini.
+    val visited = remember(ctx) { mutableStateListOf<Int>() }
+    if (shown !in visited) visited.add(shown)
+    // Preparazione in anticipo: quando non si tocca il telecomando da un po', le altre sezioni si
+    // compongono e si misurano nascoste (dati, testi, immagini pronti), una alla volta.
+    var lastKey by remember { mutableLongStateOf(System.nanoTime()) }
+    LaunchedEffect(ctx) {
+        for (i in listOf(SectionIndex.LIVE, SectionIndex.MOVIES, SectionIndex.SERIES, SectionIndex.GUIDE, SectionIndex.CATCHUP, SectionIndex.HOME)) {
+            while (System.nanoTime() - lastKey < 2_000_000_000L) delay(500)
+            if (i !in visited) { visited.add(i); delay(1_500) }
+        }
+    }
 
     BackHandler(enabled = !navHasFocus || selected != 0) {
         if (!navHasFocus) {
@@ -107,23 +126,26 @@ fun MainScreen(
         }
     }
 
-    val atTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40 } }
+    val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40 } }
     var immersive by remember { mutableStateOf(false) } // la guida chiede tutto lo schermo
+    LaunchedEffect(shown) { if (shown != SectionIndex.GUIDE) immersive = false }
     val navAlpha by animateFloatAsState(if (navHasFocus || (atTop && !immersive)) 1f else 0f, tween(200), label = "navAlpha")
 
     CompositionLocalProvider(LocalFocusMemory provides memory) {
-        Box(Modifier.fillMaxSize()) {
-            key(shown, ctx) {
-                SectionContent(
-                    index = shown,
-                    ctx = ctx,
-                    listState = listState,
-                    onOpenItem = onOpenItem,
-                    onOpenChannel = onOpenChannel,
-                    onPlay = onPlay,
-                    onImmersive = { immersive = it },
-                    modifier = Modifier.focusRequester(contentRequester).focusRestorer(),
-                )
+        Box(Modifier.fillMaxSize().onPreviewKeyEvent { lastKey = System.nanoTime(); false }) {
+            for (i in visited) key(i, ctx) {
+                Box(if (i == shown) Modifier.fillMaxSize() else Modifier.fillMaxSize().hiddenSection()) {
+                    SectionContent(
+                        index = i,
+                        ctx = ctx,
+                        listState = listStates[i],
+                        onOpenItem = onOpenItem,
+                        onOpenChannel = onOpenChannel,
+                        onPlay = onPlay,
+                        onImmersive = { if (i == shown) immersive = it }, // le sezioni preparate in anticipo non toccano la barra
+                        modifier = Modifier.focusRequester(contentRequesters[i]).focusRestorer(),
+                    )
+                }
             }
             Box(
                 Modifier
@@ -139,12 +161,21 @@ fun MainScreen(
                 onSelect = { selected = it },
                 onSearch = onSearch,
                 onSettings = onSettings,
-                contentRequester = contentRequester,
+                contentRequester = contentRequesters[shown],
                 modifier = Modifier
                     .graphicsLayer { alpha = navAlpha }
                     .onFocusChanged { navHasFocus = it.hasFocus },
             )
         }
+
     }
 }
 
+/**
+ * Sezione nascosta: il contenuto si misura (così le righe e le immagini sono pronte) ma non si
+ * posiziona, quindi non si disegna e non può prendere il fuoco. La composizione resta viva per il ritorno.
+ */
+private fun Modifier.hiddenSection() = layout { measurable, constraints ->
+    measurable.measure(constraints)
+    layout(constraints.maxWidth, constraints.maxHeight) {}
+}

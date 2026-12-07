@@ -58,12 +58,19 @@ fun rememberVerticalPivot(): BringIntoViewSpec {
 /** Riga titolata con scorrimento orizzontale; rientrando nella riga torna all'ultimo elemento. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
-fun ContentRow(title: String, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+fun ContentRow(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
     Column(modifier) {
-        Text(
+        if (action == null) Text(
             title, style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(start = Spacing.ScreenH),
-        )
+        ) else androidx.compose.foundation.layout.Row(
+            Modifier.padding(start = Spacing.ScreenH),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            action()
+        }
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberHorizontalPivot()) {
             LazyRow(
                 modifier = Modifier.focusRestorer(),

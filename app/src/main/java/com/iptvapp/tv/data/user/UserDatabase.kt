@@ -16,7 +16,7 @@ object PlayKind {
     const val EPISODE = 3
 }
 
-/** Punto di visione di un film o di un episodio. Allo Step 7 verrà sincronizzato sulla share. */
+/** Punto di visione di un film o di un episodio (sincronizzato sulla share). */
 @Entity(tableName = "progress")
 data class ProgressEntity(
     @PrimaryKey val itemId: String,
@@ -49,11 +49,26 @@ interface UserDao {
     @Query("SELECT * FROM progress WHERE itemId = :id") suspend fun progress(id: String): ProgressEntity?
     @Query("SELECT * FROM progress WHERE itemId IN (:ids)") suspend fun progressFor(ids: List<String>): List<ProgressEntity>
     @Query("SELECT * FROM progress WHERE parentId = :seriesId ORDER BY updatedAt DESC") suspend fun progressForSeries(seriesId: String): List<ProgressEntity>
-    @Query("SELECT * FROM progress WHERE finished = 0 AND positionMs > 0 ORDER BY updatedAt DESC LIMIT :limit")
-    fun continueWatching(limit: Int): Flow<List<ProgressEntity>>
+    @Query("SELECT * FROM progress WHERE finished = 0 AND positionMs > 0 AND kind IN (:kinds) ORDER BY updatedAt DESC LIMIT :limit")
+    fun continueWatching(kinds: List<Int>, limit: Int): Flow<List<ProgressEntity>>
+
+    /**
+     * Azzera la cronologia senza cancellare le righe: con la data di modifica aggiornata l'azzeramento
+     * si propaga alle altre TV (una riga cancellata tornerebbe indietro con la sincronizzazione).
+     */
+    @Query("UPDATE progress SET positionMs = 0, finished = 0, updatedAt = :now WHERE kind IN (:kinds) AND (positionMs > 0 OR finished = 1)")
+    suspend fun clearProgress(kinds: List<Int>, now: Long = System.currentTimeMillis())
+    @Query("UPDATE progress SET positionMs = 0, finished = 0, updatedAt = :now WHERE itemId = :id")
+    suspend fun clearProgressItem(id: String, now: Long = System.currentTimeMillis())
+
+    @Query("SELECT * FROM progress ORDER BY updatedAt DESC LIMIT :limit") suspend fun recentProgress(limit: Int): List<ProgressEntity>
+    @Query("SELECT MAX(updatedAt) FROM progress") fun lastProgressUpdate(): Flow<Long?>
 
     @Upsert suspend fun upsertHistory(h: HistoryEntity)
     @Query("SELECT * FROM channel_history ORDER BY watchedAt DESC LIMIT :limit") suspend fun history(limit: Int): List<HistoryEntity>
+    @Query("SELECT * FROM channel_history ORDER BY watchedAt DESC LIMIT :limit") fun observeHistory(limit: Int): Flow<List<HistoryEntity>>
+    @Query("DELETE FROM channel_history") suspend fun clearHistory()
+    @Query("DELETE FROM channel_history WHERE channelId = :id") suspend fun removeHistory(id: String)
 }
 
 /**

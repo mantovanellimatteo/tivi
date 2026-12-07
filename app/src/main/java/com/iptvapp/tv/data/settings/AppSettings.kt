@@ -33,7 +33,7 @@ data class Source(
 
 /**
  * Tutte le impostazioni condivisibili. Ogni modifica registra in [stamps] quando è avvenuta
- * per campo: allo Step 7 servirà a unire le modifiche fatte da TV diverse sulla share.
+ * per campo: serve a unire le modifiche fatte da TV diverse sulla share.
  */
 @Serializable
 data class AppSettings(
@@ -48,15 +48,55 @@ data class AppSettings(
     /** Chiave TMDB (copertine, trame, cast, trailer) e OMDb (voti IMDb/Rotten Tomatoes), facoltative. */
     val tmdbKey: String = "",
     val omdbKey: String = "",
+    /** Canali live preferiti, nell'ordine scelto (gruppo "Preferiti", mostrato per primo). */
+    val favorites: List<String> = emptyList(),
+    /** Ordine scelto dei gruppi: tipo (ContentKind, come testo) → nomi. I gruppi non elencati seguono nell'ordine della playlist. */
+    val groupOrder: Map<String, List<String>> = emptyMap(),
+    /** Ordine scelto dei canali live: nome del gruppo → id dei canali. */
+    val channelOrder: Map<String, List<String>> = emptyMap(),
+    /** Nasconde i canali il cui nome inizia con un trattino (molte liste li usano come separatori). */
+    val hideDashChannels: Boolean = false,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
 
     fun isGroupHidden(kind: Int, name: String) = groupKey(kind, name) in hiddenGroups
     fun isChannelHidden(id: String) = id in hiddenChannels
+    fun isFavorite(id: String) = id in favorites
+    /** Canale escluso dal filtro "inizia con un trattino". */
+    fun isDashChannel(name: String) = hideDashChannels && name.trimStart().startsWith("-")
+    /** Visibile come singolo canale (il gruppo nascosto si controlla a parte). */
+    fun isChannelVisible(id: String, name: String) = !isChannelHidden(id) && !isDashChannel(name)
+
+    /** Gruppi nell'ordine scelto; quelli mai spostati seguono nell'ordine originale. */
+    fun <T> sortGroups(kind: Int, list: List<T>, name: (T) -> String): List<T> {
+        val order = groupOrder[kind.toString()]?.takeIf { it.isNotEmpty() } ?: return list
+        val pos = order.withIndex().associate { (i, n) -> n to i }
+        return list.sortedBy { pos[name(it)] ?: Int.MAX_VALUE }
+    }
+
+    /** Canali nell'ordine scelto: prima per gruppo (ordine dei gruppi live), poi dentro al gruppo. */
+    fun <T> sortChannels(list: List<T>, id: (T) -> String, group: (T) -> String): List<T> {
+        if (channelOrder.isEmpty() && groupOrder[LIVE_KEY].isNullOrEmpty()) return list
+        val gPos = groupOrder[LIVE_KEY].orEmpty().withIndex().associate { (i, n) -> n to i }
+        val cPos = HashMap<String, Map<String, Int>>()
+        fun posIn(g: String) = cPos.getOrPut(g) { channelOrder[g].orEmpty().withIndex().associate { (i, c) -> c to i } }
+        return list.withIndex().sortedWith(
+            compareBy<IndexedValue<T>> { gPos[group(it.value)] ?: Int.MAX_VALUE }
+                .thenBy { posIn(group(it.value))[id(it.value)] ?: Int.MAX_VALUE }
+                .thenBy { it.index },
+        ).map { it.value }
+    }
+
+    /** Preferiti nell'ordine scelto. */
+    fun <T> sortFavorites(list: List<T>, id: (T) -> String): List<T> {
+        val pos = favorites.withIndex().associate { (i, c) -> c to i }
+        return list.filter { id(it) in pos }.sortedBy { pos[id(it)] }
+    }
 
     companion object {
         fun groupKey(kind: Int, name: String) = "$kind:$name"
+        private const val LIVE_KEY = "0"
     }
 }
 
@@ -93,6 +133,9 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    /** Applica impostazioni già unite con quelle di altre TV, senza toccare le ore di modifica. */
+    suspend fun replaceFromSync(merged: AppSettings) { store.updateData { merged } }
+
     suspend fun upsertSource(source: Source, makeActive: Boolean) = update("sources", "activeSourceId") { s ->
         val list = if (s.sources.any { it.id == source.id }) s.sources.map { if (it.id == source.id) source else it } else s.sources + source
         s.copy(sources = list, activeSourceId = if (makeActive || s.activeSourceId == null) source.id else s.activeSourceId)
@@ -106,6 +149,14 @@ class SettingsRepository(context: Context) {
     suspend fun setChannelHidden(id: String, hidden: Boolean) = update("hiddenChannels") { s ->
         s.copy(hiddenChannels = if (hidden) s.hiddenChannels + id else s.hiddenChannels - id)
     }
+
+    suspend fun setFavorite(id: String, favorite: Boolean) = update("favorites") { s ->
+        s.copy(favorites = if (favorite) (s.favorites - id) + id else s.favorites - id)
+    }
+    suspend fun setFavorites(ids: List<String>) = update("favorites") { it.copy(favorites = ids) }
+    suspend fun setGroupOrder(kind: Int, names: List<String>) = update("groupOrder") { it.copy(groupOrder = it.groupOrder + (kind.toString() to names)) }
+    suspend fun setChannelOrder(group: String, ids: List<String>) = update("channelOrder") { it.copy(channelOrder = it.channelOrder + (group to ids)) }
+    suspend fun setHideDashChannels(hide: Boolean) = update("hideDashChannels") { it.copy(hideDashChannels = hide) }
 
     suspend fun removeSource(id: String) = update("sources", "activeSourceId") { s ->
         val list = s.sources.filterNot { it.id == id }

@@ -54,6 +54,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteSweep
+import com.iptvapp.tv.data.user.HistoryEntity
+import com.iptvapp.tv.data.user.PlayKind
+import com.iptvapp.tv.data.user.ProgressEntity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
@@ -81,8 +86,18 @@ private const val ROW_LIMIT = 40
 private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int, settings: AppSettings): List<GroupEntity>? {
     val flow = remember(ctx.sourceId, kind) { dao.observeGroups(ctx.sourceId, kind) }
     val all = flow.collectAsState(initial = null).value ?: return null
-    return remember(all, settings.hiddenGroups) { all.filterNot { settings.isGroupHidden(kind, it.name) } }
+    return remember(all, settings.hiddenGroups, settings.groupOrder) {
+        settings.sortGroups(kind, all.filterNot { settings.isGroupHidden(kind, it.name) }) { it.name }
+    }
 }
+
+/** Canali preferiti visibili, nell'ordine scelto. */
+suspend fun ContentDao.favoriteChannels(s: AppSettings): List<ChannelEntity> =
+    if (s.favorites.isEmpty()) emptyList()
+    else s.sortFavorites(channelsByIds(s.favorites.take(900))) { it.id }.filter { s.isChannelVisible(it.id, it.name) }
+
+/** Nome riservato del gruppo "Preferiti" (non può coincidere con un gruppo della playlist). */
+const val FAVORITES_GROUP = "\u0000fav"
 
 /** Indici delle sezioni (vedi [Sections]). */
 object SectionIndex {
@@ -98,10 +113,10 @@ object SectionIndex {
 private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: AppSettings): List<RowSpec>? {
     val id = ctx.sourceId
     val visible: (List<ChannelEntity>) -> List<ChannelEntity> = { list ->
-        list.filterNot { settings.isChannelHidden(it.id) || settings.isGroupHidden(ContentKind.LIVE, it.groupName) }
+        list.filter { settings.isChannelVisible(it.id, it.name) && !settings.isGroupHidden(ContentKind.LIVE, it.groupName) }
     }
     return when (index) {
-        SectionIndex.HOME -> remember(ctx, settings.hiddenGroups, settings.hiddenChannels) {
+        SectionIndex.HOME -> remember(ctx, settings.hiddenGroups, settings.hiddenChannels, settings.hideDashChannels) {
             listOf(
                 RowSpec.Channels("ch", "Canali") { visible(dao.firstChannels(id, ROW_LIMIT * 2)).take(ROW_LIMIT) },
                 RowSpec.Vod("rm", "Film aggiunti di recente") { dao.recentVod(id, ContentKind.MOVIE, ROW_LIMIT * 2).filterNot { settings.isGroupHidden(ContentKind.MOVIE, it.groupName) }.take(ROW_LIMIT) },
@@ -109,8 +124,12 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
             )
         }
         SectionIndex.LIVE -> groups(dao, ctx, ContentKind.LIVE, settings)?.let { list ->
-            remember(list, settings.hiddenChannels) {
-                list.map { g -> RowSpec.Channels("g:${g.name}", g.name) { visible(dao.channelsInGroup(id, g.name)) } }
+            remember(list, settings.hiddenChannels, settings.hideDashChannels, settings.favorites, settings.channelOrder) {
+                val fav = if (settings.favorites.isEmpty()) emptyList()
+                else listOf<RowSpec>(RowSpec.Channels("fav", "Preferiti") { dao.favoriteChannels(settings) })
+                fav + list.map { g ->
+                    RowSpec.Channels("g:${g.name}", g.name) { settings.sortChannels(visible(dao.channelsInGroup(id, g.name)), { it.id }, { it.groupName }) }
+                }
             }
         }
         SectionIndex.MOVIES, SectionIndex.SERIES -> {
@@ -124,8 +143,8 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
             }
         }
         else -> {
-            val st by produceState<List<RowSpec>?>(null, ctx, settings.hiddenGroups, settings.hiddenChannels) {
-                value = visible(dao.catchupChannels(id)).groupBy { it.groupName }.map { (g, list) ->
+            val st by produceState<List<RowSpec>?>(null, ctx, settings) {
+                value = settings.sortChannels(visible(dao.catchupChannels(id)), { it.id }, { it.groupName }).groupBy { it.groupName }.map { (g, list) ->
                     RowSpec.Channels("c:$g", g, catchup = true) { list }
                 }
             }
@@ -174,6 +193,8 @@ private val emptyText = listOf(
 private sealed interface MenuTarget {
     class Channel(val ch: ChannelEntity) : MenuTarget
     class Group(val kind: Int, val name: String) : MenuTarget
+    class Progress(val p: ProgressEntity) : MenuTarget
+    class Recent(val h: HistoryEntity) : MenuTarget
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -238,7 +259,23 @@ fun SectionContent(
             } else {
                 item(key = "top") { Spacer(Modifier.height(Spacing.TopBarHeight + 8.dp)) }
             }
-            if (index == SectionIndex.HOME) item(key = "continue") { ContinueRow(prefix, onPlay) }
+            val dao2 = app.userDb.user()
+            // Azzeramento immediato, senza conferma; la riga sparisce e il fuoco torna nella pagina.
+            fun clear(kinds: List<Int>?) = hide { if (kinds != null) dao2.clearProgress(kinds) else dao2.clearHistory() }
+            when (index) {
+                SectionIndex.HOME -> item(key = "continue") {
+                    ContinueRow(prefix, ALL_VOD, onPlay, onClear = { clear(ALL_VOD) }) { menu = MenuTarget.Progress(it) }
+                }
+                SectionIndex.MOVIES -> item(key = "continue") {
+                    ContinueRow(prefix, listOf(PlayKind.MOVIE), onPlay, onClear = { clear(listOf(PlayKind.MOVIE)) }) { menu = MenuTarget.Progress(it) }
+                }
+                SectionIndex.SERIES -> item(key = "continue") {
+                    ContinueRow(prefix, listOf(PlayKind.EPISODE), onPlay, onClear = { clear(listOf(PlayKind.EPISODE)) }) { menu = MenuTarget.Progress(it) }
+                }
+                SectionIndex.LIVE -> item(key = "recent") {
+                    RecentChannelsRow(prefix, onOpenChannel, onClear = { clear(null) }) { menu = MenuTarget.Recent(it) }
+                }
+            }
             if (rows != null && rows.isEmpty()) {
                 item(key = "empty") {
                     Text(emptyText[index], style = MaterialTheme.typography.titleLarge, color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH, top = 24.dp))
@@ -267,6 +304,22 @@ fun SectionContent(
             m.name, if (m.kind == ContentKind.SERIES) "Categoria di serie TV" else "Categoria di film",
             listOf(
                 DialogAction("Nascondi categoria", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.kind, m.name, true) } },
+                DialogAction("Annulla", null) {},
+            ),
+            onDismiss = { menu = null },
+        )
+        is MenuTarget.Progress -> ActionDialog(
+            m.p.title, m.p.subtitle,
+            listOf(
+                DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.Close) { hide { app.userDb.user().clearProgressItem(m.p.itemId) } },
+                DialogAction("Annulla", null) {},
+            ),
+            onDismiss = { menu = null },
+        )
+        is MenuTarget.Recent -> ActionDialog(
+            m.h.name, "Canali recenti",
+            listOf(
+                DialogAction("Rimuovi dai canali recenti", Icons.Rounded.Close) { hide { app.userDb.user().removeHistory(m.h.channelId) } },
                 DialogAction("Annulla", null) {},
             ),
             onDismiss = { menu = null },
@@ -317,21 +370,48 @@ private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpe
     }
 }
 
-/** "Continua a guardare": film ed episodi iniziati, il più recente per primo. */
+/** "Continua a guardare": film ed episodi iniziati, il più recente per primo; di una serie solo l'ultimo episodio. */
 @Composable
-private fun ContinueRow(prefix: String, onPlay: (String) -> Unit) {
+private fun ContinueRow(prefix: String, kinds: List<Int>, onPlay: (String) -> Unit, onClear: () -> Unit, onMenu: (ProgressEntity) -> Unit) {
     val app = LocalContext.current.app
-    val flow = remember { app.userDb.user().continueWatching(20) }
-    val list = flow.collectAsState(initial = emptyList()).value
+    val flow = remember(kinds) { app.userDb.user().continueWatching(kinds, 60) }
+    val all = flow.collectAsState(initial = emptyList()).value
+    val list = remember(all) { all.distinctBy { it.parentId ?: it.itemId }.take(20) }
     if (list.isEmpty()) return
-    ContentRow("Continua a guardare") {
+    ContentRow("Continua a guardare", action = { ClearButton(onClear) }) {
         items(list, key = { it.itemId }) { p ->
             WideCard(
                 title = p.title, subtitle = p.subtitle ?: "Restano ${((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)} min",
                 image = p.image, progress = p.fraction, focusKey = "$prefix/continue/${p.itemId}", onClick = { onPlay(p.itemId) },
+                onLongClick = { onMenu(p) },
             )
         }
     }
+}
+
+/** Live TV: gli ultimi canali guardati. */
+@Composable
+private fun RecentChannelsRow(prefix: String, onOpen: (String) -> Unit, onClear: () -> Unit, onMenu: (HistoryEntity) -> Unit) {
+    val app = LocalContext.current.app
+    val flow = remember { app.userDb.user().observeHistory(20) }
+    val list = flow.collectAsState(initial = emptyList()).value
+    if (list.isEmpty()) return
+    ContentRow("Canali recenti", action = { ClearButton(onClear) }) {
+        items(list, key = { it.channelId }) { h ->
+            ChannelCard(
+                name = h.name, number = h.number, logo = h.logo, subtitle = null,
+                focusKey = "$prefix/recent/${h.channelId}", onClick = { onOpen(h.channelId) }, onLongClick = { onMenu(h) }, scale = 0.7f,
+            )
+        }
+    }
+}
+
+private val ALL_VOD = listOf(PlayKind.MOVIE, PlayKind.EPISODE)
+
+/** Pulsantino cestino accanto al titolo della riga: azzera la cronologia di quella sezione. */
+@Composable
+private fun ClearButton(onClick: () -> Unit) {
+    com.iptvapp.tv.ui.components.IconPill(Icons.Rounded.DeleteSweep, "Azzera cronologia", onClick)
 }
 
 /** Sagome grigie mentre la riga si carica: l'altezza resta stabile, niente salti. */

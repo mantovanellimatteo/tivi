@@ -17,6 +17,8 @@ import com.iptvapp.tv.data.user.UserDatabase
 import com.iptvapp.tv.data.epg.EpgDatabase
 import com.iptvapp.tv.data.epg.EpgImporter
 import com.iptvapp.tv.data.meta.MetaDatabase
+import com.iptvapp.tv.data.sync.ShareConfigRepository
+import com.iptvapp.tv.data.sync.SyncManager
 import com.iptvapp.tv.data.meta.MetaRepository
 import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.work.Refresh
@@ -48,6 +50,8 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val db: AppDatabase by lazy { AppDatabase.create(this) }
     val userDb: UserDatabase by lazy { UserDatabase.create(this) }
     val epgDb: EpgDatabase by lazy { EpgDatabase.create(this) }
+    val shareConfig: ShareConfigRepository by lazy { ShareConfigRepository(this) }
+    val sync: SyncManager by lazy { SyncManager(this) }
     val metaDb: MetaDatabase by lazy { MetaDatabase.create(this) }
     val meta: MetaRepository by lazy { MetaRepository(this) }
     val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir) }
@@ -64,6 +68,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         settingsState // inizia subito a leggere le impostazioni
+        sync.start() // impostazioni e punti di visione dalla share (se configurata)
         // Ripianifica l'aggiornamento automatico ogni volta che cambia l'intervallo.
         appScope.launch {
             settings.settings.map { it.refreshHours }.distinctUntilChanged().collect { Refresh.schedulePeriodic(this@IptvApp, it) }
@@ -85,7 +90,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
-            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.15).build() }
+            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
             .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(200L * 1024 * 1024).build() }
             .crossfade(false)
             .build()

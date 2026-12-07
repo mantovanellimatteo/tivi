@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Tv
@@ -60,7 +61,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Prima apertura senza sorgenti. */
 @Composable
-fun WelcomeScreen(onAdd: () -> Unit) {
+fun WelcomeScreen(onAdd: () -> Unit, onShare: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { awaitFrame(); focus.requestFocus() }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
@@ -71,11 +72,15 @@ fun WelcomeScreen(onAdd: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text(
                 "Per iniziare aggiungi la tua playlist: un link M3U oppure i dati del server Xtream (indirizzo, utente e password). " +
-                    "Potrai inserirli col telecomando o, più comodamente, dal telefono.",
+                    "Potrai inserirli col telecomando o, più comodamente, dal telefono. " +
+                    "Se in casa c'è già un'altra TV con TiVì collegata a una share di rete, collega la stessa share: le impostazioni arrivano da lì.",
                 style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary,
             )
             Spacer(Modifier.height(28.dp))
-            PillButton("Aggiungi playlist", Icons.Rounded.Add, onAdd, focusRequester = focus)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton("Aggiungi playlist", Icons.Rounded.Add, onAdd, focusRequester = focus)
+                PillButton("Collega share di rete", Icons.Rounded.Folder, onShare)
+            }
         }
     }
 }

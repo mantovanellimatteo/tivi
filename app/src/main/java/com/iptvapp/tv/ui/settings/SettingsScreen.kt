@@ -51,18 +51,18 @@ private data class Category(val title: String, val icon: ImageVector, val descri
 private val categories = listOf(
     Category("Sorgenti", Icons.Rounded.Link, "Playlist M3U o server Xtream: URL completo oppure URL base con utente e password."),
     Category("Guida TV", Icons.Rounded.CalendarMonth, "URL della guida XMLTV e intervallo di aggiornamento automatico."),
-    Category("Contenuti nascosti", Icons.Rounded.VisibilityOff, "Canali, gruppi e categorie da nascondere o rendere di nuovo visibili."),
+    Category("Canali e gruppi", Icons.Rounded.VisibilityOff, "Nascondi e riordina gruppi e canali, scegli i canali preferiti."),
     Category("Copertine e trame", Icons.Rounded.Movie, "Chiavi TMDB e OMDb per trame, cast, voti e trailer."),
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
-    Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per registrazioni, sincronizzazione e impostazioni condivise."),
+    Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per sincronizzare impostazioni e punti di visione (e per le registrazioni)."),
     Category("Aspetto", Icons.Rounded.Palette, "Colore principale e animazioni."),
     Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e stato della sincronizzazione."),
 )
 
 /** Impostazioni a due colonne: categorie a sinistra, dettaglio a destra (stile Google TV). */
 @Composable
-fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit) {
-    var current by rememberSaveable { mutableIntStateOf(0) }
+fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, initialCategory: Int = 0) {
+    var current by rememberSaveable { mutableIntStateOf(initialCategory) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
 
@@ -78,18 +78,19 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit) {
             Spacer(Modifier.height(20.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(categories) { i, c ->
-                    SettingsEntry(c, selected = i == current, onFocus = { current = i }, requester = if (i == 0) first else null)
+                    SettingsEntry(c, selected = i == current, onFocus = { current = i }, requester = if (i == initialCategory) first else null)
                 }
             }
         }
         val c = categories[current]
-        if (current <= 3) {
+        if (current <= 3 || current == 5) {
             Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
                 when (current) {
                     0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
                     1 -> EpgPanel(onEditSource = onEditSource)
-                    2 -> HiddenPanel()
-                    else -> MetaPanel()
+                    2 -> ChannelsPanel()
+                    3 -> MetaPanel()
+                    else -> SharePanel()
                 }
             }
         } else Column(Modifier.padding(start = 56.dp, top = 80.dp, end = Spacing.ScreenH)) {

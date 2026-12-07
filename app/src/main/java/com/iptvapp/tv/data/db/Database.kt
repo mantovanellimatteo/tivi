@@ -148,6 +148,7 @@ interface ContentDao {
     @Query("SELECT * FROM episodes WHERE id = :id") suspend fun episode(id: String): EpisodeEntity?
 
     @Query("SELECT * FROM channels WHERE id = :id") suspend fun channel(id: String): ChannelEntity?
+    @Query("SELECT * FROM channels WHERE id IN (:ids)") suspend fun channelsByIds(ids: List<String>): List<ChannelEntity>
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND catchupDays > 0 AND groupName = :group ORDER BY sort")
     suspend fun catchupChannelsInGroup(sourceId: String, group: String): List<ChannelEntity>
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND number = :number ORDER BY sort LIMIT 1")
