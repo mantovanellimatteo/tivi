@@ -9,6 +9,16 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Canali e gruppi**: nascondi, riordina, preferiti
 - **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
+- Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
+
+<p>
+  <img src="docs/screenshots/per-te.jpg" width="49%" alt="Per te">
+  <img src="docs/screenshots/live-tv.jpg" width="49%" alt="Live TV">
+  <img src="docs/screenshots/film.jpg" width="49%" alt="Film">
+  <img src="docs/screenshots/scheda-film.jpg" width="49%" alt="Scheda di un film">
+  <img src="docs/screenshots/serie-tv.jpg" width="49%" alt="Serie TV">
+  <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Impostazioni: canali e gruppi">
+</p>
 
 ## Installazione
 
