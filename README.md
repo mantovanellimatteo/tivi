@@ -10,6 +10,9 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
+- **Come accendere la TV**: all'apertura riparte l'ultimo canale visto
+- **Salvaschermo** con le ultime aggiunte, orologio e meteo, e **timer di spegnimento** (con HDMI-CEC spegne anche il televisore)
+- Funziona anche su **telefoni e tablet** Android, in orizzontale e con comandi a tocco
 
 <p>
   <img src="docs/screenshots/per-te-2.jpg" width="49%" alt="Per te">
@@ -55,18 +58,23 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.2.6
+- **Si riparte dalla diretta**: all'apertura dell'app e al risveglio dallo standby si torna sull'ultimo canale visto, come accendendo la TV. Disattivabile in Impostazioni › Avvio e spegnimento.
+- **Salvaschermo** nei menu dopo un tempo a scelta (mai sopra un video): ultime aggiunte di film e serie con voto, anno, durata e generi, dissolvenza sfocata, orologio e meteo della località scelta.
+- **Timer di spegnimento** con avviso un minuto prima. Con il permesso di bloccare lo schermo mette la TV in standby e, con HDMI-CEC attivo sul televisore, spegne anche quello; senza permesso chiude l'app e ferma il video.
+
 ### 0.2.5
 - **Lista canali nella diretta**: con la lista aperta (◀) ▲▼ scorrono i canali e OK apre quello scelto, invece di cambiare canale chiudendo la lista. ◀ passa ai gruppi, ▶ torna ai canali.
 - **Pannello Opzioni** in film, serie e catchup: frecce e OK si muovono nel pannello invece di saltare o mettere in pausa.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.4)</summary>
 
 ### 0.2.4
 - **Telefoni e tablet Android**: TiVì funziona in orizzontale su smartphone e tablet, con l'interfaccia adattata allo schermo.
 - **Comandi a tocco** nei lettori: banner, cambio canale scorrendo, barra di avanzamento da toccare o trascinare, doppio tocco ai lati per saltare, pulsanti per canali, audio e sottotitoli.
 - **Guida TV a tocco**: si trascina negli orari e si tocca un programma per aprirlo.
 - Sulla TV non cambia niente.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.3)</summary>
 
 ### 0.2.3
 - **Aggiornamenti dall'app**: TiVì controlla le nuove versioni, mostra un avviso e una freccia in alto a destra, e si aggiorna da Impostazioni › Informazioni.
