@@ -51,6 +51,40 @@ Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.d
 
 Nessun dato personale è incluso nell'app: playlist, chiavi e share si inseriscono dalle impostazioni e restano sulla TV (o sulla tua share).
 
+## Novità per versione
+
+Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
+
+### 0.2.5
+- **Lista canali nella diretta**: con la lista aperta (◀) ▲▼ scorrono i canali e OK apre quello scelto, invece di cambiare canale chiudendo la lista. ◀ passa ai gruppi, ▶ torna ai canali.
+- **Pannello Opzioni** in film, serie e catchup: frecce e OK si muovono nel pannello invece di saltare o mettere in pausa.
+
+### 0.2.4
+- **Telefoni e tablet Android**: TiVì funziona in orizzontale su smartphone e tablet, con l'interfaccia adattata allo schermo.
+- **Comandi a tocco** nei lettori: banner, cambio canale scorrendo, barra di avanzamento da toccare o trascinare, doppio tocco ai lati per saltare, pulsanti per canali, audio e sottotitoli.
+- **Guida TV a tocco**: si trascina negli orari e si tocca un programma per aprirlo.
+- Sulla TV non cambia niente.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.3)</summary>
+
+### 0.2.3
+- **Aggiornamenti dall'app**: TiVì controlla le nuove versioni, mostra un avviso e una freccia in alto a destra, e si aggiorna da Impostazioni › Informazioni.
+- Freccia e logo seguono i colori del tema.
+- ⚠️ Da questa versione l'app è firmata con una chiave definitiva: chi arriva da una 0.2.x precedente deve disinstallarla una volta prima di installare.
+
+### 0.2.2
+- **Temi** in Impostazioni › Aspetto: Viola (predefinito), Chiaro e azzurro, Carta da zucchero, Nero e petrolio, Mattone. Sopra il video resta lo stile scuro.
+
+### 0.2.1
+- **Contenuti per adulti nascosti di default** in canali, film, serie, ricerca e guida; si riattivano in Impostazioni › Canali e gruppi.
+- **In evidenza** e **Aggiunti di recente** non usano più i gruppi nascosti.
+
+### 0.2.0
+- Prima versione di prova per Google TV / Android TV.
+
+</details>
+
 ## Per chi sviluppa
 
 Chiavi di prova facoltative in `local.properties` (mai nel repository): `tmdb.key=…`, `omdb.key=…`.
