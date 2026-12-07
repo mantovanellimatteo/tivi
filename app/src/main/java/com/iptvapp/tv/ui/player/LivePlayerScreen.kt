@@ -1,5 +1,11 @@
 package com.iptvapp.tv.ui.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.List
+import androidx.compose.material.icons.rounded.Tune
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -170,9 +176,21 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
         bannerTick++
     }
 
+    val touch = LocalTouchUi.current
     Box(
         Modifier
             .fillMaxSize()
+            .videoTouch(
+                touch,
+                onTap = {
+                    when {
+                        session.status is PlayStatus.Failed && overlay == LiveOverlay.None -> session.retry()
+                        overlay == LiveOverlay.None -> { overlay = LiveOverlay.Banner; bannerTick++ }
+                        else -> overlay = LiveOverlay.None
+                    }
+                },
+                onVerticalSwipe = { zap(it) },
+            )
             .focusRequester(rootFocus)
             .onKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -210,14 +228,25 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
                 Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text(st.reason, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
             }
-            is PlayStatus.Failed -> CenterMessage("Canale non disponibile", st.message + "\nPremi OK per riprovare, ▲▼ per cambiare canale.")
+            is PlayStatus.Failed -> CenterMessage("Canale non disponibile", st.message + if (touch) "\nTocca per riprovare, scorri in alto o in basso per cambiare canale." else "\nPremi OK per riprovare, ▲▼ per cambiare canale.")
             else -> Unit
         }
 
         AnimatedVisibility(
             visible = overlay == LiveOverlay.Banner, enter = fadeIn(tween(150)), exit = fadeOut(tween(250)),
             modifier = Modifier.align(Alignment.BottomCenter),
-        ) { ChannelBanner(current, list, session.videoInfo, nowNext) }
+        ) {
+            ChannelBanner(
+                current, list, session.videoInfo, nowNext,
+                touch = if (!touch) null else listOf(
+                    TouchAction(Icons.Rounded.KeyboardArrowUp, "Canale +") { zap(+1) },
+                    TouchAction(Icons.Rounded.KeyboardArrowDown, "Canale −") { zap(-1) },
+                    TouchAction(Icons.Rounded.List, "Canali") { overlay = LiveOverlay.Channels },
+                    TouchAction(Icons.Rounded.History, "Recenti") { overlay = LiveOverlay.History },
+                    TouchAction(Icons.Rounded.Tune, "Opzioni") { overlay = LiveOverlay.Options },
+                ),
+            )
+        }
 
         if (digits.isNotEmpty()) NumberEntry(digits, digitsMiss, Modifier.align(Alignment.TopEnd).padding(36.dp))
 
@@ -244,13 +273,14 @@ private val BannerScrim = Brush.verticalGradient(listOf(Color.Transparent, Color
 
 /** Banner in basso: logo, numero, nome, gruppo, formato video e ora. */
 @Composable
-private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?, nowNext: List<ChannelProgramme>) {
+private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?, nowNext: List<ChannelProgramme>, touch: List<TouchAction>? = null) {
     val clock = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
     val pos = list.indexOfFirst { it.id == ch.id }
     val t = System.currentTimeMillis()
     val on = nowNext.firstOrNull()?.takeIf { it.start <= t }
     val next = if (on != null) nowNext.getOrNull(1) else nowNext.firstOrNull()
-    Box(Modifier.fillMaxWidth().height(if (on != null || next != null) 330.dp else 260.dp).background(BannerScrim), contentAlignment = Alignment.BottomStart) {
+    val extra = if (touch != null) 70.dp else 0.dp
+    Box(Modifier.fillMaxWidth().height((if (on != null || next != null) 330.dp else 260.dp) + extra).background(BannerScrim), contentAlignment = Alignment.BottomStart) {
         Row(Modifier.fillMaxWidth().padding(start = 56.dp, end = 56.dp, bottom = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(150.dp, 96.dp).background(Color.White.copy(alpha = 0.1f), AppShapes.Card), contentAlignment = Alignment.Center) {
                 if (ch.logo.isNullOrBlank()) Text(ch.name.take(3).uppercase(), style = MaterialTheme.typography.headlineSmall, color = AppColors.TextSecondary)
@@ -286,7 +316,8 @@ private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInf
                     Text("Dopo  ${clock.format(Date(next.start))}  ${next.title}", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("▲▼ cambia canale   ◀ elenco canali   ▶ recenti   OK opzioni", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+                if (touch != null) TouchButtons(touch, Modifier.padding(top = 6.dp))
+                else Text("▲▼ cambia canale   ◀ elenco canali   ▶ recenti   OK opzioni", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
             }
             Text(clock.format(Date()), style = MaterialTheme.typography.headlineSmall, color = Color.White)
         }

@@ -74,7 +74,7 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
         when {
             r == null -> item {
                 Text(
-                    "Scrivi almeno due lettere. Premi OK per aprire la tastiera o usa il microfono del telecomando.",
+                    if (com.iptvapp.tv.ui.player.LocalTouchUi.current) "Scrivi almeno due lettere: tocca il campo per aprire la tastiera." else "Scrivi almeno due lettere. Premi OK per aprire la tastiera o usa il microfono del telecomando.",
                     style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary,
                     modifier = Modifier.padding(horizontal = Spacing.ScreenH),
                 )

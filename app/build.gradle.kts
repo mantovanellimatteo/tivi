@@ -31,6 +31,8 @@ android {
         // -PupdateApi=URL sostituisce l'indirizzo della release (prove con un server locale).
         val updateApi = (project.findProperty("updateApi") as String?) ?: "https://api.github.com/repos/mantovanellimatteo/tivi/releases/latest"
         buildConfigField("String", "UPDATE_API", "\"$updateApi\"")
+        // -PforceTouch: interfaccia da telefono anche sulla TV (per provare i comandi a tocco con adb).
+        buildConfigField("boolean", "FORCE_TOUCH", project.hasProperty("forceTouch").toString())
         (project.findProperty("versionNameOverride") as String?)?.let { versionName = it }
         (project.findProperty("versionCodeOverride") as String?)?.let { versionCode = it.toInt() }
     }

@@ -20,6 +20,9 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.runtime.Composable
@@ -168,7 +171,8 @@ fun ChannelsPanel() {
     Column(Modifier.focusProperties { enter = { first } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Canali e gruppi", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e OK per lasciarla.",
+            if (com.iptvapp.tv.ui.player.LocalTouchUi.current) "Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e ✓ per lasciarla."
+            else "Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e OK per lasciarla.",
             style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
         )
         SwitchRow(
@@ -332,7 +336,12 @@ private fun EntryRow(
                     else -> false
                 }
             }
-            RowIcon(Icons.Rounded.SwapVert, "Sposta", active = moving, highlight = moving, onClick = onMove, modifier = keys)
+            if (moving && com.iptvapp.tv.ui.player.LocalTouchUi.current) {
+                // Col tocco: frecce per spostare la riga e spunta per lasciarla.
+                RowIcon(Icons.Rounded.KeyboardArrowUp, "Su", active = true, onClick = { onMoveKey(-1) })
+                RowIcon(Icons.Rounded.KeyboardArrowDown, "Giù", active = true, onClick = { onMoveKey(1) })
+                RowIcon(Icons.Rounded.Check, "Fatto", active = true, highlight = true, onClick = onDrop)
+            } else RowIcon(Icons.Rounded.SwapVert, "Sposta", active = moving, highlight = moving, onClick = onMove, modifier = keys)
         }
     }
 }

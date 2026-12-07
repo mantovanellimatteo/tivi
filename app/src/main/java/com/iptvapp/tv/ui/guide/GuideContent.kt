@@ -1,5 +1,9 @@
 package com.iptvapp.tv.ui.guide
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.iptvapp.tv.ui.main.FAVORITES_GROUP
 import com.iptvapp.tv.ui.main.favoriteChannels
 import androidx.compose.foundation.background
@@ -130,6 +134,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     var focusTime by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var viewStart by rememberSaveable { mutableLongStateOf(floorSlot(System.currentTimeMillis()) - SLOT) }
     var gridFocused by remember { mutableStateOf(false) }
+    val touch = com.iptvapp.tv.ui.player.LocalTouchUi.current
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) { if (notice != null) { delay(3_000); notice = null } }
 
@@ -197,6 +202,33 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                 }
             }
 
+            /** OK (o tocco su una cella già scelta): diretta, catchup o un avviso. */
+            fun activate(ch: ChannelEntity, cell: Cell) {
+                val p = cell.programme
+                when {
+                    p == null || (p.start <= now && p.stop > now) -> onOpenChannel(ch.id)
+                    p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> catchupNav.play(ch.id, p.start, p.stop)
+                    p.stop <= now && ch.catchupDays > 0 -> notice = "Troppo vecchio: il catchup di questo canale copre ${ch.catchupDays} giorni."
+                    p.stop <= now -> notice = "Programma già andato in onda: questo canale non ha il catchup."
+                    else -> notice = "Inizia alle ${hhmm(p.start)}: i promemoria arriveranno presto."
+                }
+            }
+            // Tocco: un tocco sceglie la cella, un secondo tocco sulla stessa la apre; sul canale apre la diretta.
+            val onTapAt by rememberUpdatedState { x: Float, y: Float, density: Float ->
+                val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { y >= it.offset && y < it.offset + it.size }
+                val ch = item?.let { list.getOrNull(it.index) }
+                if (ch != null) {
+                    val areaX = x - (Spacing.ScreenH + ChannelColumn).value * density
+                    if (areaX < 0) onOpenChannel(ch.id)
+                    else {
+                        val t = viewStart + (areaX / (areaWidth.value * density) * span).toLong()
+                        val cell = cellAt(ch, t)
+                        if (item.index == row && focusedCell?.start == cell.start) activate(ch, cell)
+                        else { row = item.index; focusTime = cell.start.coerceAtLeast(minTime); notice = null }
+                    }
+                }
+            }
+
             Column(Modifier.fillMaxSize()) {
                 // Dettaglio del programma a fuoco.
                 ProgrammeInfo(focusedChannel, focusedCell?.programme, now, notice)
@@ -204,6 +236,17 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .then(
+                            if (!touch) Modifier else Modifier
+                                .pointerInput(Unit) { detectTapGestures { o -> onTapAt(o.x, o.y, density) } }
+                                // Trascinando in orizzontale si sposta l'orario (in verticale scorre l'elenco).
+                                .pointerInput(span, areaWidth) {
+                                    val pxPerMs = areaWidth.toPx() / span
+                                    detectHorizontalDragGestures(onDragEnd = { viewStart = floorSlot(viewStart + SLOT / 2) }) { _, dx ->
+                                        viewStart = (viewStart - (dx / pxPerMs).toLong()).coerceIn(minTime, maxTime)
+                                    }
+                                },
+                        )
                         .onFocusChanged { gridFocused = it.isFocused }
                         .onKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown || focusedChannel == null || focusedCell == null) return@onKeyEvent false
@@ -232,27 +275,17 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 }
                                 Key.MediaFastForward -> { focusTime += EpgImporter.DAY; viewStart += EpgImporter.DAY; true }
                                 Key.MediaRewind -> { focusTime -= EpgImporter.DAY; viewStart -= EpgImporter.DAY; true }
-                                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                                    val p = focusedCell.programme
-                                    when {
-                                        p == null || (p.start <= now && p.stop > now) -> onOpenChannel(focusedChannel.id)
-                                        p.stop <= now && Catchup.isAvailable(focusedChannel, p.start, now) -> catchupNav.play(focusedChannel.id, p.start, p.stop)
-                                        p.stop <= now && focusedChannel.catchupDays > 0 -> notice = "Troppo vecchio: il catchup di questo canale copre ${focusedChannel.catchupDays} giorni."
-                                        p.stop <= now -> notice = "Programma già andato in onda: questo canale non ha il catchup."
-                                        else -> notice = "Inizia alle ${hhmm(p.start)}: i promemoria arriveranno presto."
-                                    }
-                                    true
-                                }
+                                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { activate(focusedChannel, focusedCell); true }
                                 else -> false
                             }
                         }
                         .focusable(),
                 ) {
-                    LazyColumn(state = listState, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(RowGap), contentPadding = PaddingValues(bottom = 40.dp)) {
+                    LazyColumn(state = listState, userScrollEnabled = touch, verticalArrangement = Arrangement.spacedBy(RowGap), contentPadding = PaddingValues(bottom = 40.dp)) {
                         itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
                             GuideRow(
                                 ch, progs[ch.id], viewStart, span, areaWidth, now,
-                                focused = if (gridFocused && i == row) focusedCell else null,
+                                focused = if ((gridFocused || touch) && i == row) focusedCell else null,
                                 loaded = progs.containsKey(ch.id) || progs.isNotEmpty(),
                             )
                         }

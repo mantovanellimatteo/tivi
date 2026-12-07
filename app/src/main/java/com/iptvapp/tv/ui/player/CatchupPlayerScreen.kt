@@ -20,6 +20,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Forward30
+import androidx.compose.material.icons.rounded.Replay30
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -164,10 +170,32 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
         seekTarget = (cur + dir * step).coerceIn(0, length - 5_000)
         show()
     }
+    fun togglePlay() {
+        when {
+            session.status is PlayStatus.Failed -> session.retry()
+            player.isPlaying -> player.pause()
+            else -> player.play()
+        }
+        playing = player.playWhenReady
+        show()
+    }
 
+    val touch = LocalTouchUi.current
     Box(
         Modifier
             .fillMaxSize()
+            .videoTouch(
+                touch,
+                onTap = {
+                    when {
+                        options -> options = false
+                        session.status is PlayStatus.Failed -> session.retry()
+                        controls -> controls = false
+                        else -> show()
+                    }
+                },
+                onDoubleTapSide = { seekBy(it) },
+            )
             .focusRequester(rootFocus)
             .onKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -200,7 +228,7 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
                 Spinner(); Spacer(Modifier.height(14.dp))
                 Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
-            is PlayStatus.Failed -> CenterMessage("Registrazione non disponibile", st.message + "\nIl server potrebbe non avere ancora (o non più) questo programma. Premi OK per riprovare.")
+            is PlayStatus.Failed -> CenterMessage("Registrazione non disponibile", st.message + "\nIl server potrebbe non avere ancora (o non più) questo programma. ${if (touch) "Tocca" else "Premi OK"} per riprovare.")
             else -> Unit
         }
         if (unavailable) CenterMessage("Catchup non disponibile", "Questo canale non indica come rivedere i programmi passati.")
@@ -209,7 +237,16 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
             visible = controls && !options, enter = fadeIn(tween(150)), exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            CatchupControls(setup, start, stop, playing, seekTarget ?: position, seekTarget != null, length)
+            CatchupControls(
+                setup, start, stop, playing, seekTarget ?: position, seekTarget != null, length,
+                touch = if (!touch) null else CatchupTouch(
+                    playPause = { togglePlay() },
+                    seekBy = { seekBy(it) },
+                    seekTo = { f -> seekTarget = (f * length).toLong().coerceIn(0, length - 5_000); show() },
+                    options = { options = true },
+                    live = { onLive(ch.id) },
+                ),
+            )
         }
         if (options) OptionsPanel(session, aspect, onAspect = { aspect = it }, modifier = Modifier.align(Alignment.CenterEnd))
     }
@@ -221,8 +258,11 @@ private val Scrim = Brush.verticalGradient(listOf(Color.Transparent, Color.Black
 private val clock = SimpleDateFormat("HH:mm", Locale.ITALIAN)
 private val day = SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN)
 
+/** Comandi a tocco (solo su telefono e tablet). */
+private class CatchupTouch(val playPause: () -> Unit, val seekBy: (Int) -> Unit, val seekTo: (Float) -> Unit, val options: () -> Unit, val live: () -> Unit)
+
 @Composable
-private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playing: Boolean, position: Long, seeking: Boolean, length: Long) {
+private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playing: Boolean, position: Long, seeking: Boolean, length: Long, touch: CatchupTouch?) {
     Column(Modifier.fillMaxWidth().background(Scrim).padding(start = 64.dp, end = 64.dp, top = 120.dp, bottom = 44.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -238,11 +278,15 @@ private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playin
         )
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(AppColors.FocusFill, AppShapes.Pill), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(44.dp).clip(AppShapes.Pill).background(AppColors.FocusFill)
+                    .then(if (touch != null) Modifier.clickable(onClick = touch.playPause) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = AppColors.OnFocusFill, modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.width(20.dp))
-            SeekBar(position.toFloat() / length, seeking, Modifier.weight(1f))
+            SeekBar(position.toFloat() / length, seeking, Modifier.weight(1f), onSeek = touch?.seekTo)
             Spacer(Modifier.width(20.dp))
             Text(
                 "${clock.format(Date(start + position))}  ·  ${formatTime(position)} / ${formatTime(length)}",
@@ -250,6 +294,12 @@ private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playin
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text("◀ ▶ indietro/avanti   OK pausa   ▼ opzioni   CH+/CH− torna in diretta", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+        if (touch != null) TouchButtons(listOf(
+            TouchAction(Icons.Rounded.Replay30, "−30 s") { touch.seekBy(-1) },
+            TouchAction(Icons.Rounded.Forward30, "+30 s") { touch.seekBy(+1) },
+            TouchAction(Icons.Rounded.Tune, "Audio e sottotitoli", touch.options),
+            TouchAction(Icons.Rounded.LiveTv, "Diretta", touch.live),
+        ))
+        else Text("◀ ▶ indietro/avanti   OK pausa   ▼ opzioni   CH+/CH− torna in diretta", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
     }
 }

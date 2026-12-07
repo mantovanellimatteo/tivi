@@ -23,6 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +37,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -200,9 +209,24 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
         show()
     }
 
+    val touch = LocalTouchUi.current
     Box(
         Modifier
             .fillMaxSize()
+            .videoTouch(
+                touch,
+                onTap = {
+                    val n = nextUp
+                    when {
+                        n != null -> item = n
+                        options -> options = false
+                        session.status is PlayStatus.Failed -> session.retry()
+                        controls -> controls = false
+                        else -> show()
+                    }
+                },
+                onDoubleTapSide = { seekBy(it) },
+            )
             .focusRequester(rootFocus)
             .onKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -236,7 +260,7 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
                 Spacer(Modifier.height(14.dp))
                 Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
-            is PlayStatus.Failed -> CenterMessage("Impossibile riprodurre", st.message + "\nPremi OK per riprovare.")
+            is PlayStatus.Failed -> CenterMessage("Impossibile riprodurre", st.message + if (touch) "\nTocca per riprovare." else "\nPremi OK per riprovare.")
             else -> Unit
         }
 
@@ -244,7 +268,15 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
             visible = controls && !options && nextUp == null, enter = fadeIn(tween(150)), exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            Controls(item, playing, seekTarget ?: position, seekTarget != null, duration)
+            Controls(
+                item, playing, seekTarget ?: position, seekTarget != null, duration,
+                touch = if (!touch) null else VodTouch(
+                    playPause = { togglePlay() },
+                    seekBy = { seekBy(it) },
+                    seekTo = { f -> if (duration > 0) { seekTarget = (f * duration).toLong().coerceIn(0, duration - 1_000); show() } },
+                    options = { options = true },
+                ),
+            )
         }
 
         nextUp?.let { NextUpCard(it, countdown, Modifier.align(Alignment.BottomEnd).padding(48.dp)) }
@@ -255,8 +287,11 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
 
 private val ControlsScrim = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)))
 
+/** Comandi a tocco del lettore (solo su telefono e tablet). */
+private class VodTouch(val playPause: () -> Unit, val seekBy: (Int) -> Unit, val seekTo: (Float) -> Unit, val options: () -> Unit)
+
 @Composable
-private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: Boolean, duration: Long) {
+private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: Boolean, duration: Long, touch: VodTouch?) {
     Column(
         Modifier.fillMaxWidth().background(ControlsScrim).padding(start = 64.dp, end = 64.dp, top = 120.dp, bottom = 44.dp),
     ) {
@@ -264,11 +299,15 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
         if (item.subtitle != null) Text(item.subtitle, style = MaterialTheme.typography.titleMedium, color = AppColors.TextSecondary, maxLines = 1)
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(AppColors.FocusFill, AppShapes.Pill), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(44.dp).clip(AppShapes.Pill).background(AppColors.FocusFill)
+                    .then(if (touch != null) Modifier.clickable(onClick = touch.playPause) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = AppColors.OnFocusFill, modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.width(20.dp))
-            SeekBar(if (duration > 0) position.toFloat() / duration else 0f, seeking, Modifier.weight(1f))
+            SeekBar(if (duration > 0) position.toFloat() / duration else 0f, seeking, Modifier.weight(1f), onSeek = touch?.seekTo)
             Spacer(Modifier.width(20.dp))
             Text(
                 formatTime(position) + "  /  " + (if (duration > 0) formatTime(duration) else "--:--"),
@@ -276,16 +315,26 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text("◀ ▶ indietro/avanti   OK pausa   ▼ audio, sottotitoli e formato", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+        if (touch != null) TouchButtons(listOf(
+            TouchAction(Icons.Rounded.Replay10, "−10 s") { touch.seekBy(-1) },
+            TouchAction(Icons.Rounded.Forward10, "+10 s") { touch.seekBy(+1) },
+            TouchAction(Icons.Rounded.Tune, "Audio e sottotitoli", touch.options),
+        ))
+        else Text("◀ ▶ indietro/avanti   OK pausa   ▼ audio, sottotitoli e formato", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
     }
 }
 
 @Composable
-internal fun SeekBar(fraction: Float, seeking: Boolean, modifier: Modifier) {
+internal fun SeekBar(fraction: Float, seeking: Boolean, modifier: Modifier, onSeek: ((Float) -> Unit)? = null) {
     var widthPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val f = fraction.coerceIn(0f, 1f)
-    Box(modifier.height(18.dp).onSizeChanged { widthPx = it.width }, contentAlignment = Alignment.CenterStart) {
+    val seek by rememberUpdatedState(onSeek)
+    // Col tocco: si tocca o si trascina sulla barra (area più alta della barra disegnata).
+    val touch = if (onSeek == null) Modifier else Modifier
+        .pointerInput(Unit) { detectTapGestures { o -> seek?.invoke((o.x / size.width).coerceIn(0f, 1f)) } }
+        .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> seek?.invoke((change.position.x / size.width).coerceIn(0f, 1f)) } }
+    Box(modifier.height(if (onSeek != null) 36.dp else 18.dp).then(touch).onSizeChanged { widthPx = it.width }, contentAlignment = Alignment.CenterStart) {
         Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = 0.25f), AppShapes.Pill))
         Box(Modifier.fillMaxWidth(f).height(6.dp).background(if (seeking) AppColors.Primary else Color.White, AppShapes.Pill))
         val x = with(density) { (widthPx * f).toDp() } - 9.dp
@@ -306,7 +355,7 @@ private fun NextUpCard(next: VodItem, seconds: Int, modifier: Modifier) {
             Text("Prossimo episodio tra $seconds s", style = MaterialTheme.typography.labelLarge, color = AppColors.Primary)
             Text(next.subtitle ?: next.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
-            Text("OK per iniziare ora · Indietro per uscire", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+            Text(if (LocalTouchUi.current) "Tocca per iniziare ora · Indietro per uscire" else "OK per iniziare ora · Indietro per uscire", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
         }
     }
 }
