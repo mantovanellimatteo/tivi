@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
             val theme = com.iptvapp.tv.ui.components.rememberAppSettings().theme
             AppTheme(Palettes.byId(theme)) { AppNavHost() }
         }
+        // Nuova versione su GitHub? (al massimo un controllo ogni 12 ore)
+        app.appScope.launch { app.updater.check(auto = true) }
         // Finché l'app è in primo piano: sincronizza con la share all'apertura e poi ogni 5 minuti.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

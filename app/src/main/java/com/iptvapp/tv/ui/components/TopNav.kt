@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -34,6 +37,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.ui.theme.AppColors
@@ -56,6 +60,7 @@ fun TopNav(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     contentRequester: FocusRequester,
+    onUpdate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     // La barra è sovrapposta al contenuto: la ricerca geometrica del focus non sa "scendere"
@@ -69,7 +74,7 @@ fun TopNav(
             .focusRestorer(tabRequesters[selected]),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp), colorFilter = ColorFilter.tint(AppColors.Primary))
+        Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp), colorFilter = ColorFilter.tint(AppColors.Primary, BlendMode.Modulate))
         Spacer(Modifier.width(14.dp))
         IconPill(Icons.Rounded.Search, "Cerca", onSearch, modifier = down)
         Spacer(Modifier.width(16.dp))
@@ -79,6 +84,10 @@ fun TopNav(
             }
         }
         Spacer(Modifier.weight(1f))
+        if (onUpdate != null) {
+            UpdateBadge(onUpdate, down)
+            Spacer(Modifier.width(10.dp))
+        }
         IconPill(Icons.Rounded.Settings, "Impostazioni", onSettings, modifier = down)
     }
 }
@@ -109,5 +118,15 @@ private fun NavTab(title: String, selected: Boolean, requester: FocusRequester, 
             .padding(horizontal = 18.dp, vertical = 9.dp),
     ) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = fg)
+    }
+}
+
+/** Aggiornamento disponibile: freccia su un tondo del colore brillante del tema. */
+@Composable
+private fun UpdateBadge(onClick: () -> Unit, modifier: Modifier) {
+    FocusSurface(onClick = onClick, modifier = modifier.size(33.dp), shape = AppShapes.Pill, focusedScale = 1.15f, ringWidth = 3.dp) { focused ->
+        Box(Modifier.size(33.dp).background(AppColors.Bright, AppShapes.Pill), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.ArrowUpward, "Aggiornamento disponibile", tint = AppColors.OnBright, modifier = Modifier.size(20.dp))
+        }
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +55,7 @@ import com.iptvapp.tv.ui.components.TopNav
 import com.iptvapp.tv.ui.components.WideCard
 import com.iptvapp.tv.ui.components.rememberVerticalPivot
 import com.iptvapp.tv.ui.theme.Spacing
+import com.iptvapp.tv.app
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -68,6 +70,7 @@ fun MainScreen(
     onPlay: (String) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    onUpdate: () -> Unit = {},
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var shown by rememberSaveable { mutableIntStateOf(0) }
@@ -161,6 +164,7 @@ fun MainScreen(
                 onSearch = onSearch,
                 onSettings = onSettings,
                 contentRequester = contentRequesters[shown],
+                onUpdate = onUpdate.takeIf { updateShown() },
                 modifier = Modifier
                     .graphicsLayer { alpha = navAlpha }
                     .onFocusChanged { navHasFocus = it.hasFocus },
@@ -185,5 +189,17 @@ private fun topScrim(): Brush {
     val p = com.iptvapp.tv.ui.theme.LocalPalette.current
     return remember(p) {
         Brush.verticalGradient(listOf((if (p.isLight) p.background.copy(alpha = 0.8f) else Color.Black.copy(alpha = 0.55f)), Color.Transparent))
+    }
+}
+
+/** C'è una versione nuova da installare (anche se l'avviso è stato rimandato). */
+@Composable
+private fun updateShown(): Boolean {
+    val st by androidx.compose.ui.platform.LocalContext.current.app.updater.state.collectAsState()
+    return when (st) {
+        is com.iptvapp.tv.data.update.Updater.State.Available, is com.iptvapp.tv.data.update.Updater.State.Downloading,
+        is com.iptvapp.tv.data.update.Updater.State.Ready, is com.iptvapp.tv.data.update.Updater.State.Installing -> true
+        is com.iptvapp.tv.data.update.Updater.State.Error -> (st as com.iptvapp.tv.data.update.Updater.State.Error).info != null
+        else -> false
     }
 }

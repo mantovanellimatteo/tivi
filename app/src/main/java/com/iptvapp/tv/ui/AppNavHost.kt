@@ -1,5 +1,10 @@
 package com.iptvapp.tv.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
+import com.iptvapp.tv.app
+import androidx.compose.material.icons.rounded.Download
 import com.iptvapp.tv.ui.theme.VideoTheme
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -65,6 +70,7 @@ fun AppNavHost() {
         popExitTransition = { fadeOut(tween(120)) },
     ) {
         composable<MainRoute> {
+            UpdatePrompt(onUpdate = { nav.navigate(SettingsRoute(category = 7)) })
             HomeRoot(
                 onAddSource = { nav.navigate(SourceEditRoute()) },
                 onOpenItem = { nav.navigate(DetailRoute(it)) },
@@ -73,6 +79,7 @@ fun AppNavHost() {
                 onSearch = { nav.navigate(SearchRoute) },
                 onSettings = { nav.navigate(SettingsRoute()) },
                 onShare = { nav.navigate(SettingsRoute(category = 5)) },
+                onUpdate = { nav.navigate(SettingsRoute(category = 7)) },
             )
         }
         composable<DetailRoute> { DetailScreen(it.toRoute<DetailRoute>().id, onPlay = { id, start -> nav.navigate(PlayerRoute(false, id, start)) }) }
@@ -110,4 +117,25 @@ fun AppNavHost() {
         }
     }
     }
+}
+
+/** Avviso di nuova versione sulla Home (una volta per sessione: "Più tardi" lo rimanda al prossimo avvio). */
+@androidx.compose.runtime.Composable
+private fun UpdatePrompt(onUpdate: () -> Unit) {
+    val app = androidx.compose.ui.platform.LocalContext.current.app
+    val st by app.updater.state.collectAsState()
+    val info = (st as? com.iptvapp.tv.data.update.Updater.State.Available)?.info ?: return
+    if (app.updater.postponed == info.version) return
+    com.iptvapp.tv.ui.components.ActionDialog(
+        title = "Nuova versione di TiVì",
+        subtitle = "È disponibile la versione ${info.version} (installata: ${app.updater.installedVersion}).",
+        actions = listOf(
+            com.iptvapp.tv.ui.components.DialogAction("Aggiorna", androidx.compose.material.icons.Icons.Rounded.Download) {
+                app.appScope.launch { app.updater.download(info) }
+                onUpdate()
+            },
+            com.iptvapp.tv.ui.components.DialogAction("Più tardi", null) {},
+        ),
+        onDismiss = { app.updater.postponed = info.version },
+    )
 }

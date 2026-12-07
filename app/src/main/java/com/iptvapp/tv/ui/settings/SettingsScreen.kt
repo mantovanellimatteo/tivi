@@ -56,7 +56,7 @@ private val categories = listOf(
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
     Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per sincronizzare impostazioni e punti di visione (e per le registrazioni)."),
     Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
-    Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e stato della sincronizzazione."),
+    Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e aggiornamenti."),
 )
 
 /** Impostazioni a due colonne: categorie a sinistra, dettaglio a destra (stile Google TV). */
@@ -83,7 +83,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
             }
         }
         val c = categories[current]
-        if (current <= 3 || current == 5 || current == 6) {
+        if (current <= 3 || current >= 5) {
             Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
                 when (current) {
                     0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
@@ -91,6 +91,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
                     2 -> ChannelsPanel()
                     3 -> MetaPanel()
                     6 -> AppearancePanel()
+                    7 -> InfoPanel(focusAction = initialCategory == 7)
                     else -> SharePanel()
                 }
             }

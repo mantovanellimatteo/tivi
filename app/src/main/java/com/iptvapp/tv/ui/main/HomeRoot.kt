@@ -44,6 +44,7 @@ fun HomeRoot(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onShare: () -> Unit,
+    onUpdate: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.app
@@ -77,6 +78,7 @@ fun HomeRoot(
         onPlay = onPlay,
         onSearch = onSearch,
         onSettings = onSettings,
+        onUpdate = onUpdate,
     )
 }
 

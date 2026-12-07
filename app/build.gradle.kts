@@ -21,12 +21,31 @@ android {
         applicationId = "com.iptvapp.tv"
         minSdk = 28
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
         // Strumenti di sviluppo (playlist via adb). Da disattivare per la versione finale.
         buildConfigField("boolean", "DEBUG_TOOLS", (!publicBuild).toString())
         buildConfigField("String", "TMDB_KEY", localKey("tmdb.key"))
         buildConfigField("String", "OMDB_KEY", localKey("omdb.key"))
+        // Repository GitHub da cui l'app scarica gli aggiornamenti (release con l'APK allegato).
+        // -PupdateApi=URL sostituisce l'indirizzo della release (prove con un server locale).
+        val updateApi = (project.findProperty("updateApi") as String?) ?: "https://api.github.com/repos/mantovanellimatteo/tivi/releases/latest"
+        buildConfigField("String", "UPDATE_API", "\"$updateApi\"")
+        (project.findProperty("versionNameOverride") as String?)?.let { versionName = it }
+        (project.findProperty("versionCodeOverride") as String?)?.let { versionCode = it.toInt() }
+    }
+
+    // Firma delle release: chiave dedicata indicata in local.properties (release.storeFile…).
+    // Senza, si usa quella di sviluppo: va bene per provare, ma gli aggiornamenti richiedono sempre la stessa chiave.
+    // -PdevSigning: firma di sviluppo anche se la chiave dedicata c'è (per TV con una build di sviluppo installata).
+    val releaseStore = localProps.getProperty("release.storeFile")?.takeUnless { project.hasProperty("devSigning") }?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseStore != null) create("release") {
+            storeFile = releaseStore
+            storePassword = localProps.getProperty("release.storePassword")
+            keyAlias = localProps.getProperty("release.keyAlias")
+            keyPassword = localProps.getProperty("release.keyPassword")
+        }
     }
 
     buildTypes {
@@ -34,7 +53,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")
         }
     }
     compileOptions {

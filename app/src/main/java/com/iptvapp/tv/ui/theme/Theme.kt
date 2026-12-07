@@ -40,6 +40,9 @@ data class Palette(
     val textTertiary: Color,
     val focusFill: Color,
     val onFocusFill: Color,
+    /** Colore brillante per gli avvisi (es. aggiornamento disponibile) e testo che ci sta sopra. */
+    val bright: Color,
+    val onBright: Color,
 ) {
     /** Colore "inchiostro" per velature e superfici leggere: bianco sui temi scuri, quasi nero su quelli chiari. */
     val ink: Color get() = if (isLight) Color(0xFF0B1220) else Color.White
@@ -52,6 +55,7 @@ object Palettes {
         primary = Color(0xFFB9A3FF), onPrimary = Color(0xFF21005D), accent = Color(0xFFFFB4A1),
         textPrimary = Color(0xFFF1EFF7), textSecondary = Color(0xFFB4B1C0), textTertiary = Color(0xFF7D7A8A),
         focusFill = Color(0xFFF7F4FF), onFocusFill = Color(0xFF14121C),
+        bright = Color(0xFF9B6BFF), onBright = Color(0xFFFFFFFF),
     )
     val Azzurro = Palette(
         "azzurro", "Chiaro e azzurro", true,
@@ -59,6 +63,7 @@ object Palettes {
         primary = Color(0xFF0A7CFF), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFF00A3E0),
         textPrimary = Color(0xFF0E1726), textSecondary = Color(0xFF4A5668), textTertiary = Color(0xFF7B8798),
         focusFill = Color(0xFF0A7CFF), onFocusFill = Color(0xFFFFFFFF),
+        bright = Color(0xFF00B2FF), onBright = Color(0xFFFFFFFF),
     )
     val CartaDaZucchero = Palette(
         "zucchero", "Carta da zucchero", false,
@@ -66,6 +71,7 @@ object Palettes {
         primary = Color(0xFF93B4D8), onPrimary = Color(0xFF0A1E33), accent = Color(0xFFC9DAEC),
         textPrimary = Color(0xFFEDF2F7), textSecondary = Color(0xFFAAB6C3), textTertiary = Color(0xFF73808F),
         focusFill = Color(0xFFEAF1F8), onFocusFill = Color(0xFF0F1720),
+        bright = Color(0xFF5FB0FF), onBright = Color(0xFF041A33),
     )
     val Petrolio = Palette(
         "petrolio", "Nero e petrolio", false,
@@ -73,6 +79,7 @@ object Palettes {
         primary = Color(0xFF3FAEB5), onPrimary = Color(0xFF001A1C), accent = Color(0xFF7FD0D4),
         textPrimary = Color(0xFFECEFEF), textSecondary = Color(0xFFA6AFB0), textTertiary = Color(0xFF6C7778),
         focusFill = Color(0xFFE6F3F4), onFocusFill = Color(0xFF041314),
+        bright = Color(0xFF19D3DA), onBright = Color(0xFF002224),
     )
     val Mattone = Palette(
         "mattone", "Mattone", false,
@@ -80,6 +87,7 @@ object Palettes {
         primary = Color(0xFFE0866A), onPrimary = Color(0xFF3B0E03), accent = Color(0xFFF2B8A2),
         textPrimary = Color(0xFFF6EFEC), textSecondary = Color(0xFFBFB2AD), textTertiary = Color(0xFF877975),
         focusFill = Color(0xFFFCF3EF), onFocusFill = Color(0xFF1C110E),
+        bright = Color(0xFFFF6B3D), onBright = Color(0xFF2A0A00),
     )
     val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone)
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: Viola
@@ -103,6 +111,8 @@ object AppColors {
     val FocusRing: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.focusFill
     val FocusFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.focusFill
     val OnFocusFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onFocusFill
+    val Bright: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.bright
+    val OnBright: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onBright
     /** Velatura leggera per superfici non a fuoco: si adatta a tema chiaro o scuro. */
     @Composable @ReadOnlyComposable
     fun tint(alpha: Float): Color = LocalPalette.current.ink.copy(alpha = if (LocalPalette.current.isLight) alpha * 0.9f else alpha)

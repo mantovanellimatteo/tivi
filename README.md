@@ -39,6 +39,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 Oppure `scripts/deploy.sh <IP-TV>:<PORTA>`, che installa e precompila l'app.
 
+**Aggiornamenti**: dalla 0.2.3 l'app controlla da sola le nuove versioni su GitHub. Quando ce n'è una compare un avviso e una freccia in alto a destra; in **Impostazioni › Informazioni** si scarica e si installa (la prima volta Android chiede di consentire a TiVì l'installazione di app).
+
 Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.dir=…`).
 
 ## Primo avvio
@@ -53,3 +55,4 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Chiavi di prova facoltative in `local.properties` (mai nel repository): `tmdb.key=…`, `omdb.key=…`.
 Per un APK da distribuire usa `./gradlew assembleRelease -PpublicBuild`: esclude le chiavi e gli strumenti di sviluppo.
+Le release sono firmate con una chiave dedicata indicata in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`); senza, si usa la chiave di sviluppo. `-PdevSigning` forza la chiave di sviluppo.
