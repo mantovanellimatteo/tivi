@@ -1,0 +1,38 @@
+# TiVì
+
+App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfaccia in italiano.
+
+- Sorgenti **M3U** o **Xtream Codes**, con aggiornamento periodico
+- **Live TV** con zapping, pannelli rapidi e **Guida TV** (XMLTV) a griglia
+- **Catchup**: rivedi i programmi passati dalla guida o dalla sezione dedicata
+- **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer) e ripresa della visione
+- **Canali e gruppi**: nascondi, riordina, preferiti
+- **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione
+- Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
+
+## Installazione
+
+Serve una TV con le opzioni sviluppatore attive (Debug USB o Debug wireless).
+
+```bash
+./gradlew assembleRelease
+adb connect <IP-TV>:<PORTA>
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Oppure `scripts/deploy.sh <IP-TV>:<PORTA>`, che installa e precompila l'app.
+
+Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.dir=…`).
+
+## Primo avvio
+
+1. **Aggiungi playlist**: URL M3U oppure server, utente e password Xtream.
+2. Facoltativo, in **Impostazioni › Copertine e trame**: una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
+3. Facoltativo, in **Impostazioni › Share di rete**: una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV.
+
+Nessun dato personale è incluso nell'app: playlist, chiavi e share si inseriscono dalle impostazioni e restano sulla TV (o sulla tua share).
+
+## Per chi sviluppa
+
+Chiavi di prova facoltative in `local.properties` (mai nel repository): `tmdb.key=…`, `omdb.key=…`.
+Non distribuire un APK compilato con queste chiavi.
