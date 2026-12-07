@@ -44,6 +44,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Timer di spegnimento scaduto senza permesso di standby: si chiude l'app, così il video si ferma
+        // e Google TV va in standby da sola con i suoi tempi.
+        lifecycleScope.launch { app.sleepTimer.closeApp.collect { finishAndRemoveTask() } }
         // Nuova versione su GitHub? (al massimo un controllo ogni 12 ore)
         app.appScope.launch { app.updater.check(auto = true) }
         // Finché l'app è in primo piano: sincronizza con la share all'apertura e poi ogni 5 minuti.
@@ -74,6 +77,41 @@ class MainActivity : ComponentActivity() {
         if (hasFocus && !isTv()) hideSystemBars()
     }
 
+    /** Ogni tasto conta come attività; con il salvaschermo acceso il primo tasto lo chiude e basta. */
+    private var swallowUp = false
+    private var swallowTouch = false
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        app.idle.touch()
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && app.idle.screensaver.value) {
+            app.idle.screensaver.value = false
+            app.idle.covering.value = false
+            swallowUp = true
+            return true
+        }
+        if (event.action == android.view.KeyEvent.ACTION_UP && swallowUp) { swallowUp = false; return true }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        app.idle.touch()
+        // Il gesto che chiude il salvaschermo non arriva all'interfaccia sotto.
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && app.idle.screensaver.value) {
+            app.idle.screensaver.value = false
+            app.idle.covering.value = false
+            swallowTouch = true
+        }
+        if (swallowTouch) {
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) swallowTouch = false
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        app.idle.reset()
+    }
+
     override fun onStop() {
         super.onStop()
         // Uscendo dall'app si pubblica subito il punto di visione, così l'altra TV lo trova.
@@ -91,6 +129,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun handleDevIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG_TOOLS) return
+        // `--ei sleepMin 2`: timer di spegnimento breve, per le prove.
+        intent?.getIntExtra("sleepMin", 0)?.takeIf { it > 0 }?.let { app.sleepTimer.start(it) }
         val url = intent?.getStringExtra("m3u") ?: return
         lifecycleScope.launch {
             val existing = app.settings.current().sources.firstOrNull { it.url == url }

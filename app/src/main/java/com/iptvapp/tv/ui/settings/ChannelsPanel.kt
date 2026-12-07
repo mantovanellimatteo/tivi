@@ -374,7 +374,7 @@ private fun RowIcon(icon: ImageVector, description: String, active: Boolean, onC
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String, checked: Boolean, requester: FocusRequester, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, requester: FocusRequester?, modifier: Modifier = Modifier, onToggle: () -> Unit) {
     FocusSurface(onClick = onToggle, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, focusRequester = requester, modifier = modifier.fillMaxWidth().height(64.dp)) { focused ->
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
         Row(

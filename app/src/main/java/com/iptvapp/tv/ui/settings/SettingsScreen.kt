@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +57,7 @@ private val categories = listOf(
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
     Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per sincronizzare impostazioni e punti di visione (e per le registrazioni)."),
     Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
+    Category("Avvio e spegnimento", Icons.Rounded.PowerSettingsNew, "Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento."),
     Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e aggiornamenti."),
 )
 
@@ -91,7 +93,8 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
                     2 -> ChannelsPanel()
                     3 -> MetaPanel()
                     6 -> AppearancePanel()
-                    7 -> InfoPanel(focusAction = initialCategory == 7)
+                    7 -> StartupPanel()
+                    8 -> InfoPanel(focusAction = initialCategory == 8)
                     else -> SharePanel()
                 }
             }

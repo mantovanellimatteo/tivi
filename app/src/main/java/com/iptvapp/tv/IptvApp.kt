@@ -56,6 +56,15 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val metaDb: MetaDatabase by lazy { MetaDatabase.create(this) }
     val meta: MetaRepository by lazy { MetaRepository(this) }
     val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir) }
+    val idle = com.iptvapp.tv.data.power.IdleTracker()
+    val sleepTimer: com.iptvapp.tv.data.power.SleepTimer by lazy { com.iptvapp.tv.data.power.SleepTimer(this, appScope) }
+    val weather: com.iptvapp.tv.data.weather.WeatherClient by lazy { com.iptvapp.tv.data.weather.WeatherClient(http) }
+
+    /**
+     * Da aprire sull'ultimo canale live: all'avvio dell'app e dopo uno standby (schermo spento),
+     * come quando si accende la TV. Lo consuma la navigazione appena l'app è in primo piano.
+     */
+    val openLiveOnStart = kotlinx.coroutines.flow.MutableStateFlow(true)
 
     /** URL della guida per una sorgente: quello scelto dall'utente, altrimenti quello indicato dalla playlist/server. */
     suspend fun epgUrlFor(source: Source): String? =
@@ -70,6 +79,9 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         settingsState // inizia subito a leggere le impostazioni
         sync.start() // impostazioni e punti di visione dalla share (se configurata)
+        registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: android.content.Intent) { openLiveOnStart.value = true }
+        }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
         // Ripianifica l'aggiornamento automatico ogni volta che cambia l'intervallo.
         appScope.launch {
             settings.settings.map { it.refreshHours }.distinctUntilChanged().collect { Refresh.schedulePeriodic(this@IptvApp, it) }

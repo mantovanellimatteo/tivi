@@ -29,11 +29,25 @@ import com.iptvapp.tv.ui.search.SearchScreen
 import com.iptvapp.tv.ui.settings.SettingsScreen
 import com.iptvapp.tv.ui.sources.SourceEditScreen
 import kotlinx.serialization.Serializable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.flow.filter
+import com.iptvapp.tv.ui.screensaver.ScreensaverHost
+import com.iptvapp.tv.ui.screensaver.SleepWarning
 
 @Serializable object MainRoute
 @Serializable data class DetailRoute(val id: String)
 @Serializable object SearchRoute
-/** [category]: categoria aperta all'ingresso (5 = Share di rete). */
+/** [category]: categoria aperta all'ingresso (5 = Share di rete, 8 = Informazioni). */
 @Serializable data class SettingsRoute(val category: Int = 0)
 @Serializable data class SourceEditRoute(val id: String? = null)
 @Serializable data class CatchupRoute(val channelId: String, val start: Long, val stop: Long)
@@ -59,6 +73,13 @@ fun AppNavHost() {
             override fun channel(channelId: String) = nav.navigate(CatchupChannelRoute(channelId))
         }
     }
+    OpenLastChannel(nav)
+    val top = nav.currentBackStackEntryAsState().value?.destination
+    val video = top?.hasRoute<PlayerRoute>() == true || top?.hasRoute<CatchupRoute>() == true
+    val app = LocalContext.current.app
+    Box(Modifier.fillMaxSize()) {
+    // Coperta dal salvaschermo, l'interfaccia non si disegna (la GPU della Chromecast ringrazia).
+    Box(Modifier.fillMaxSize().drawWithContent { if (!app.idle.covering.value) drawContent() }) {
     CompositionLocalProvider(LocalCatchupNav provides catchupNav) {
     NavHost(
         navController = nav,
@@ -70,7 +91,7 @@ fun AppNavHost() {
         popExitTransition = { fadeOut(tween(120)) },
     ) {
         composable<MainRoute> {
-            UpdatePrompt(onUpdate = { nav.navigate(SettingsRoute(category = 7)) })
+            UpdatePrompt(onUpdate = { nav.navigate(SettingsRoute(category = 8)) })
             HomeRoot(
                 onAddSource = { nav.navigate(SourceEditRoute()) },
                 onOpenItem = { nav.navigate(DetailRoute(it)) },
@@ -79,7 +100,7 @@ fun AppNavHost() {
                 onSearch = { nav.navigate(SearchRoute) },
                 onSettings = { nav.navigate(SettingsRoute()) },
                 onShare = { nav.navigate(SettingsRoute(category = 5)) },
-                onUpdate = { nav.navigate(SettingsRoute(category = 7)) },
+                onUpdate = { nav.navigate(SettingsRoute(category = 8)) },
             )
         }
         composable<DetailRoute> { DetailScreen(it.toRoute<DetailRoute>().id, onPlay = { id, start -> nav.navigate(PlayerRoute(false, id, start)) }) }
@@ -116,6 +137,36 @@ fun AppNavHost() {
             })
         }
     }
+    }
+    }
+    ScreensaverHost(video)
+    SleepWarning()
+    }
+}
+
+/**
+ * All'apertura (e dopo uno standby) si riparte dall'ultimo canale live visto, se l'opzione è attiva.
+ * Indietro dalla diretta porta alla Home.
+ */
+@Composable
+private fun OpenLastChannel(nav: NavHostController) {
+    val app = LocalContext.current.app
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(nav) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            app.openLiveOnStart.filter { it }.collect {
+                app.openLiveOnStart.value = false
+                val s = app.settings.current()
+                if (!s.openLastChannel) return@collect
+                val dest = nav.currentBackStackEntry?.destination
+                if (dest?.hasRoute<PlayerRoute>() == true || dest?.hasRoute<CatchupRoute>() == true) return@collect
+                val src = s.activeSource ?: return@collect
+                val dao = app.db.content()
+                val ch = app.userDb.user().history(10).firstNotNullOfOrNull { h -> dao.channel(h.channelId)?.takeIf { it.sourceId == src.id } }
+                    ?: return@collect
+                nav.navigate(PlayerRoute(live = true, id = ch.id)) { launchSingleTop = true }
+            }
+        }
     }
 }
 

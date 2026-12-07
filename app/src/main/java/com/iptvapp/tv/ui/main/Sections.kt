@@ -186,7 +186,7 @@ private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
  * I più recenti fuori dai gruppi nascosti, filtrati già nella query: in certe liste gli ultimi
  * arrivati sono decine di migliaia di titoli di gruppi nascosti (es. per adulti).
  */
-private suspend fun ContentDao.visibleRecentVod(
+internal suspend fun ContentDao.visibleRecentVod(
     sourceId: String, kind: Int, limit: Int, s: AppSettings, extra: (VodEntity) -> Boolean = { true },
 ): List<VodEntity> {
     val (hidden, visible) = groups(sourceId, kind).map { it.name }.partition { s.isGroupHidden(kind, it) }

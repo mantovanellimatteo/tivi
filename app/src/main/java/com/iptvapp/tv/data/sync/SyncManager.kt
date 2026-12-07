@@ -168,6 +168,9 @@ class SyncManager(private val app: IptvApp) {
             "channelOrder" to { a, b -> a.copy(channelOrder = b.channelOrder) },
             "hideDashChannels" to { a, b -> a.copy(hideDashChannels = b.hideDashChannels) },
             "hideAdult" to { a, b -> a.copy(hideAdult = b.hideAdult) },
+            "openLastChannel" to { a, b -> a.copy(openLastChannel = b.openLastChannel) },
+            "screensaverMinutes" to { a, b -> a.copy(screensaverMinutes = b.screensaverMinutes) },
+            "weather" to { a, b -> a.copy(weather = b.weather) },
             "theme" to { a, b -> a.copy(theme = b.theme) },
         )
 

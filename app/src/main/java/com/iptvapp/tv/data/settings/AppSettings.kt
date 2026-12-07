@@ -17,6 +17,10 @@ import java.util.UUID
 
 enum class SourceKind { M3U, XTREAM }
 
+/** Località del meteo, già risolta in coordinate (nome da mostrare, es. "Bologna, Emilia-Romagna"). */
+@Serializable
+data class WeatherPlace(val name: String, val lat: Double, val lon: Double)
+
 @Serializable
 data class Source(
     val id: String = UUID.randomUUID().toString(),
@@ -60,6 +64,12 @@ data class AppSettings(
     val hideAdult: Boolean = true,
     /** Combinazione di colori (id di Palettes). */
     val theme: String = "viola",
+    /** All'apertura dell'app (e dopo lo standby) si riparte dall'ultimo canale live visto. */
+    val openLastChannel: Boolean = true,
+    /** Salvaschermo nei menu dopo questi minuti senza usare il telecomando. 0 = mai. */
+    val screensaverMinutes: Int = 5,
+    /** Località per il meteo del salvaschermo (vuota = niente meteo). */
+    val weather: WeatherPlace? = null,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
@@ -166,6 +176,9 @@ class SettingsRepository(context: Context) {
     suspend fun setHideDashChannels(hide: Boolean) = update("hideDashChannels") { it.copy(hideDashChannels = hide) }
     suspend fun setHideAdult(hide: Boolean) = update("hideAdult") { it.copy(hideAdult = hide) }
     suspend fun setTheme(id: String) = update("theme") { it.copy(theme = id) }
+    suspend fun setOpenLastChannel(on: Boolean) = update("openLastChannel") { it.copy(openLastChannel = on) }
+    suspend fun setScreensaverMinutes(min: Int) = update("screensaverMinutes") { it.copy(screensaverMinutes = min) }
+    suspend fun setWeather(place: WeatherPlace?) = update("weather") { it.copy(weather = place) }
 
     suspend fun removeSource(id: String) = update("sources", "activeSourceId") { s ->
         val list = s.sources.filterNot { it.id == id }
