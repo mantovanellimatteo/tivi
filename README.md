@@ -6,8 +6,8 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Live TV** con zapping, pannelli rapidi e **Guida TV** (XMLTV) a griglia
 - **Catchup**: rivedi i programmi passati dalla guida o dalla sezione dedicata
 - **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer) e ripresa della visione
-- **Canali e gruppi**: nascondi, riordina, preferiti
-- **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione
+- **Canali e gruppi**: nascondi, riordina, preferiti (anche al volo da player, guida e Live TV)
+- **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
 - **Come accendere la TV**: all'apertura riparte l'ultimo canale visto
@@ -65,6 +65,20 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.3.0
+- **Credenziali cifrate sulla share**: le impostazioni sincronizzate (playlist con utente e password, chiavi TMDB e OMDb) sono cifrate con AES-256. La chiave si ricava dalle credenziali della share: le TV collegate continuano a sincronizzarsi senza reinserire nulla, chi apre la cartella dal NAS non le legge.
+  - Ogni TV, appena aggiornata, cancella il proprio vecchio file in chiaro (`sync/settings-….json`). Restano solo quelli delle TV non ancora aggiornate o non più usate: aggiornale, oppure cancella a mano i loro file dalla cartella `sync`.
+  - Le TV con versioni precedenti non leggono il nuovo formato: aggiorna tutte le TV che usano la stessa share.
+  - Se una TV entra nella share con utente o password diversi, in Impostazioni › Share di rete compare un avviso: le sue impostazioni non si possono leggere.
+  - I vecchi file potrebbero restare nei backup o nelle istantanee del NAS: se ti preoccupa, cambia la password della playlist.
+- **Preferiti al volo**: aggiungi o togli un canale dai preferiti
+  - dal player: OK › Opzioni › Aggiungi ai preferiti, oppure OK tenuto premuto su un canale nella lista (◀);
+  - dalla Guida TV: OK tenuto premuto (o tasto Menu) su un programma del canale;
+  - da Live TV e Per te: OK tenuto premuto sulla card del canale.
+  
+  I preferiti hanno la ★ nella guida, nella lista del player e nel banner. Si riordinano in Impostazioni › Canali e gruppi › ★ Preferiti, dove si aggiungono anche dai gruppi con ☆.
+- Nelle opzioni della diretta "Registra" è ora l'ultima voce: un doppio OK non avvia più una registrazione per sbaglio.
+
 ### 0.2.7
 - **Registrazioni** nella cartella "registrazioni" della share, visibili da tutte le TV collegate e riproducibili con la ripresa della visione:
   - dalla diretta (OK › Registra), fino alla fine del programma in onda;
@@ -75,13 +89,13 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **Procedura guidata** al primo avvio, con spiegazioni e pallini dei passi.
 - Avvio e scorrimento più fluidi grazie al Baseline Profile.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.6)</summary>
+
 ### 0.2.6
 - **Si riparte dalla diretta**: all'apertura dell'app e al risveglio dallo standby si torna sull'ultimo canale visto, come accendendo la TV. Disattivabile in Impostazioni › Avvio e spegnimento.
 - **Salvaschermo** nei menu dopo un tempo a scelta (mai sopra un video): ultime aggiunte di film e serie con voto, anno, durata e generi, dissolvenza sfocata, orologio e meteo della località scelta.
 - **Timer di spegnimento** con avviso un minuto prima. Con il permesso di bloccare lo schermo mette la TV in standby e, con HDMI-CEC attivo sul televisore, spegne anche quello; senza permesso chiude l'app e ferma il video.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.5)</summary>
 
 ### 0.2.5
 - **Lista canali nella diretta**: con la lista aperta (◀) ▲▼ scorrono i canali e OK apre quello scelto, invece di cambiare canale chiudendo la lista. ◀ passa ai gruppi, ▶ torna ai canali.

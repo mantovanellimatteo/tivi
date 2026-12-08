@@ -35,11 +35,17 @@ class SyncManager(private val app: IptvApp) {
         val lastSync: Long = 0,
         /** Altre TV che usano la stessa share (nome → ultima sincronizzazione). */
         val devices: Map<String, Long> = emptyMap(),
+        /** TV i cui file non si possono decifrare (usano altre credenziali per la share). */
+        val warning: String? = null,
     )
     enum class State { OFF, SYNCING, OK, ERROR }
 
     @Serializable
     data class SettingsFile(val deviceId: String, val deviceName: String, val updatedAt: Long, val settings: AppSettings)
+
+    /** Impostazioni cifrate (contengono playlist, password e chiavi): in chiaro solo chi le ha scritte. */
+    @Serializable
+    data class SecureSettingsFile(val deviceId: String, val deviceName: String, val updatedAt: Long, val sealed: Sealed)
 
     @Serializable
     data class ProgressItem(
@@ -76,19 +82,34 @@ class SyncManager(private val app: IptvApp) {
         val cfg = app.shareConfig.current()
         if (!cfg.active) { _status.value = Status(); return Result.success(Unit) }
         _status.value = _status.value.copy(state = State.SYNCING)
+        var warning: String? = null
         runCatching {
             SmbStore(cfg).use {
                 ensure("sync")
                 val names = list("sync")
-                val others = names.filter { it.startsWith("settings-") && it.endsWith(".json") && it != "settings-${cfg.deviceId}.json" }
+                val unreadable = mutableListOf<String>()
+                val secure = names.filter { it.startsWith(SECURE_PREFIX) && it.endsWith(".json") && it != "$SECURE_PREFIX${cfg.deviceId}.json" }
+                    .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<SecureSettingsFile>(b.decodeToString()) }.getOrNull() } }
+                    .mapNotNull { f ->
+                        runCatching { json.decodeFromString<SettingsFile>(ShareCrypto.open(cfg, f.sealed).decodeToString()) }
+                            .onFailure { Log.w(TAG, "Impostazioni di ${f.deviceName} non decifrabili: ${it.javaClass.simpleName}") }
+                            .getOrElse { unreadable += f.deviceName; null }
+                    }
+                // TV con una versione precedente: file in chiaro, letto finché non si aggiorna.
+                val legacy = names.filter { it.startsWith("settings-") && it.endsWith(".json") && it != "settings-${cfg.deviceId}.json" }
                     .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<SettingsFile>(b.decodeToString()) }.getOrNull() } }
+                    .filter { l -> secure.none { it.deviceId == l.deviceId } }
+                warning = unreadable.takeIf { it.isNotEmpty() }?.let {
+                    "Impostazioni di ${it.joinToString()} non leggibili: quella TV usa utente o password diversi per la share"
+                }
+                val others = secure + legacy
                 val remoteProgress = names.filter { it.startsWith("progress-") && it.endsWith(".json") && it != "progress-${cfg.deviceId}.json" }
                     .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<ProgressFile>(b.decodeToString()) }.getOrNull() } }
                 others to remoteProgress
             }.let { (others, remoteProgress) ->
                 applySettings(others.map { it.settings })
                 applyProgress(remoteProgress.flatMap { it.items })
-                _status.value = _status.value.copy(devices = others.associate { it.deviceName to it.updatedAt })
+                _status.value = _status.value.copy(devices = others.associate { it.deviceName to it.updatedAt }, warning = warning)
             }
             writeOwn(cfg, settings = true, progress = true)
         }.onSuccess {
@@ -113,11 +134,18 @@ class SyncManager(private val app: IptvApp) {
 
     private suspend fun writeOwn(cfg: ShareConfig, settings: Boolean, progress: Boolean) {
         val now = System.currentTimeMillis()
-        val s = if (settings) json.encodeToString(SettingsFile(cfg.deviceId, cfg.deviceName, now, app.settings.current())) else null
+        val s = if (settings) {
+            val plain = json.encodeToString(SettingsFile(cfg.deviceId, cfg.deviceName, now, app.settings.current())).encodeToByteArray()
+            json.encodeToString(SecureSettingsFile(cfg.deviceId, cfg.deviceName, now, ShareCrypto.seal(cfg, plain)))
+        } else null
         val p = if (progress) json.encodeToString(ProgressFile(cfg.deviceId, now, app.userDb.user().recentProgress(MAX_ITEMS).map { it.toItem() })) else null
         SmbStore(cfg).use {
             ensure("sync")
-            s?.let { write("sync/settings-${cfg.deviceId}.json", it.encodeToByteArray()) }
+            s?.let {
+                write("sync/$SECURE_PREFIX${cfg.deviceId}.json", it.encodeToByteArray())
+                // Il file in chiaro delle versioni precedenti non deve restare sulla share.
+                delete("sync/settings-${cfg.deviceId}.json")
+            }
             p?.let { write("sync/progress-${cfg.deviceId}.json", it.encodeToByteArray()) }
         }
         Log.i(TAG, "Pubblicato su ${cfg.location}: ${listOfNotNull(s?.let { "impostazioni" }, p?.let { "punti di visione" }).joinToString(" e ")}")
@@ -153,6 +181,7 @@ class SyncManager(private val app: IptvApp) {
     companion object {
         private const val TAG = "IptvSync"
         private const val MAX_ITEMS = 3000
+        private const val SECURE_PREFIX = "secure-"
 
         /** Campi sincronizzati: nome (come in AppSettings.stamps) → copia del valore da un'altra versione. */
         private val FIELDS: Map<String, (AppSettings, AppSettings) -> AppSettings> = mapOf(

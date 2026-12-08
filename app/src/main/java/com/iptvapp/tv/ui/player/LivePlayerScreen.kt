@@ -170,14 +170,20 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
     var recNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(recNotice) { if (recNotice != null) { delay(4_000); recNotice = null } }
     val liveActions = buildList<Pair<String, () -> Unit>> {
+        restartable()?.let { p -> add("⟲  Ricomincia dall'inizio (${p.title})" to { catchupNav.play(current.id, p.start, p.stop) }) }
+        if (current.catchupDays > 0) add("↺  Programmi precedenti" to { catchupNav.channel(current.id) })
+        val fav = app.settingsState.value.isFavorite(current.id)
+        add((if (fav) "☆  Togli dai preferiti" else "★  Aggiungi ai preferiti") to {
+            val ch = current
+            scope.launch { app.settings.setFavorite(ch.id, !fav); recNotice = if (fav) "${ch.name} tolto dai preferiti" else "${ch.name} aggiunto ai preferiti" }
+        })
+        // Registra per ultima: con un doppio OK sul banner non deve partire per sbaglio.
         if (recording != null) add("■  Ferma la registrazione" to { scope.launch { app.recordings.cancel(recording.id); recNotice = "Registrazione fermata: quanto registrato è sulla share" } })
         else add("●  Registra" + (nowNext.firstOrNull()?.takeIf { it.start <= System.currentTimeMillis() }?.let { " fino alle ${SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(it.stop))}" } ?: " (un'ora)") to {
             val ch = current
             // Se i flussi non bastano per guardare e registrare insieme, compare la domanda se chiudere il video.
             scope.launch { recNotice = app.recordings.recordNow(ch) }
         })
-        restartable()?.let { p -> add("⟲  Ricomincia dall'inizio (${p.title})" to { catchupNav.play(current.id, p.start, p.stop) }) }
-        if (current.catchupDays > 0) add("↺  Programmi precedenti" to { catchupNav.channel(current.id) })
     }
 
     fun zap(step: Int) {
@@ -299,6 +305,7 @@ private val BannerScrim = Brush.verticalGradient(listOf(Color.Transparent, Color
 /** Banner in basso: logo, numero, nome, gruppo, formato video e ora. */
 @Composable
 private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?, nowNext: List<ChannelProgramme>, touch: List<TouchAction>? = null) {
+    val favorite = LocalContext.current.app.settingsState.collectAsState().value.isFavorite(ch.id)
     val clock = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
     val pos = list.indexOfFirst { it.id == ch.id }
     val t = System.currentTimeMillis()
@@ -322,6 +329,7 @@ private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInf
                     Chip("LIVE", AppColors.Live)
                     if (videoInfo != null) Chip(videoInfo, Color.White.copy(alpha = 0.16f))
                     if (ch.catchupDays > 0) Chip("Catchup ${ch.catchupDays} gg", Color.White.copy(alpha = 0.16f))
+                    if (favorite) Chip("★ Preferito", Color.White.copy(alpha = 0.16f))
                     Text(
                         ch.groupName + if (pos >= 0 && list.size > 1) "  ·  ${pos + 1} di ${list.size}" else "",
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,

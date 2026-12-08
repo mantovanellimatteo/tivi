@@ -65,6 +65,7 @@ import com.iptvapp.tv.data.epg.ChannelProgramme
 import com.iptvapp.tv.data.epg.EpgImporter
 import com.iptvapp.tv.ui.components.ActionDialog
 import com.iptvapp.tv.ui.rec.recActions
+import com.iptvapp.tv.ui.main.favoriteAction
 import com.iptvapp.tv.data.rec.RecStatus
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -150,6 +151,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
         recState.items.filter { it.status == RecStatus.PENDING || it.status == RecStatus.RECORDING }.groupBy({ it.channelId }, { it.start })
     }
     var progMenu by remember { mutableStateOf<Pair<ChannelEntity, ChannelProgramme>?>(null) }
+    var chMenu by remember { mutableStateOf<ChannelEntity?>(null) }
     // OK tenuto premuto: menu del programma. Si agisce al rilascio, solo se la pressione è partita qui.
     var okDown by remember { mutableStateOf(false) }
     var okLong by remember { mutableStateOf(false) }
@@ -228,8 +230,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
             }
             fun openMenu(ch: ChannelEntity, cell: Cell) {
                 val p = cell.programme
-                if (p == null) notice = "Nessun programma in questo orario"
-                else progMenu = ch to p
+                if (p == null) chMenu = ch else progMenu = ch to p
             }
             // Tocco: un tocco sceglie la cella, un secondo tocco sulla stessa la apre; sul canale apre la diretta.
             val onTapAt by rememberUpdatedState { x: Float, y: Float, density: Float ->
@@ -317,6 +318,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 focused = if ((gridFocused || touch) && i == row) focusedCell else null,
                                 loaded = progs.containsKey(ch.id) || progs.isNotEmpty(),
                                 recStarts = recMarks[ch.id].orEmpty(),
+                                favorite = settings.isFavorite(ch.id),
                             )
                         }
                     }
@@ -325,12 +327,20 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
             }
         }
     }
+    chMenu?.let { ch ->
+        ActionDialog(
+            ch.name, "Nessun programma in questo orario",
+            listOf(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) }, favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" })),
+            onDismiss = { chMenu = null },
+        )
+    }
     progMenu?.let { (ch, p) ->
         val t = System.currentTimeMillis()
         val actions = buildList {
             if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) })
             if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction("Guarda", Icons.Rounded.PlayArrow) { catchupNav.play(ch.id, p.start, p.stop) })
             addAll(recActions(app, ch, p, t) { notice = it })
+            add(favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" }))
         }
         if (actions.isEmpty()) { progMenu = null; notice = "Programma già andato in onda: questo canale non ha il catchup." }
         else ActionDialog(
@@ -438,7 +448,7 @@ private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, groupLabel: St
 @Composable
 private fun GuideRow(
     ch: ChannelEntity, programmes: List<ChannelProgramme>?, viewStart: Long, span: Long, areaWidth: Dp, now: Long,
-    focused: Cell?, loaded: Boolean, recStarts: List<Long> = emptyList(),
+    focused: Cell?, loaded: Boolean, recStarts: List<Long> = emptyList(), favorite: Boolean = false,
 ) {
     Row(Modifier.fillMaxWidth().height(RowHeight).padding(start = Spacing.ScreenH)) {
         // Canale
@@ -452,7 +462,8 @@ private fun GuideRow(
             Box(Modifier.size(52.dp, 34.dp), contentAlignment = Alignment.Center) {
                 RemoteImage(ch.logo, 52.dp, 34.dp, Modifier.size(52.dp, 34.dp), contentScale = ContentScale.Fit)
             }
-            Text(ch.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(ch.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (favorite) Text("★", style = MaterialTheme.typography.titleSmall, color = AppColors.Rating)
         }
         // Programmi
         Box(Modifier.width(areaWidth).fillMaxHeight().clipToBounds()) {

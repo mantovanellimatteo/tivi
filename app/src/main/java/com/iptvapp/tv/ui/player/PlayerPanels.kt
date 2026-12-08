@@ -1,5 +1,7 @@
 package com.iptvapp.tv.ui.player
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
 import com.iptvapp.tv.ui.main.FAVORITES_GROUP
 import com.iptvapp.tv.ui.main.favoriteChannels
 import androidx.annotation.OptIn
@@ -74,10 +76,11 @@ private fun PanelRow(
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
     onFocus: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.(focused: Boolean, fg: Color) -> Unit,
 ) {
     FocusSurface(
-        onClick = onClick, onFocus = onFocus, focusRequester = focusRequester,
+        onClick = onClick, onFocus = onFocus, focusRequester = focusRequester, onLongClick = onLongClick,
         modifier = modifier.fillMaxWidth().height(56.dp), shape = AppShapes.Card, focusedScale = 1.03f, ringWidth = 0.dp,
     ) { focused ->
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
@@ -115,7 +118,7 @@ private fun FocusOnOpen(requester: FocusRequester) {
 fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelEntity) -> Unit) {
     val dao = LocalContext.current.app.db.content()
     val app = LocalContext.current.app
-    val settings = app.settingsState.value
+    val settings = app.settingsState.collectAsState().value
     // Gruppi nell'ordine scelto, con "Preferiti" per primo se ce ne sono.
     val groups by produceState<List<GroupEntity>>(emptyList(), sourceId) {
         val fav = if (settings.favorites.isEmpty()) emptyList() else listOf(GroupEntity(sourceId, ContentKind.LIVE, FAVORITES_GROUP, -1, settings.favorites.size))
@@ -163,8 +166,12 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                         contentPadding = PaddingValues(bottom = 24.dp),
                     ) {
                         itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
-                            PanelRow(onClick = { onPick(ch) }, focusRequester = if (i == start.coerceAtLeast(0)) focus else null) { _, fg ->
-                                ChannelLine(ch.number, ch.name, ch.logo, fg, playing = ch.id == current.id, extra = onAir[ch.id])
+                            // OK tenuto premuto: aggiunge o toglie dai preferiti.
+                            PanelRow(
+                                onClick = { onPick(ch) }, focusRequester = if (i == start.coerceAtLeast(0)) focus else null,
+                                onLongClick = { app.appScope.launch { app.settings.setFavorite(ch.id, !settings.isFavorite(ch.id)) } },
+                            ) { focused, fg ->
+                                ChannelLine(ch.number, ch.name, ch.logo, fg, playing = ch.id == current.id, extra = onAir[ch.id], favorite = settings.isFavorite(ch.id), focused = focused)
                             }
                         }
                     }
@@ -177,7 +184,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
 }
 
 @Composable
-private fun RowScope.ChannelLine(number: Int, name: String, logo: String?, fg: Color, playing: Boolean, extra: String? = null) {
+private fun RowScope.ChannelLine(number: Int, name: String, logo: String?, fg: Color, playing: Boolean, extra: String? = null, favorite: Boolean = false, focused: Boolean = false) {
     Text(if (number > 0) "$number" else "", color = fg.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(44.dp))
     Box(Modifier.size(56.dp, 36.dp).background(Color.White.copy(alpha = 0.08f), AppShapes.Small), contentAlignment = Alignment.Center) {
         RemoteImage(logo, 56.dp, 36.dp, Modifier.size(56.dp, 36.dp), radius = 0.dp, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
@@ -186,6 +193,7 @@ private fun RowScope.ChannelLine(number: Int, name: String, logo: String?, fg: C
         Text(name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (extra != null) Text(extra, color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
+    if (favorite) Text("★", color = if (focused) fg else AppColors.Rating, style = MaterialTheme.typography.titleSmall)
     if (playing) Box(Modifier.size(10.dp).background(AppColors.Live, AppShapes.Pill))
 }
 

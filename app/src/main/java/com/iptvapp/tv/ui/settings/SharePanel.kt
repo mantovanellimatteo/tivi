@@ -181,6 +181,7 @@ private fun StatusCard(config: ShareConfig?, status: SyncManager.Status, fmt: Si
         Text(title, style = MaterialTheme.typography.titleMedium, color = color)
         if (c.active) Text(c.location.toString(), style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
         Text("Questa TV: ${c.deviceName}", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+        status.warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.Live) }
         if (status.devices.isNotEmpty()) {
             Text(
                 "Altre TV sulla share: " + status.devices.entries.joinToString { (n, t) -> "$n (${dayFmt.format(Date(t))})" },

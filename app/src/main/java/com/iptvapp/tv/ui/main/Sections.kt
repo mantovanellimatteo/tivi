@@ -54,6 +54,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import com.iptvapp.tv.data.user.HistoryEntity
@@ -95,6 +97,22 @@ private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int, settings: Ap
 suspend fun ContentDao.favoriteChannels(s: AppSettings): List<ChannelEntity> =
     if (s.favorites.isEmpty()) emptyList()
     else s.sortFavorites(channelsByIds(s.favorites.take(900))) { it.id }.filter { s.isChannelVisible(it.id, it.name) }
+
+/** Voce di menu "Aggiungi/Togli dai preferiti" per un canale (Live TV, guida, player). */
+fun favoriteAction(
+    app: com.iptvapp.tv.IptvApp, channelId: String,
+    /** Come eseguire la modifica (es. riportando il fuoco nella pagina se la card sparisce). */
+    run: (suspend () -> Unit) -> Unit = { block -> app.appScope.launch { block() } },
+    onDone: (String) -> Unit = {},
+): DialogAction {
+    val fav = app.settingsState.value.isFavorite(channelId)
+    return DialogAction(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", if (fav) Icons.Rounded.StarBorder else Icons.Rounded.Star) {
+        run {
+            app.settings.setFavorite(channelId, !fav)
+            onDone(if (fav) "Tolto dai preferiti" else "Aggiunto ai preferiti")
+        }
+    }
+}
 
 /** Nome riservato del gruppo "Preferiti" (non può coincidere con un gruppo della playlist). */
 const val FAVORITES_GROUP = "\u0000fav"
@@ -324,6 +342,8 @@ fun SectionContent(
         is MenuTarget.Channel -> ActionDialog(
             m.ch.name, m.ch.groupName,
             listOf(
+                // Togliendo, la card della riga Preferiti sparisce: il fuoco torna nella pagina.
+                if (settings.isFavorite(m.ch.id)) favoriteAction(app, m.ch.id, run = { hide(it) }) else favoriteAction(app, m.ch.id),
                 DialogAction("Nascondi canale", Icons.Rounded.VisibilityOff) { hide { app.settings.setChannelHidden(m.ch.id, true) } },
                 DialogAction("Nascondi gruppo «${m.ch.groupName}»", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(ContentKind.LIVE, m.ch.groupName, true) } },
                 DialogAction("Annulla", null) {},
