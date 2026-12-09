@@ -65,6 +65,12 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.3.1
+- **Dimentica le TV non più usate** (Impostazioni › Share di rete › Altre TV): ogni TV lascia i propri file nella cartella `sync` della share.
+  - Quelle che non si collegano da 15, 30, 60 o 120 giorni (60 di base) vengono dimenticate da sole, cancellandone i file.
+  - "Dimentica ora le altre TV" le toglie subito, con conferma. Una TV dimenticata ma ancora in uso ricompare alla sua prossima sincronizzazione, senza perdere nulla.
+  - L'elenco delle altre TV mostra quando ciascuna è stata vista l'ultima volta.
+
 ### 0.3.0
 - **Credenziali cifrate sulla share**: le impostazioni sincronizzate (playlist con utente e password, chiavi TMDB e OMDb) sono cifrate con AES-256. La chiave si ricava dalle credenziali della share: le TV collegate continuano a sincronizzarsi senza reinserire nulla, chi apre la cartella dal NAS non le legge.
   - Ogni TV, appena aggiornata, cancella il proprio vecchio file in chiaro (`sync/settings-….json`). Restano solo quelli delle TV non ancora aggiornate o non più usate: aggiornale, oppure cancella a mano i loro file dalla cartella `sync`.
@@ -79,6 +85,9 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
   I preferiti hanno la ★ nella guida, nella lista del player e nel banner. Si riordinano in Impostazioni › Canali e gruppi › ★ Preferiti, dove si aggiungono anche dai gruppi con ☆.
 - Nelle opzioni della diretta "Registra" è ora l'ultima voce: un doppio OK non avvia più una registrazione per sbaglio.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.7)</summary>
+
 ### 0.2.7
 - **Registrazioni** nella cartella "registrazioni" della share, visibili da tutte le TV collegate e riproducibili con la ripresa della visione:
   - dalla diretta (OK › Registra), fino alla fine del programma in onda;
@@ -88,9 +97,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - Nuova scheda **Registrazioni**: in corso, in programma, serie, registrate e non riuscite. Si imposta quanti **flussi contemporanei** permette l'abbonamento: se non bastano per guardare e registrare insieme, TiVì chiede cosa fare.
 - **Procedura guidata** al primo avvio, con spiegazioni e pallini dei passi.
 - Avvio e scorrimento più fluidi grazie al Baseline Profile.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.2.6)</summary>
 
 ### 0.2.6
 - **Si riparte dalla diretta**: all'apertura dell'app e al risveglio dallo standby si torna sull'ultimo canale visto, come accendendo la TV. Disattivabile in Impostazioni › Avvio e spegnimento.
