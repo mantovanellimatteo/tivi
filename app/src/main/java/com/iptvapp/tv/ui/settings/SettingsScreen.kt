@@ -54,7 +54,7 @@ private val categories = listOf(
     Category("Guida TV", Icons.Rounded.CalendarMonth, "URL della guida XMLTV e intervallo di aggiornamento automatico."),
     Category("Canali e gruppi", Icons.Rounded.VisibilityOff, "Nascondi e riordina gruppi e canali, scegli i canali preferiti."),
     Category("Copertine e trame", Icons.Rounded.Movie, "Chiavi TMDB e OMDb per trame, cast, voti e trailer."),
-    Category("Riproduzione", Icons.Rounded.PlayCircle, "Buffer, decoder, lingua audio e sottotitoli predefiniti."),
+    Category("Riproduzione", Icons.Rounded.PlayCircle, "Test della connessione, buffer, lingua audio e sottotitoli predefiniti."),
     Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per sincronizzare impostazioni e punti di visione (e per le registrazioni)."),
     Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
     Category("Avvio e spegnimento", Icons.Rounded.PowerSettingsNew, "Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento."),
@@ -84,28 +84,18 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
                 }
             }
         }
-        val c = categories[current]
-        if (current <= 3 || current >= 5) {
-            Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
-                when (current) {
-                    0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
-                    1 -> EpgPanel(onEditSource = onEditSource)
-                    2 -> ChannelsPanel()
-                    3 -> MetaPanel()
-                    6 -> AppearancePanel()
-                    7 -> StartupPanel()
-                    8 -> InfoPanel(focusAction = initialCategory == 8)
-                    else -> SharePanel()
-                }
+        Box(Modifier.padding(start = 40.dp, top = Spacing.ScreenV, end = Spacing.ScreenH)) {
+            when (current) {
+                0 -> SourcesPanel(onAdd = onAddSource, onEdit = onEditSource)
+                1 -> EpgPanel(onEditSource = onEditSource)
+                2 -> ChannelsPanel()
+                3 -> MetaPanel()
+                4 -> PlaybackPanel()
+                5 -> SharePanel()
+                6 -> AppearancePanel()
+                7 -> StartupPanel()
+                else -> InfoPanel(focusAction = initialCategory == 8)
             }
-        } else Column(Modifier.padding(start = 56.dp, top = 80.dp, end = Spacing.ScreenH)) {
-            Icon(c.icon, null, tint = AppColors.Primary, modifier = Modifier.size(48.dp))
-            Spacer(Modifier.height(16.dp))
-            Text(c.title, style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(10.dp))
-            Text(c.description, style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary)
-            Spacer(Modifier.height(24.dp))
-            Text("Disponibile nei prossimi step.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary)
         }
     }
 }

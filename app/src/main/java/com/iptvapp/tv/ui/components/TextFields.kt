@@ -39,6 +39,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.password
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -114,12 +117,16 @@ fun TvTextField(
         Spacer(Modifier.height(6.dp))
         Box(boxModifier) {
             if (secure) {
-                BasicSecureTextField(
-                    state = state, modifier = fieldModifier, textStyle = style, interactionSource = innerInteraction,
-                    cursorBrush = SolidColor(AppColors.Primary), keyboardOptions = keyboard, onKeyboardAction = onAction,
-                    textObfuscationMode = TextObfuscationMode.RevealLastTyped,
-                    decorator = { decorator(it) },
-                )
+                // Il testo della password non va esposto ai servizi di accessibilità (lo leggerebbero in chiaro):
+                // resta solo "campo password" con la sua etichetta. La tastiera scrive comunque nel campo.
+                Box(Modifier.clearAndSetSemantics { password(); contentDescription = label }) {
+                    BasicSecureTextField(
+                        state = state, modifier = fieldModifier, textStyle = style, interactionSource = innerInteraction,
+                        cursorBrush = SolidColor(AppColors.Primary), keyboardOptions = keyboard, onKeyboardAction = onAction,
+                        textObfuscationMode = TextObfuscationMode.RevealLastTyped,
+                        decorator = { decorator(it) },
+                    )
+                }
             } else {
                 BasicTextField(
                     state = state, modifier = fieldModifier, textStyle = style, interactionSource = innerInteraction,

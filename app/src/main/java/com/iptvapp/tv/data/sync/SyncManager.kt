@@ -283,6 +283,8 @@ class SyncManager(private val app: IptvApp) {
             "recBefore" to { a, b -> a.copy(recBefore = b.recBefore) },
             "recAfter" to { a, b -> a.copy(recAfter = b.recAfter) },
             "forgetDays" to { a, b -> a.copy(forgetDays = b.forgetDays) },
+            "audioLang" to { a, b -> a.copy(audioLang = b.audioLang) },
+            "subtitles" to { a, b -> a.copy(subtitles = b.subtitles) },
             "theme" to { a, b -> a.copy(theme = b.theme) },
         )
 

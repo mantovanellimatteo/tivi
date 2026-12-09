@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +63,20 @@ fun rememberPlaybackSession(live: Boolean, userAgent: String?, beforeRelease: (E
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val onRelease by rememberUpdatedState(beforeRelease)
-    val session = remember { PlaybackSession(PlayerFactory.create(context, context.app.http, userAgent, live), scope, live) }
+    val session = remember {
+        val app = context.app
+        PlaybackSession(PlayerFactory.create(context, app.http, userAgent, live), scope, live) {
+            // Blocchi ripetuti: il buffer automatico diventa ampio dal prossimo canale (vale per un paio di giorni).
+            val now = System.currentTimeMillis()
+            if (com.iptvapp.tv.player.StallWatch.onStall(now)) app.appScope.launch {
+                val s = app.settings.current()
+                if (s.bufferMode == "auto" && s.bufferBoostUntil < now) {
+                    android.util.Log.i("IptvPlayer", "Blocchi ripetuti: buffer ampio per 48 ore")
+                    app.settings.setBufferBoostUntil(now + com.iptvapp.tv.player.StallWatch.BOOST_MS)
+                }
+            }
+        }
+    }
     DisposableEffect(session) {
         onDispose {
             onRelease(session.player)

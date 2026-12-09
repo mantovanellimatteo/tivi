@@ -37,6 +37,9 @@ private class PatientRetryPolicy : DefaultLoadErrorHandlingPolicy(/* minimumLoad
 @OptIn(UnstableApi::class)
 object PlayerFactory {
     fun create(context: Context, http: OkHttpClient, userAgent: String?, live: Boolean): ExoPlayer {
+        val settings = (context.applicationContext as com.iptvapp.tv.IptvApp).settingsState.value
+        val (buffer, why) = BufferProfile.resolve(settings)
+        android.util.Log.i("IptvPlayer", "Buffer ${buffer.label}${why?.let { " (automatico: $it)" } ?: ""}")
         val client = http.newBuilder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
@@ -55,23 +58,23 @@ object PlayerFactory {
         val mediaSources = DefaultMediaSourceFactory(routing, extractors)
             .setLoadErrorHandlingPolicy(PatientRetryPolicy())
 
-        // Buffer: avvio rapido (1 s), poi accumula fino a ~50 s per assorbire cali di banda.
+        // Buffer secondo il profilo scelto (o deciso da test della connessione e blocchi recenti).
         // Tetto in byte per non esaurire i 2 GB di RAM della Chromecast con flussi 4K.
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ if (live) 15_000 else 25_000,
-                /* maxBufferMs = */ 50_000,
-                /* bufferForPlaybackMs = */ 1_000,
-                /* bufferForPlaybackAfterRebufferMs = */ 3_000,
+                /* minBufferMs = */ if (live) buffer.minLiveMs else buffer.minVodMs,
+                /* maxBufferMs = */ buffer.maxMs,
+                /* bufferForPlaybackMs = */ buffer.startMs,
+                /* bufferForPlaybackAfterRebufferMs = */ buffer.resumeMs,
             )
-            .setTargetBufferBytes(48 * 1024 * 1024)
+            .setTargetBufferBytes(buffer.maxBytes)
             .setPrioritizeTimeOverSizeThresholds(false)
             .build()
 
         val trackSelector = DefaultTrackSelector(context).apply {
             parameters = buildUponParameters()
-                .setPreferredAudioLanguages("it", "ita", "und")
-                .setPreferredTextLanguages("it", "ita")
+                .setPreferredAudioLanguages(*audioLanguages(settings.audioLang))
+                .setPreferredTextLanguages(*textLanguages(settings.subtitles))
                 .setSelectUndeterminedTextLanguage(false)
                 .build()
         }
@@ -91,5 +94,18 @@ object PlayerFactory {
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(30_000)
             .build()
+    }
+
+    private fun audioLanguages(pref: String) = when (pref) {
+        "en" -> arrayOf("en", "eng", "it", "ita")
+        "orig" -> emptyArray() // traccia predefinita del flusso, di solito l'originale
+        else -> arrayOf("it", "ita", "und")
+    }
+
+    /** Senza lingue preferite restano solo i sottotitoli forzati o predefiniti del flusso. */
+    private fun textLanguages(pref: String) = when (pref) {
+        "off" -> emptyArray()
+        "it_en" -> arrayOf("it", "ita", "en", "eng")
+        else -> arrayOf("it", "ita")
     }
 }

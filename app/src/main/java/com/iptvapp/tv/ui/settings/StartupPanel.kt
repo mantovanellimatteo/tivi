@@ -156,7 +156,7 @@ fun StartupPanel(wizard: Boolean = false) {
 }
 
 @Composable
-private fun Section(title: String, text: String) {
+internal fun Section(title: String, text: String) {
     Spacer(Modifier.height(8.dp))
     Text(title, style = MaterialTheme.typography.titleLarge)
     Text(text, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
@@ -164,7 +164,7 @@ private fun Section(title: String, text: String) {
 
 /** Riga con titolo e valore a destra: OK passa al valore successivo (o sceglie la riga). */
 @Composable
-private fun ValueRow(title: String, value: String, onClick: () -> Unit) {
+internal fun ValueRow(title: String, value: String, onClick: () -> Unit) {
     FocusSurface(onClick = onClick, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, modifier = Modifier.fillMaxWidth().height(56.dp)) { focused ->
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
         Row(

@@ -77,6 +77,17 @@ data class AppSettings(
     val recAfter: Int = 5,
     /** Le altre TV che non si collegano alla share da questi giorni vengono dimenticate (file cancellati). */
     val forgetDays: Int = 60,
+    /** Lingua audio preferita: "it", "en" oppure "orig" (quella indicata dal flusso). */
+    val audioLang: String = "it",
+    /** Sottotitoli: "off" (solo quelli forzati), "it", "it_en" (italiano, altrimenti inglese). */
+    val subtitles: String = "it",
+    // ── Solo su questa TV (non sincronizzati: dipendono dalla sua connessione) ──
+    /** Buffer del player: "auto", "short", "normal", "large". */
+    val bufferMode: String = "auto",
+    /** Ultima misura della connessione verso il server dei flussi. */
+    val netResult: com.iptvapp.tv.data.net.NetResult? = null,
+    /** Fino a quando il buffer automatico resta ampio dopo blocchi ripetuti durante la visione. */
+    val bufferBoostUntil: Long = 0,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
@@ -187,6 +198,11 @@ class SettingsRepository(context: Context) {
     suspend fun setScreensaverMinutes(min: Int) = update("screensaverMinutes") { it.copy(screensaverMinutes = min) }
     suspend fun setWeather(place: WeatherPlace?) = update("weather") { it.copy(weather = place) }
     suspend fun setRecConnections(n: Int) = update("recConnections") { it.copy(recConnections = n) }
+    suspend fun setAudioLang(lang: String) = update("audioLang") { it.copy(audioLang = lang) }
+    suspend fun setSubtitles(mode: String) = update("subtitles") { it.copy(subtitles = mode) }
+    suspend fun setBufferMode(mode: String) = update("bufferMode") { it.copy(bufferMode = mode) }
+    suspend fun setNetResult(r: com.iptvapp.tv.data.net.NetResult) = update("netResult") { it.copy(netResult = r) }
+    suspend fun setBufferBoostUntil(t: Long) = update("bufferBoostUntil") { it.copy(bufferBoostUntil = t) }
     suspend fun setForgetDays(days: Int) = update("forgetDays") { it.copy(forgetDays = days) }
     suspend fun setRecMargins(before: Int, after: Int) = update("recBefore", "recAfter") { it.copy(recBefore = before, recAfter = after) }
 

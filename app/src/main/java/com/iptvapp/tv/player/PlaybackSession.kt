@@ -39,6 +39,8 @@ class PlaybackSession(
     val player: ExoPlayer,
     private val scope: CoroutineScope,
     private val live: Boolean,
+    /** Un blocco a visione avviata (il buffer si è svuotato): serve all'ottimizzazione automatica. */
+    private val onStall: () -> Unit = {},
 ) {
     private val statusState = mutableStateOf<PlayStatus>(PlayStatus.Loading)
     var status: PlayStatus
@@ -64,6 +66,7 @@ class PlaybackSession(
     private var reconnectJob: Job? = null
     private var stallJob: Job? = null
     private var firstFrameSeen = false
+    private var lastSeekAt = 0L
     /** Il dispositivo dichiara di non saper decodificare nessuna traccia video del flusso. */
     private var videoUnsupported = false
 
@@ -71,6 +74,8 @@ class PlaybackSession(
         override fun onPlaybackStateChanged(state: Int) {
             when (state) {
                 Player.STATE_BUFFERING -> {
+                    // Un salto avanti/indietro svuota il buffer per scelta: non è un blocco.
+                    if (firstFrameSeen && status is PlayStatus.Playing && SystemClock.elapsedRealtime() - lastSeekAt > 3_000) onStall()
                     if (status !is PlayStatus.Loading && status !is PlayStatus.Reconnecting) status = PlayStatus.Buffering
                     watchStall()
                 }
@@ -86,6 +91,10 @@ class PlaybackSession(
                 }
                 Player.STATE_IDLE -> Unit
             }
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) lastSeekAt = SystemClock.elapsedRealtime()
         }
 
         override fun onRenderedFirstFrame() {
