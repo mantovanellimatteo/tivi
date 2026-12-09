@@ -129,6 +129,10 @@ class SmbStore(private val cfg: ShareConfig) {
         fun size(rel: String): Long = if (!fileExists(full(rel))) -1 else
             share.getFileInformation(full(rel)).standardInformation.endOfFile
 
+        /** Ultima modifica del file (millisecondi), 0 se non c'è. */
+        fun modified(rel: String): Long = if (!fileExists(full(rel))) 0 else
+            share.getFileInformation(full(rel)).basicInformation.lastWriteTime.toEpochMillis()
+
         /** File aperto in lettura (per riprodurre una registrazione). */
         fun openRead(rel: String): com.hierynomus.smbj.share.File =
             share.openFile(full(rel), setOf(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)

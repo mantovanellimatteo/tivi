@@ -33,12 +33,15 @@ class SyncManager(private val app: IptvApp) {
         val state: State = State.OFF,
         val message: String? = null,
         val lastSync: Long = 0,
-        /** Altre TV che usano la stessa share (nome → ultima sincronizzazione). */
-        val devices: Map<String, Long> = emptyMap(),
+        /** Altre TV che usano la stessa share, la più recente per prima. */
+        val devices: List<Device> = emptyList(),
         /** TV i cui file non si possono decifrare (usano altre credenziali per la share). */
         val warning: String? = null,
     )
     enum class State { OFF, SYNCING, OK, ERROR }
+
+    /** Un'altra TV vista sulla share: [lastSeen] è l'ultima volta che ha scritto i suoi file. */
+    data class Device(val id: String, val name: String, val lastSeen: Long)
 
     @Serializable
     data class SettingsFile(val deviceId: String, val deviceName: String, val updatedAt: Long, val settings: AppSettings)
@@ -46,6 +49,10 @@ class SyncManager(private val app: IptvApp) {
     /** Impostazioni cifrate (contengono playlist, password e chiavi): in chiaro solo chi le ha scritte. */
     @Serializable
     data class SecureSettingsFile(val deviceId: String, val deviceName: String, val updatedAt: Long, val sealed: Sealed)
+
+    /** Solo i campi comuni a tutti i file di una TV: per capire di chi è e quando l'ha scritto. */
+    @Serializable
+    private data class FileMeta(val deviceId: String? = null, val deviceName: String? = null, val updatedAt: Long? = null)
 
     @Serializable
     data class ProgressItem(
@@ -83,13 +90,23 @@ class SyncManager(private val app: IptvApp) {
         if (!cfg.active) { _status.value = Status(); return Result.success(Unit) }
         _status.value = _status.value.copy(state = State.SYNCING)
         var warning: String? = null
+        val days = app.settings.current().forgetDays
         runCatching {
             SmbStore(cfg).use {
                 ensure("sync")
-                val names = list("sync")
+                var names = list("sync")
+                // Le TV che non si fanno vive da troppo tempo vengono dimenticate prima di leggere il resto.
+                if (days > 0) {
+                    val gone = forget(names, cfg.deviceId, System.currentTimeMillis() - days * DAY)
+                    if (gone.isNotEmpty()) {
+                        Log.i(TAG, "Dimenticate ${gone.size} TV non usate da $days giorni: ${gone.joinToString { it.name }}")
+                        names = list("sync")
+                    }
+                }
                 val unreadable = mutableListOf<String>()
-                val secure = names.filter { it.startsWith(SECURE_PREFIX) && it.endsWith(".json") && it != "$SECURE_PREFIX${cfg.deviceId}.json" }
+                val secureFiles = names.filter { it.startsWith(SECURE_PREFIX) && it.endsWith(".json") && it != "$SECURE_PREFIX${cfg.deviceId}.json" }
                     .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<SecureSettingsFile>(b.decodeToString()) }.getOrNull() } }
+                val secure = secureFiles
                     .mapNotNull { f ->
                         runCatching { json.decodeFromString<SettingsFile>(ShareCrypto.open(cfg, f.sealed).decodeToString()) }
                             .onFailure { Log.w(TAG, "Impostazioni di ${f.deviceName} non decifrabili: ${it.javaClass.simpleName}") }
@@ -105,11 +122,15 @@ class SyncManager(private val app: IptvApp) {
                 val others = secure + legacy
                 val remoteProgress = names.filter { it.startsWith("progress-") && it.endsWith(".json") && it != "progress-${cfg.deviceId}.json" }
                     .mapNotNull { n -> read("sync/$n")?.let { b -> runCatching { json.decodeFromString<ProgressFile>(b.decodeToString()) }.getOrNull() } }
-                others to remoteProgress
-            }.let { (others, remoteProgress) ->
+                val devices = devicesOf(
+                    secureFiles.map { Triple(it.deviceId, it.deviceName, it.updatedAt) } + legacy.map { Triple(it.deviceId, it.deviceName, it.updatedAt) },
+                    remoteProgress,
+                )
+                Triple(others, remoteProgress, devices)
+            }.let { (others, remoteProgress, devices) ->
                 applySettings(others.map { it.settings })
                 applyProgress(remoteProgress.flatMap { it.items })
-                _status.value = _status.value.copy(devices = others.associate { it.deviceName to it.updatedAt }, warning = warning)
+                _status.value = _status.value.copy(devices = devices, warning = warning)
             }
             writeOwn(cfg, settings = true, progress = true)
         }.onSuccess {
@@ -118,6 +139,46 @@ class SyncManager(private val app: IptvApp) {
             Log.w(TAG, "Sincronizzazione non riuscita: ${e.message}")
             _status.value = _status.value.copy(state = State.ERROR, message = e.message ?: "Errore sconosciuto")
         }
+    }
+
+    /**
+     * Dimentica subito tutte le altre TV: se ne cancellano i file sulla share. Quelle ancora in uso
+     * ricompaiono alla loro prossima sincronizzazione senza perdere nulla (riscrivono tutto ciò che hanno).
+     */
+    suspend fun forgetOthers(): Result<Int> = mutex.withLock {
+        val cfg = app.shareConfig.current()
+        if (!cfg.active) return@withLock Result.success(0)
+        runCatching {
+            SmbStore(cfg).use { forget(list("sync"), cfg.deviceId, Long.MAX_VALUE) }.size
+        }.onSuccess { n ->
+            Log.i(TAG, "Dimenticate a mano $n TV")
+            _status.value = _status.value.copy(devices = emptyList(), warning = null)
+        }
+    }
+
+    /**
+     * Cancella i file delle altre TV viste l'ultima volta prima di [before]. I file illeggibili (rovinati)
+     * si giudicano dalla data in cui sono stati scritti sulla share.
+     */
+    private fun SmbStore.Folder.forget(names: List<String>, ownId: String, before: Long): List<Device> {
+        val byId = names.mapNotNull { n -> deviceIdOf(n)?.let { it to n } }.filter { it.first != ownId }.groupBy({ it.first }, { it.second })
+        val gone = mutableListOf<Device>()
+        for ((id, files) in byId) {
+            var name = id.take(8)
+            var last = 0L
+            for (f in files) {
+                val bytes = read("sync/$f") ?: continue
+                val text = bytes.decodeToString()
+                val meta = runCatching { json.decodeFromString<FileMeta>(text) }.getOrNull()
+                meta?.deviceName?.let { name = it }
+                last = maxOf(last, meta?.updatedAt ?: modified("sync/$f"))
+            }
+            if (last < before) {
+                files.forEach { delete("sync/$it") }
+                gone += Device(id, name, last)
+            }
+        }
+        return gone
     }
 
     /** Pubblica subito lo stato di questa TV (es. quando l'app va in secondo piano). */
@@ -182,6 +243,24 @@ class SyncManager(private val app: IptvApp) {
         private const val TAG = "IptvSync"
         private const val MAX_ITEMS = 3000
         private const val SECURE_PREFIX = "secure-"
+        private const val DAY = 24 * 60 * 60 * 1000L
+        /** Prefissi dei file che ogni TV scrive per sé in sync/. */
+        private val DEVICE_PREFIXES = listOf(SECURE_PREFIX, "settings-", "progress-")
+
+        fun deviceIdOf(file: String): String? {
+            if (!file.endsWith(".json")) return null
+            val p = DEVICE_PREFIXES.firstOrNull { file.startsWith(it) } ?: return null
+            return file.removePrefix(p).removeSuffix(".json").takeIf { it.isNotEmpty() }
+        }
+
+        /** Riassume le altre TV dai loro file: nome dalle impostazioni, ultima volta vista fra tutti i file. */
+        fun devicesOf(settings: List<Triple<String, String, Long>>, progress: List<ProgressFile>): List<Device> {
+            val names = settings.associate { it.first to it.second }
+            val last = HashMap<String, Long>()
+            settings.forEach { (id, _, t) -> last[id] = maxOf(last[id] ?: 0, t) }
+            progress.forEach { last[it.deviceId] = maxOf(last[it.deviceId] ?: 0, it.updatedAt) }
+            return last.map { (id, t) -> Device(id, names[id] ?: "TV ${id.take(8)}", t) }.sortedByDescending { it.lastSeen }
+        }
 
         /** Campi sincronizzati: nome (come in AppSettings.stamps) → copia del valore da un'altra versione. */
         private val FIELDS: Map<String, (AppSettings, AppSettings) -> AppSettings> = mapOf(
@@ -203,6 +282,7 @@ class SyncManager(private val app: IptvApp) {
             "recConnections" to { a, b -> a.copy(recConnections = b.recConnections) },
             "recBefore" to { a, b -> a.copy(recBefore = b.recBefore) },
             "recAfter" to { a, b -> a.copy(recAfter = b.recAfter) },
+            "forgetDays" to { a, b -> a.copy(forgetDays = b.forgetDays) },
             "theme" to { a, b -> a.copy(theme = b.theme) },
         )
 

@@ -15,6 +15,8 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
@@ -45,12 +47,16 @@ import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.components.QrCode
 import com.iptvapp.tv.ui.components.TvTextField
 import com.iptvapp.tv.ui.sources.PhoneInputServer
+import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/** Dopo quanti giorni senza farsi vive le altre TV vengono dimenticate. */
+private val FORGET_CHOICES = listOf(15, 30, 60, 120)
 
 private const val PHONE_FIELDS = """
 <label>Percorso della cartella</label><input name="path" autocapitalize="off" autocomplete="off" placeholder="smb://nas/condivisa/IPTV">
@@ -164,6 +170,51 @@ fun SharePanel(showHeader: Boolean = true) {
             }
         }
         message?.let { (m, ok) -> Text(m, style = MaterialTheme.typography.bodyMedium, color = if (ok) AppColors.TextSecondary else AppColors.Live) }
+        if (showHeader && config?.active == true) OtherTvs(status) { message = it }
+    }
+}
+
+/** Le altre TV sulla share: si dimenticano da sole dopo un po' che non si collegano, oppure subito. */
+@Composable
+private fun OtherTvs(status: SyncManager.Status, onMessage: (Pair<String, Boolean>) -> Unit) {
+    val app = LocalContext.current.app
+    val scope = rememberCoroutineScope()
+    val days = rememberAppSettings().forgetDays
+    var confirm by remember { mutableStateOf(false) }
+    // Dopo "Dimentica ora" il pulsante sparisce: il fuoco passa qui invece di uscire dal pannello.
+    val daysFocus = remember { FocusRequester() }
+    Text("Altre TV", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        "Ogni TV lascia sulla share i propri file. Quelle che non si collegano da $days giorni vengono dimenticate " +
+            "e i loro file cancellati. Una TV dimenticata ma ancora in uso ricompare alla sua prossima sincronizzazione, senza perdere nulla.",
+        style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PillButton("Dimentica dopo $days giorni", Icons.Rounded.Schedule, focusRequester = daysFocus, onClick = {
+            val i = FORGET_CHOICES.indexOf(days)
+            scope.launch { app.settings.setForgetDays(FORGET_CHOICES[(i + 1) % FORGET_CHOICES.size]) }
+        })
+        if (status.devices.isNotEmpty()) {
+            val n = status.devices.size
+            PillButton(
+                if (confirm) "Confermi? Dimentica ${if (n == 1) "1 TV" else "$n TV"}" else "Dimentica ora le altre TV",
+                Icons.Rounded.DeleteSweep,
+                onClick = {
+                    if (!confirm) { confirm = true; return@PillButton }
+                    confirm = false
+                    scope.launch {
+                        daysFocus.requestFocus()
+                        val r = app.sync.forgetOthers()
+                        onMessage(
+                            r.fold(
+                                { k -> (if (k == 1) "Dimenticata 1 TV." else "Dimenticate $k TV.") + " Quelle ancora in uso ricompariranno da sole." to true },
+                                { e -> "Non riesco a cancellare i file: ${e.message}" to false },
+                            )
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -184,7 +235,7 @@ private fun StatusCard(config: ShareConfig?, status: SyncManager.Status, fmt: Si
         status.warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.Live) }
         if (status.devices.isNotEmpty()) {
             Text(
-                "Altre TV sulla share: " + status.devices.entries.joinToString { (n, t) -> "$n (${dayFmt.format(Date(t))})" },
+                "Altre TV sulla share: " + status.devices.joinToString { "${it.name} (vista ${dayFmt.format(Date(it.lastSeen))})" },
                 style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
             )
         }

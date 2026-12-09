@@ -75,6 +75,8 @@ data class AppSettings(
     /** Margini delle registrazioni programmate, in minuti: prima dell'inizio e dopo la fine. */
     val recBefore: Int = 2,
     val recAfter: Int = 5,
+    /** Le altre TV che non si collegano alla share da questi giorni vengono dimenticate (file cancellati). */
+    val forgetDays: Int = 60,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
@@ -185,6 +187,7 @@ class SettingsRepository(context: Context) {
     suspend fun setScreensaverMinutes(min: Int) = update("screensaverMinutes") { it.copy(screensaverMinutes = min) }
     suspend fun setWeather(place: WeatherPlace?) = update("weather") { it.copy(weather = place) }
     suspend fun setRecConnections(n: Int) = update("recConnections") { it.copy(recConnections = n) }
+    suspend fun setForgetDays(days: Int) = update("forgetDays") { it.copy(forgetDays = days) }
     suspend fun setRecMargins(before: Int, after: Int) = update("recBefore", "recAfter") { it.copy(recBefore = before, recAfter = after) }
 
     suspend fun removeSource(id: String) = update("sources", "activeSourceId") { s ->
