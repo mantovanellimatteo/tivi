@@ -3,6 +3,7 @@ package com.iptvapp.tv.ui.sources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -135,7 +136,8 @@ private fun SourceCard(
         Spacer(Modifier.height(8.dp))
         Text(status, style = MaterialTheme.typography.bodyMedium, color = if (error) AppColors.Live else AppColors.TextSecondary)
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Con quattro pulsanti (sorgente non attiva) la riga non basta: si va a capo invece di tagliare "Elimina".
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!active) PillButton("Usa questa", Icons.Rounded.CheckCircle, onUse, focusRequester = firstRequester)
             PillButton("Aggiorna ora", Icons.Rounded.Refresh, onRefresh, focusRequester = if (active) firstRequester else null)
             PillButton("Modifica", Icons.Rounded.Edit, onEdit)

@@ -53,8 +53,15 @@ object VodItems {
                 }
             }
         }
-        val e = dao.episode(id) ?: return null
-        val series = dao.vod(e.seriesId) ?: return null
+        dao.episode(id)?.let { e ->
+            val series = dao.vod(e.seriesId) ?: return null
+            return episodeItem(series, e, start(app, e.id, startMs))
+        }
+        // Episodio iniziato su un'altra TV: qui la serie non è mai stata aperta e i suoi episodi non sono
+        // ancora stati scaricati. Si scaricano ora; se l'episodio non c'è più, si riprende dalla serie.
+        val seriesId = app.userDb.user().progress(id)?.parentId ?: id.substringBeforeLast(':', "")
+        val series = dao.vod(seriesId) ?: return null
+        val e = loadEpisodes(app, series).firstOrNull { it.id == id } ?: return nextForSeries(app, series)
         return episodeItem(series, e, start(app, e.id, startMs))
     }
 
