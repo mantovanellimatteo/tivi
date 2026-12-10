@@ -5,7 +5,7 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - Sorgenti **M3U** o **Xtream Codes**, con aggiornamento periodico
 - **Live TV** con zapping, pannelli rapidi e **Guida TV** (XMLTV) a griglia
 - **Catchup**: rivedi i programmi passati dalla guida o dalla sezione dedicata
-- **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer) e ripresa della visione
+- **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer), ripresa della visione e stagioni ed episodi a portata di ▼ nel player
 - **Canali e gruppi**: nascondi, riordina, preferiti (anche al volo da player, guida e Live TV)
 - **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
@@ -66,6 +66,11 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.3.3
+- **Stagioni ed episodi nel player**: mentre guardi una serie, ▼ apre l'elenco delle stagioni e degli episodi, partendo da quello in visione. Gli episodi visti hanno ✓, quelli iniziati la barra di avanzamento; OK ne avvia un altro dal punto in cui l'avevi lasciato. In cima c'è "Audio, sottotitoli e formato". Sul telefono c'è il pulsante "Episodi".
+- Titoli degli episodi più leggibili: niente più serie, anno e codice ripetuti dal fornitore ("Serie - Titolo (2008) - S01E03 - Nome" diventa "Nome").
+- Dopo "Rimuovi da Continua a guardare" il fuoco resta nella riga, sulla scheda accanto, invece di finire sul pulsante "Riproduci" in evidenza.
+
 ### 0.3.2
 - **Impostazioni › Riproduzione** (prima vuota):
   - **Misura la connessione** verso il server della sorgente: in una decina di secondi dà un voto da A a F, la velocità media e nei momenti peggiori, il tempo di risposta e per cosa basta (4K, Full HD, HD, SD).
@@ -75,14 +80,14 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - In Impostazioni › Sorgenti il pulsante "Elimina" non è più tagliato.
 - Il campo password non espone più il testo ai servizi di accessibilità.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.3.1)</summary>
+
 ### 0.3.1
 - **Dimentica le TV non più usate** (Impostazioni › Share di rete › Altre TV): ogni TV lascia i propri file nella cartella `sync` della share.
   - Quelle che non si collegano da 15, 30, 60 o 120 giorni (60 di base) vengono dimenticate da sole, cancellandone i file.
   - "Dimentica ora le altre TV" le toglie subito, con conferma. Una TV dimenticata ma ancora in uso ricompare alla sua prossima sincronizzazione, senza perdere nulla.
   - L'elenco delle altre TV mostra quando ciascuna è stata vista l'ultima volta.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.3.0)</summary>
 
 ### 0.3.0
 - **Credenziali cifrate sulla share**: le impostazioni sincronizzate (playlist con utente e password, chiavi TMDB e OMDb) sono cifrate con AES-256. La chiave si ricava dalle credenziali della share: le TV collegate continuano a sincronizzarsi senza reinserire nulla, chi apre la cartella dal NAS non le legge.
