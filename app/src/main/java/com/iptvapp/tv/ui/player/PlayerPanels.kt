@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -141,11 +142,18 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
             // Gruppi
             Column(Modifier.width(260.dp)) {
                 PanelTitle("Gruppi")
-                val initial = groups.indexOfFirst { it.name == current.groupName }.coerceAtLeast(0)
-                val state = rememberLazyListState(initialFirstVisibleItemIndex = (initial - 3).coerceAtLeast(0))
-                LazyColumn(state = state, modifier = Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    itemsIndexed(groups.filter { it.name == current.groupName || !settings.isGroupHidden(ContentKind.LIVE, it.name) }, key = { _, g -> g.name }) { _, g ->
-                        PanelRow(onClick = { group = g.name }, onFocus = { group = g.name }) { _, fg ->
+                val shownGroups = groups.filter { it.name == current.groupName || !settings.isGroupHidden(ContentKind.LIVE, it.name) }
+                val initial = shownGroups.indexOfFirst { it.name == current.groupName }.coerceAtLeast(0)
+                // Lo stato nasce quando i gruppi sono caricati: così la lista parte già dal gruppo in visione.
+                val state = remember(groups.isEmpty()) { LazyListState((initial - 3).coerceAtLeast(0)) }
+                // Con ◀ dai canali, il fuoco entra sul gruppo del canale in visione (poi su quello lasciato).
+                val groupFocus = remember { FocusRequester() }
+                LazyColumn(state = state, modifier = Modifier.focusRestorer(groupFocus), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    itemsIndexed(shownGroups, key = { _, g -> g.name }) { _, g ->
+                        PanelRow(
+                            onClick = { group = g.name }, onFocus = { group = g.name },
+                            focusRequester = if (g.name == current.groupName) groupFocus else null,
+                        ) { _, fg ->
                             Text(if (g.name == FAVORITES_GROUP) "★ Preferiti" else g.name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text("${g.count}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
                         }
@@ -159,6 +167,10 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                 val list = channels.orEmpty()
                 val start = list.indexOfFirst { it.id == current.id }
                 val focus = remember { FocusRequester() }
+                // Il fuoco va sul canale in visione una volta sola, all'apertura. Ripassando sul suo gruppo
+                // scorrendo i gruppi non deve scattare: la colonna mostra ancora i canali del gruppo
+                // precedente, il fuoco finirebbe su una riga che sta per sparire e il pannello si bloccherebbe.
+                var opened by remember { mutableStateOf(false) }
                 if (list.isNotEmpty()) key(group) {
                     val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 3).coerceAtLeast(0))
                     LazyColumn(
@@ -168,15 +180,18 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                         itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
                             // OK tenuto premuto: aggiunge o toglie dai preferiti.
                             PanelRow(
-                                onClick = { onPick(ch) }, focusRequester = if (i == start.coerceAtLeast(0)) focus else null,
+                                onClick = { onPick(ch) }, focusRequester = if (i == start) focus else null,
                                 onLongClick = { app.appScope.launch { app.settings.setFavorite(ch.id, !settings.isFavorite(ch.id)) } },
                             ) { focused, fg ->
                                 ChannelLine(ch.number, ch.name, ch.logo, fg, playing = ch.id == current.id, extra = onAir[ch.id], favorite = settings.isFavorite(ch.id), focused = focused)
                             }
                         }
                     }
-                    // Apertura: fuoco sul canale in visione (solo la prima volta, nel suo gruppo).
-                    if (group == current.groupName) FocusOnOpen(focus)
+                    if (!opened && group == current.groupName && start >= 0) LaunchedEffect(Unit) {
+                        awaitFrame()
+                        runCatching { focus.requestFocus() }
+                        opened = true
+                    }
                 }
             }
         }
