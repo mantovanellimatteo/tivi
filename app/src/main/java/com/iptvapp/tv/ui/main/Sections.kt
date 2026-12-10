@@ -50,6 +50,7 @@ import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.Icons
@@ -237,7 +238,8 @@ private val emptyText = listOf(
 private sealed interface MenuTarget {
     class Channel(val ch: ChannelEntity) : MenuTarget
     class Group(val kind: Int, val name: String) : MenuTarget
-    class Progress(val p: ProgressEntity) : MenuTarget
+    /** [focusNeighbour]: mette a fuoco la card accanto nella riga (false se non ce n'è). */
+    class Progress(val p: ProgressEntity, val focusNeighbour: suspend () -> Boolean = { false }) : MenuTarget
     class Recent(val h: HistoryEntity) : MenuTarget
 }
 
@@ -312,13 +314,13 @@ fun SectionContent(
             fun clear(kinds: List<Int>?) = hide { if (kinds != null) dao2.clearProgress(kinds) else dao2.clearHistory() }
             when (index) {
                 SectionIndex.HOME -> item(key = "continue") {
-                    ContinueRow(prefix, ALL_VOD, onPlay, onClear = { clear(ALL_VOD) }) { menu = MenuTarget.Progress(it) }
+                    ContinueRow(prefix, ALL_VOD, onPlay, onClear = { clear(ALL_VOD) }) { p, next -> menu = MenuTarget.Progress(p, next) }
                 }
                 SectionIndex.MOVIES -> item(key = "continue") {
-                    ContinueRow(prefix, listOf(PlayKind.MOVIE), onPlay, onClear = { clear(listOf(PlayKind.MOVIE)) }) { menu = MenuTarget.Progress(it) }
+                    ContinueRow(prefix, listOf(PlayKind.MOVIE), onPlay, onClear = { clear(listOf(PlayKind.MOVIE)) }) { p, next -> menu = MenuTarget.Progress(p, next) }
                 }
                 SectionIndex.SERIES -> item(key = "continue") {
-                    ContinueRow(prefix, listOf(PlayKind.EPISODE), onPlay, onClear = { clear(listOf(PlayKind.EPISODE)) }) { menu = MenuTarget.Progress(it) }
+                    ContinueRow(prefix, listOf(PlayKind.EPISODE), onPlay, onClear = { clear(listOf(PlayKind.EPISODE)) }) { p, next -> menu = MenuTarget.Progress(p, next) }
                 }
                 SectionIndex.LIVE -> item(key = "recent") {
                     RecentChannelsRow(prefix, onOpenChannel, onClear = { clear(null) }) { menu = MenuTarget.Recent(it) }
@@ -361,7 +363,16 @@ fun SectionContent(
         is MenuTarget.Progress -> ActionDialog(
             m.p.title, m.p.subtitle,
             listOf(
-                DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.Close) { hide { app.userDb.user().clearProgressItem(m.p.itemId) } },
+                // Il fuoco resta nella riga, sulla card accanto: tornando sul banner un OK in più farebbe partire un altro titolo.
+                DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.Close) {
+                    scope.launch {
+                        // Prima il fuoco sulla card accanto, poi la rimozione: se sparisse la card a fuoco,
+                        // il fuoco scivolerebbe sulla riga sotto o sul banner.
+                        val moved = m.focusNeighbour()
+                        app.userDb.user().clearProgressItem(m.p.itemId)
+                        if (!moved) { delay(250); runCatching { contentFocus.requestFocus() } }
+                    }
+                },
                 DialogAction("Annulla", null) {},
             ),
             onDismiss = { menu = null },
@@ -422,18 +433,32 @@ private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpe
 
 /** "Continua a guardare": film ed episodi iniziati, il più recente per primo; di una serie solo l'ultimo episodio. */
 @Composable
-private fun ContinueRow(prefix: String, kinds: List<Int>, onPlay: (String) -> Unit, onClear: () -> Unit, onMenu: (ProgressEntity) -> Unit) {
+private fun ContinueRow(prefix: String, kinds: List<Int>, onPlay: (String) -> Unit, onClear: () -> Unit, onMenu: (ProgressEntity, suspend () -> Boolean) -> Unit) {
     val app = LocalContext.current.app
     val flow = remember(kinds) { app.userDb.user().continueWatching(kinds, 60) }
     val all = flow.collectAsState(initial = emptyList()).value
     val list = remember(all) { all.distinctBy { it.parentId ?: it.itemId }.take(20) }
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
     if (list.isEmpty()) return
     ContentRow("Continua a guardare", action = { ClearButton(onClear) }) {
         items(list, key = { it.itemId }) { p ->
             WideCard(
                 title = p.title, subtitle = p.subtitle ?: "Restano ${((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)} min",
                 image = p.image, progress = p.fraction, focusKey = "$prefix/continue/${p.itemId}", onClick = { onPlay(p.itemId) },
-                onLongClick = { onMenu(p) },
+                focusRequester = requesters.getOrPut(p.itemId) { FocusRequester() },
+                onLongClick = {
+                    // La card accanto (la successiva, o la precedente se era l'ultima) per dopo la rimozione.
+                    val i = list.indexOf(p)
+                    val neighbour = (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.itemId
+                    onMenu(p) {
+                        val target = neighbour?.let { requesters[it] } ?: return@onMenu false
+                        // Il menu è una finestra a parte: si aspetta che la pagina riabbia il fuoco, poi lo si sposta.
+                        androidx.compose.runtime.snapshotFlow { window.isWindowFocused }.first { it }
+                        kotlinx.coroutines.android.awaitFrame()
+                        runCatching { target.requestFocus() }.getOrDefault(false)
+                    }
+                },
             )
         }
     }

@@ -323,3 +323,107 @@ private fun Choice(label: String, selected: Boolean, requester: FocusRequester? 
     }
 }
 
+
+// ───────────────────────── ▼ Episodi (serie) ─────────────────────────
+
+/**
+ * Stagioni ed episodi della serie in visione: a sinistra le stagioni, a destra gli episodi della stagione
+ * a fuoco. Si apre sull'episodio in visione; OK ne avvia un altro (dal punto salvato, se iniziato).
+ * In cima alle stagioni c'è la scorciatoia per audio, sottotitoli e formato.
+ */
+@Composable
+fun EpisodesPanel(seriesId: String, currentId: String, onPick: (String) -> Unit, onOptions: () -> Unit) {
+    val app = LocalContext.current.app
+    val data by produceState<Pair<com.iptvapp.tv.data.db.VodEntity, List<com.iptvapp.tv.data.db.EpisodeEntity>>?>(null, seriesId) {
+        val series = app.db.content().vod(seriesId) ?: return@produceState
+        value = series to com.iptvapp.tv.data.source.loadEpisodes(app, series)
+    }
+    val progress by produceState<Map<String, com.iptvapp.tv.data.user.ProgressEntity>>(emptyMap(), seriesId) {
+        value = app.userDb.user().progressForSeries(seriesId).associateBy { it.itemId }
+    }
+    val (series, episodes) = data ?: (null to emptyList())
+    val seasons = remember(episodes) { episodes.map { it.season }.distinct() }
+    val currentSeason = episodes.firstOrNull { it.id == currentId }?.season
+    var season by remember(currentSeason) { mutableStateOf(currentSeason) }
+    val shown = season ?: seasons.firstOrNull()
+    // ◀ dagli episodi porta alla stagione mostrata (non a quella che sta di fianco sullo schermo).
+    val seasonFocus = remember { FocusRequester() }
+    // Il fuoco va sull'episodio in visione solo all'apertura, non ogni volta che si ripassa sulla sua stagione.
+    var opened by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxHeight().width(1100.dp).background(LeftScrim)) {
+        Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
+            // Stagioni (e scorciatoia alle opzioni)
+            Column(Modifier.width(260.dp)) {
+                PanelTitle(series?.name ?: "Episodi")
+                LazyColumn(Modifier.focusRestorer(seasonFocus), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    item(key = "options") {
+                        PanelRow(onClick = onOptions) { _, fg ->
+                            Text("Audio, sottotitoli e formato", color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    itemsIndexed(seasons, key = { _, s -> "s$s" }) { _, s ->
+                        PanelRow(onClick = { season = s }, onFocus = { season = s }, focusRequester = if (s == shown) seasonFocus else null) { _, fg ->
+                            Text("Stagione $s", color = fg, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text("${episodes.count { it.season == s }}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
+                            if (s == currentSeason) Box(Modifier.size(10.dp).background(AppColors.Live, AppShapes.Pill))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.width(20.dp))
+            // Episodi della stagione
+            Column(Modifier.width(560.dp)) {
+                val list = episodes.filter { it.season == shown }
+                PanelTitle(shown?.let { "Stagione $it" } ?: "Episodi", if (data == null) "Carico gli episodi…" else "${list.size} episodi")
+                if (data != null && episodes.isEmpty()) {
+                    Text("Episodi non disponibili dal server.", color = AppColors.TextSecondary, modifier = Modifier.padding(start = 14.dp))
+                }
+                val start = list.indexOfFirst { it.id == currentId }
+                val focus = remember { FocusRequester() }
+                if (list.isNotEmpty() && series != null) key(shown) {
+                    val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 3).coerceAtLeast(0))
+                    // ▶ dalle stagioni: sull'episodio in visione (o sul primo della stagione), non su quello di fianco.
+                    LazyColumn(
+                        state = state, modifier = Modifier.focusRestorer(focus), verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
+                            PanelRow(onClick = { onPick(e.id) }, focusRequester = if (i == start.coerceAtLeast(0)) focus else null) { _, fg ->
+                                EpisodeLine(e, series, progress[e.id], fg, playing = e.id == currentId)
+                            }
+                        }
+                    }
+                    // Apertura: fuoco sull'episodio in visione (o sul primo della stagione).
+                    if (!opened && (shown == currentSeason || currentSeason == null)) {
+                        LaunchedEffect(Unit) {
+                            awaitFrame()
+                            runCatching { focus.requestFocus() }
+                            opened = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.EpisodeLine(
+    e: com.iptvapp.tv.data.db.EpisodeEntity, series: com.iptvapp.tv.data.db.VodEntity,
+    p: com.iptvapp.tv.data.user.ProgressEntity?, fg: Color, playing: Boolean,
+) {
+    Text("${e.episode}", color = fg.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(36.dp))
+    Column(Modifier.weight(1f)) {
+        val title = com.iptvapp.tv.player.VodItems.episodeLabel(e, series).substringAfter(" · ", "Episodio ${e.episode}")
+        Text(title, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Avanzamento: barra sottile per gli episodi iniziati.
+        if (p != null && !p.finished && p.durationMs > 0) {
+            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).background(fg.copy(alpha = 0.2f), AppShapes.Pill)) {
+                Box(Modifier.fillMaxWidth((p.positionMs.toFloat() / p.durationMs).coerceIn(0f, 1f)).height(3.dp).background(AppColors.Primary, AppShapes.Pill))
+            }
+        }
+    }
+    if (p?.finished == true) Text("✓", color = fg.copy(alpha = 0.7f), style = MaterialTheme.typography.titleSmall)
+    if (playing) Box(Modifier.size(10.dp).background(AppColors.Live, AppShapes.Pill))
+}

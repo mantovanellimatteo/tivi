@@ -131,9 +131,12 @@ fun PosterCard(title: String, image: String?, focusKey: String, onClick: () -> U
 
 /** Card 16:9 con avanzamento: "Continua a guardare", catchup, episodi. */
 @Composable
-fun WideCard(title: String, subtitle: String?, image: String?, progress: Float?, focusKey: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+fun WideCard(
+    title: String, subtitle: String?, image: String?, progress: Float?, focusKey: String, onClick: () -> Unit,
+    modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+) {
     Column(modifier.width(CardSize.WideW)) {
-        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusedScale = 1.06f, modifier = Modifier.size(CardSize.WideW, CardSize.WideH)) {
+        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusRequester = focusRequester, focusedScale = 1.06f, modifier = Modifier.size(CardSize.WideW, CardSize.WideH)) {
             ArtPlaceholder(title.hashCode(), title, Modifier.fillMaxSize(), shape = AppShapes.Card)
             RemoteImage(image, CardSize.WideW, CardSize.WideH, Modifier.fillMaxSize(), radius = CardSize.CardRadius)
             if (progress != null) {

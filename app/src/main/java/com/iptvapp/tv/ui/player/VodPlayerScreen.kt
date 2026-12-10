@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
@@ -121,6 +122,8 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
     var controls by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
     var options by remember { mutableStateOf(false) }
+    /** ▼ in una serie: stagioni ed episodi (da lì anche audio, sottotitoli e formato). */
+    var episodes by remember { mutableStateOf(false) }
     var aspect by remember { mutableStateOf(AspectMode.Fit) }
     var playing by remember { mutableStateOf(true) }
     var position by remember { mutableLongStateOf(initial.startMs) }
@@ -156,8 +159,8 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
         }
     }
     // Nascondi i comandi dopo 4 s se il video scorre.
-    LaunchedEffect(controls, interaction, playing, options) {
-        if (controls && playing && !options && seekTarget == null) { delay(4_000); controls = false }
+    LaunchedEffect(controls, interaction, playing, options, episodes) {
+        if (controls && playing && !options && !episodes && seekTarget == null) { delay(4_000); controls = false }
     }
     // Ricerca con accumulo: ogni pressione sposta il punto, il salto avviene a dita ferme.
     LaunchedEffect(seekTarget) {
@@ -179,16 +182,17 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
         for (s in 10 downTo 1) { countdown = s; delay(1_000) }
         item = next
     }
-    LaunchedEffect(options) { if (!options) { awaitFrame(); runCatching { rootFocus.requestFocus() } } }
+    LaunchedEffect(options, episodes) { if (!options && !episodes) { awaitFrame(); runCatching { rootFocus.requestFocus() } } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         saveProgress(app, item, player)
         player.pause()
         controls = true
     }
 
-    BackHandler(enabled = options || nextUp != null || (controls && playing)) {
+    BackHandler(enabled = options || episodes || nextUp != null || (controls && playing)) {
         when {
             options -> options = false
+            episodes -> episodes = false
             nextUp != null -> onExit()
             else -> controls = false
         }
@@ -220,6 +224,7 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
                     when {
                         n != null -> item = n
                         options -> options = false
+                        episodes -> episodes = false
                         session.status is PlayStatus.Failed -> session.retry()
                         controls -> controls = false
                         else -> show()
@@ -230,7 +235,7 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
             .focusRequester(rootFocus)
             .onKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
-                if (options && ev.key in PanelKeys) return@onKeyEvent false // le frecce restano nel pannello opzioni
+                if ((options || episodes) && ev.key in PanelKeys) return@onKeyEvent false // le frecce restano nel pannello aperto
                 when (ev.key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause -> {
                         val n = nextUp
@@ -245,7 +250,14 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
                     Key.MediaPause -> { player.pause(); show(); true }
                     Key.DirectionLeft, Key.MediaRewind -> { seekBy(-1); true }
                     Key.DirectionRight, Key.MediaFastForward -> { seekBy(+1); true }
-                    Key.DirectionDown -> { if (controls) options = true else show(); true }
+                    Key.DirectionDown -> {
+                        when {
+                            !controls -> show()
+                            item.parentId != null -> episodes = true
+                            else -> options = true
+                        }
+                        true
+                    }
                     Key.DirectionUp, Key.Info -> { show(); true }
                     else -> false
                 }
@@ -266,7 +278,7 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
         }
 
         AnimatedVisibility(
-            visible = controls && !options && nextUp == null, enter = fadeIn(tween(150)), exit = fadeOut(tween(300)),
+            visible = controls && !options && !episodes && nextUp == null, enter = fadeIn(tween(150)), exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Controls(
@@ -276,12 +288,25 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
                     seekBy = { seekBy(it) },
                     seekTo = { f -> if (duration > 0) { seekTarget = (f * duration).toLong().coerceIn(0, duration - 1_000); show() } },
                     options = { options = true },
+                    episodes = if (item.parentId != null) ({ episodes = true }) else null,
                 ),
             )
         }
 
         nextUp?.let { NextUpCard(it, countdown, Modifier.align(Alignment.BottomEnd).padding(48.dp)) }
 
+        if (episodes) item.parentId?.let { seriesId ->
+            EpisodesPanel(
+                seriesId, item.id,
+                onPick = { id ->
+                    episodes = false
+                    if (id == item.id) return@EpisodesPanel
+                    saveProgress(app, item, player)
+                    app.appScope.launch { VodItems.resolve(app, id, -1)?.let { item = it } }
+                },
+                onOptions = { episodes = false; options = true },
+            )
+        }
         if (options) OptionsPanel(session, aspect, onAspect = { aspect = it }, modifier = Modifier.align(Alignment.CenterEnd))
     }
 }
@@ -289,7 +314,7 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
 private val ControlsScrim = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)))
 
 /** Comandi a tocco del lettore (solo su telefono e tablet). */
-private class VodTouch(val playPause: () -> Unit, val seekBy: (Int) -> Unit, val seekTo: (Float) -> Unit, val options: () -> Unit)
+private class VodTouch(val playPause: () -> Unit, val seekBy: (Int) -> Unit, val seekTo: (Float) -> Unit, val options: () -> Unit, val episodes: (() -> Unit)? = null)
 
 @Composable
 private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: Boolean, duration: Long, touch: VodTouch?) {
@@ -316,12 +341,13 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
             )
         }
         Spacer(Modifier.height(12.dp))
-        if (touch != null) TouchButtons(listOf(
+        if (touch != null) TouchButtons(listOfNotNull(
             TouchAction(Icons.Rounded.Replay10, "−10 s") { touch.seekBy(-1) },
             TouchAction(Icons.Rounded.Forward10, "+10 s") { touch.seekBy(+1) },
+            touch.episodes?.let { TouchAction(Icons.Rounded.VideoLibrary, "Episodi", it) },
             TouchAction(Icons.Rounded.Tune, "Audio e sottotitoli", touch.options),
         ))
-        else Text("◀ ▶ indietro/avanti   OK pausa   ▼ audio, sottotitoli e formato", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+        else Text("◀ ▶ indietro/avanti   OK pausa   ▼ " + if (item.parentId != null) "episodi, audio e sottotitoli" else "audio, sottotitoli e formato", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
     }
 }
 

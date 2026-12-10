@@ -27,6 +27,7 @@ object VodItems {
     /** Sotto questa soglia il punto salvato non vale una ripresa; oltre il 95% il titolo è considerato visto. */
     private const val MIN_RESUME_MS = 30_000L
     const val FINISHED_FRACTION = 0.95
+    private val SEASON_CODE = Regex("""\b[Ss]\d{1,2}\s?[Ee]\d{1,3}\b""")
 
     /**
      * Risolve un id in qualcosa da riprodurre:
@@ -75,7 +76,9 @@ object VodItems {
     }
 
     fun episodeLabel(e: EpisodeEntity, series: VodEntity): String {
-        val t = e.title.removePrefix(series.name).trim(' ', '-', '.', ':')
+        // Molti fornitori ripetono serie, anno e codice: "Serie - Titolo (2008) - S01E01 - Nome". Resta solo "Nome".
+        val code = SEASON_CODE.find(e.title)
+        val t = (if (code != null) e.title.substring(code.range.last + 1) else e.title.removePrefix(series.name)).trim(' ', '-', '.', ':', '|')
         return "S${e.season} E${e.episode}" + if (t.isNotBlank()) " · $t" else ""
     }
 
