@@ -66,10 +66,17 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.3.4
+- Corretto il blocco della lista canali nella diretta: scorrendo i gruppi con ▼, arrivati al gruppo del canale in visione la selezione spariva e il pannello non rispondeva più alle frecce.
+- Con ◀ dai canali ai gruppi, il fuoco entra sul gruppo del canale in visione invece che sul primo.
+
 ### 0.3.3
 - **Stagioni ed episodi nel player**: mentre guardi una serie, ▼ apre l'elenco delle stagioni e degli episodi, partendo da quello in visione. Gli episodi visti hanno ✓, quelli iniziati la barra di avanzamento; OK ne avvia un altro dal punto in cui l'avevi lasciato. In cima c'è "Audio, sottotitoli e formato". Sul telefono c'è il pulsante "Episodi".
 - Titoli degli episodi più leggibili: niente più serie, anno e codice ripetuti dal fornitore ("Serie - Titolo (2008) - S01E03 - Nome" diventa "Nome").
 - Dopo "Rimuovi da Continua a guardare" il fuoco resta nella riga, sulla scheda accanto, invece di finire sul pulsante "Riproduci" in evidenza.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.3.2)</summary>
 
 ### 0.3.2
 - **Impostazioni › Riproduzione** (prima vuota):
@@ -79,9 +86,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - Gli episodi in **Continua a guardare** si aprono sempre, anche se la serie è stata iniziata su un'altra TV o la playlist si è appena aggiornata (prima OK non faceva nulla finché non si riapriva la serie).
 - In Impostazioni › Sorgenti il pulsante "Elimina" non è più tagliato.
 - Il campo password non espone più il testo ai servizi di accessibilità.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.3.1)</summary>
 
 ### 0.3.1
 - **Dimentica le TV non più usate** (Impostazioni › Share di rete › Altre TV): ogni TV lascia i propri file nella cartella `sync` della share.
