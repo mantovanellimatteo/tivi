@@ -133,11 +133,17 @@ class Updater(private val app: IptvApp) {
     /** La firma deve essere la stessa della versione installata, altrimenti Android rifiuta l'aggiornamento. */
     private fun checkSignature(file: File) {
         val pm = app.packageManager
-        val flags = PackageManager.GET_SIGNING_CERTIFICATES
+        // Android 8.1 (API 27) non ha ancora signingInfo: lì si usano le firme col metodo vecchio.
+        val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        @Suppress("DEPRECATION")
+        val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val apk = pm.getPackageArchiveInfo(file.path, flags) ?: throw IOException("Il file scaricato non è un'app valida")
         if (apk.packageName != app.packageName) throw IOException("Il file scaricato non è TiVì")
-        val mine = pm.getPackageInfo(app.packageName, flags).signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
-        val theirs = apk.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
+        @Suppress("DEPRECATION")
+        fun signers(info: android.content.pm.PackageInfo) =
+            (if (modern) info.signingInfo?.apkContentsSigners else info.signatures)?.map { it.toCharsString() }?.toSet()
+        val mine = signers(pm.getPackageInfo(app.packageName, flags))
+        val theirs = signers(apk)
         if (mine == null || theirs == null || mine != theirs) throw IOException(
             "La nuova versione è firmata con una chiave diversa: per passarci disinstalla TiVì e installala di nuovo (una volta sola)."
         )

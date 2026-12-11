@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "com.iptvapp.tv"
-        minSdk = 28
+        minSdk = 27
         targetSdk = 36
         versionCode = 14
         versionName = "0.3.4"
