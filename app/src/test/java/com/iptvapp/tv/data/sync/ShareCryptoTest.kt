@@ -30,4 +30,12 @@ class ShareCryptoTest {
             assertTrue(runCatching { ShareCrypto.open(other, sealed) }.isFailure)
         }
     }
+
+    @Test fun pbkdf2DiRiservaUgualeAQuelloDiSistema() {
+        val salt = ByteArray(16) { (it * 7).toByte() }
+        val pwd = "tivi-sync-v1\nnas.local\n445\nCondivisa\ncartella\nutente\npässwörd"
+        val spec = javax.crypto.spec.PBEKeySpec(pwd.toCharArray(), salt, 2_000, 256)
+        val system = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        org.junit.Assert.assertArrayEquals(system, ShareCrypto.pbkdf2Sha256(pwd.toByteArray(Charsets.UTF_8), salt, 2_000))
+    }
 }

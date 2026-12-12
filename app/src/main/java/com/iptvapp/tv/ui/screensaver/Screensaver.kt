@@ -102,8 +102,6 @@ import com.iptvapp.tv.ui.theme.AppColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Date
 import java.util.Locale
 
@@ -317,7 +315,7 @@ private fun ClockAndWeather(modifier: Modifier) {
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 f.days.drop(1).take(3).forEach { d ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val day = runCatching { LocalDate.parse(d.date).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ITALIAN) }.getOrDefault("")
+                        val day = runCatching { dayName(d.date) }.getOrDefault("")
                         Text(day.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
                         Icon(weatherIcon(d.code, true), null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(26.dp))
                         Text("${d.min}° / ${d.max}°", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
@@ -443,3 +441,8 @@ private fun weatherIcon(code: Int, day: Boolean): ImageVector = when (code) {
 /** Piccoli spostamenti (dp) di orologio e meteo, uno per minuto. */
 private val Drift = listOf(0 to 0, -12 to 6, -24 to 0, -12 to -6, 0 to 8, -18 to 10, -6 to -4)
 
+/** "2026-12-12" → "sab". Con SimpleDateFormat: java.time c'è solo da Android 8. */
+private fun dayName(isoDate: String): String {
+    val date = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ITALIAN).parse(isoDate) ?: return ""
+    return java.text.SimpleDateFormat("EEE", Locale.ITALIAN).format(date)
+}

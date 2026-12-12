@@ -210,12 +210,12 @@ class RecorderService : Service() {
                 it.status == RecStatus.RECORDING || (it.status == RecStatus.PENDING && Recordings.startAt(it, s) <= now)
             }
             if (!due) { RecAlarm.arm(app); return }
-            runCatching { app.startForegroundService(Intent(app, RecorderService::class.java)) }
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(app, Intent(app, RecorderService::class.java)) }
                 .onFailure { Log.w(Recordings.TAG, "Servizio non avviato: ${it.message}") }
         }
 
         fun stop(context: Context, id: String) {
-            runCatching { context.startForegroundService(Intent(context, RecorderService::class.java).putExtra(EXTRA_STOP, id)) }
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(context, Intent(context, RecorderService::class.java).putExtra(EXTRA_STOP, id)) }
         }
     }
 }

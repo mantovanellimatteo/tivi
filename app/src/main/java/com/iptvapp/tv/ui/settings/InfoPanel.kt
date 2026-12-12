@@ -64,8 +64,12 @@ fun InfoPanel(focusAction: Boolean = false) {
             is State.Available -> "È disponibile la versione ${s.info.version}."
             is State.Downloading -> "Download della versione ${s.info.version}: ${(s.progress * 100).toInt()}%"
             is State.Ready -> if (canInstall) "Versione ${s.info.version} pronta: avvio dell'installazione…"
-                else "Versione ${s.info.version} scaricata. Per installarla consenti a TiVì di installare app " +
-                    "(Impostazioni › App › Sicurezza e limitazioni › Origini sconosciute), poi torna qui."
+                else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+                    "Versione ${s.info.version} scaricata. Per installarla consenti a TiVì di installare app " +
+                        "(Impostazioni › App › Sicurezza e limitazioni › Origini sconosciute), poi torna qui."
+                // Fino ad Android 7.1 il permesso è uno solo, per tutte le app.
+                else "Versione ${s.info.version} scaricata. Per installarla attiva le origini sconosciute " +
+                    "(Impostazioni › Sicurezza e limitazioni › Origini sconosciute), poi torna qui."
             is State.Installing -> "Conferma l'installazione nella schermata di sistema. Al termine riapri TiVì."
             is State.Error -> s.message
         }

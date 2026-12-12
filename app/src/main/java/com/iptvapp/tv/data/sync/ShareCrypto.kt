@@ -1,6 +1,7 @@
 package com.iptvapp.tv.data.sync
 
-import java.util.Base64
+import okio.ByteString.Companion.decodeBase64
+import okio.ByteString.Companion.toByteString
 import kotlinx.serialization.Serializable
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -37,11 +38,29 @@ object ShareCrypto {
         val m = material(cfg)
         val id = m.hashCode().toString() + ":" + b64(salt)
         return keys.getOrPut(id) {
-            val spec = PBEKeySpec(m.toCharArray(), salt, ITERATIONS, 256)
-            val raw = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            spec.clearPassword()
+            val raw = runCatching {
+                val spec = PBEKeySpec(m.toCharArray(), salt, ITERATIONS, 256)
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.also { spec.clearPassword() }
+            }.getOrElse { pbkdf2Sha256(m.toByteArray(Charsets.UTF_8), salt, ITERATIONS) } // Android 7.1: non c'è nel sistema
             SecretKeySpec(raw, "AES")
         }
+    }
+
+    /**
+     * PBKDF2-HMAC-SHA256 per una chiave da 32 byte (un solo blocco), come da RFC 8018. Serve fino ad
+     * Android 7.1, dove il sistema non lo offre; dà gli stessi byte, quindi le TV si leggono a vicenda.
+     */
+    internal fun pbkdf2Sha256(password: ByteArray, salt: ByteArray, iterations: Int): ByteArray {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(password, "HmacSHA256")) }
+        mac.update(salt)
+        mac.update(byteArrayOf(0, 0, 0, 1)) // indice del blocco
+        var u = mac.doFinal()
+        val out = u.copyOf()
+        repeat(iterations - 1) {
+            u = mac.doFinal(u)
+            for (i in out.indices) out[i] = (out[i].toInt() xor u[i].toInt()).toByte()
+        }
+        return out
     }
 
     fun seal(cfg: ShareConfig, plain: ByteArray): Sealed {
@@ -59,6 +78,7 @@ object ShareCrypto {
         return c.doFinal(unb64(s.data))
     }
 
-    private fun b64(b: ByteArray): String = Base64.getEncoder().encodeToString(b)
-    private fun unb64(s: String): ByteArray = Base64.getDecoder().decode(s)
+    // Base64 di okio (già presente con OkHttp): stesso formato di java.util.Base64, che però c'è solo da Android 8.
+    private fun b64(b: ByteArray): String = b.toByteString().base64()
+    private fun unb64(s: String): ByteArray = s.decodeBase64()?.toByteArray() ?: throw IllegalArgumentException("Base64 non valido")
 }

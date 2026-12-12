@@ -150,12 +150,15 @@ class Updater(private val app: IptvApp) {
     }
 
     /** Serve il permesso "installa app sconosciute" per TiVì (lo si concede una volta dalle impostazioni di sistema). */
-    fun canInstall(): Boolean = app.packageManager.canRequestPackageInstalls()
+    fun canInstall(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.packageManager.canRequestPackageInstalls()
+        // Fino ad Android 7.1 il permesso è l'interruttore generale "Origini sconosciute".
+        else @Suppress("DEPRECATION") (Settings.Secure.getInt(app.contentResolver, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1)
 
     /** Apre la schermata di sistema del permesso; su alcune TV manca e si ripiega sulle impostazioni di sicurezza. */
     fun openInstallPermission(context: Context) {
-        val intents = listOf(
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")),
+        val intents = listOfNotNull(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")) else null,
             Intent(Settings.ACTION_SECURITY_SETTINGS),
             Intent(Settings.ACTION_SETTINGS),
         )
