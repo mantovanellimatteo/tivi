@@ -118,9 +118,12 @@ fun ProgressLine(progress: Float, modifier: Modifier = Modifier, color: Color = 
 }
 
 @Composable
-fun PosterCard(title: String, image: String?, focusKey: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+fun PosterCard(
+    title: String, image: String?, focusKey: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null, focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+) {
     Column(modifier.width(CardSize.PosterW)) {
-        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, modifier = Modifier.size(CardSize.PosterW, CardSize.PosterH)) {
+        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusRequester = focusRequester, modifier = Modifier.size(CardSize.PosterW, CardSize.PosterH)) {
             ArtPlaceholder(title.hashCode(), title, Modifier.fillMaxSize(), shape = AppShapes.Card)
             RemoteImage(image, CardSize.PosterW, CardSize.PosterH, Modifier.fillMaxSize(), radius = CardSize.CardRadius)
         }

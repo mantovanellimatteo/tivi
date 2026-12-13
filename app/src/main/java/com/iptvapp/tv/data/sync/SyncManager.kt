@@ -272,6 +272,7 @@ class SyncManager(private val app: IptvApp) {
             "tmdbKey" to { a, b -> a.copy(tmdbKey = b.tmdbKey) },
             "omdbKey" to { a, b -> a.copy(omdbKey = b.omdbKey) },
             "favorites" to { a, b -> a.copy(favorites = b.favorites) },
+            "watchlist" to { a, b -> a.copy(watchlist = b.watchlist) },
             "groupOrder" to { a, b -> a.copy(groupOrder = b.groupOrder) },
             "channelOrder" to { a, b -> a.copy(channelOrder = b.channelOrder) },
             "hideDashChannels" to { a, b -> a.copy(hideDashChannels = b.hideDashChannels) },

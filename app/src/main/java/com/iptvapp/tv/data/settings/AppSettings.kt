@@ -54,6 +54,8 @@ data class AppSettings(
     val omdbKey: String = "",
     /** Canali live preferiti, nell'ordine scelto (gruppo "Preferiti", mostrato per primo). */
     val favorites: List<String> = emptyList(),
+    /** Film e serie "da guardare" (id dei contenuti), dal più vecchio al più recente. */
+    val watchlist: List<String> = emptyList(),
     /** Ordine scelto dei gruppi: tipo (ContentKind, come testo) → nomi. I gruppi non elencati seguono nell'ordine della playlist. */
     val groupOrder: Map<String, List<String>> = emptyMap(),
     /** Ordine scelto dei canali live: nome del gruppo → id dei canali. */
@@ -189,6 +191,9 @@ class SettingsRepository(context: Context) {
         s.copy(favorites = if (favorite) (s.favorites - id) + id else s.favorites - id)
     }
     suspend fun setFavorites(ids: List<String>) = update("favorites") { it.copy(favorites = ids) }
+    suspend fun addToWatchlist(id: String) = update("watchlist") { s -> s.copy(watchlist = (s.watchlist - id) + id) }
+    /** Toglie tutti gli id dello stesso titolo (vedi Watchlist.idsFor). */
+    suspend fun removeFromWatchlist(ids: Set<String>) = update("watchlist") { s -> s.copy(watchlist = s.watchlist - ids) }
     suspend fun setGroupOrder(kind: Int, names: List<String>) = update("groupOrder") { it.copy(groupOrder = it.groupOrder + (kind.toString() to names)) }
     suspend fun setChannelOrder(group: String, ids: List<String>) = update("channelOrder") { it.copy(channelOrder = it.channelOrder + (group to ids)) }
     suspend fun setHideDashChannels(hide: Boolean) = update("hideDashChannels") { it.copy(hideDashChannels = hide) }

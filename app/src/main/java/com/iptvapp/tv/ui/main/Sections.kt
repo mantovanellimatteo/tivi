@@ -52,12 +52,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.DeleteSweep
 import com.iptvapp.tv.data.user.HistoryEntity
 import com.iptvapp.tv.data.user.PlayKind
@@ -237,10 +239,11 @@ private val emptyText = listOf(
 /** Bersaglio del menu "tieni premuto OK". */
 private sealed interface MenuTarget {
     class Channel(val ch: ChannelEntity) : MenuTarget
-    class Group(val kind: Int, val name: String) : MenuTarget
     /** [focusNeighbour]: mette a fuoco la card accanto nella riga (false se non ce n'è). */
     class Progress(val p: ProgressEntity, val focusNeighbour: suspend () -> Boolean = { false }) : MenuTarget
     class Recent(val h: HistoryEntity) : MenuTarget
+    /** Film o serie: "Da guardare" e nascondi categoria. [focusNeighbour] come per [Progress]. */
+    class Vod(val v: VodEntity, val focusNeighbour: (suspend () -> Boolean)? = null) : MenuTarget
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -267,6 +270,7 @@ fun SectionContent(
     val app = LocalContext.current.app
     val dao = app.db.content()
     val settings = rememberAppSettings()
+    val watchEntries = com.iptvapp.tv.data.watch.rememberWatchEntries()
     val rows = rowsFor(index, ctx, dao, settings)
     val heroState = heroFor(index, ctx, dao, settings)
     val hero = heroState.hero
@@ -281,6 +285,27 @@ fun SectionContent(
             action()
             delay(250)
             runCatching { contentFocus.requestFocus() }
+        }
+    }
+
+    /**
+     * Toglie una card da "Continua a guardare" o "Da guardare" ([rowKey]). Prima il fuoco va sulla card
+     * accanto, o sulla riga sotto se era l'ultima ([focusNeighbour]); poi la rimozione. Se la riga sparisce,
+     * la pagina si sposterebbe e la card a fuoco finirebbe mezza fuori schermo: si rimette la riga sotto
+     * dov'era.
+     */
+    suspend fun removeFromRow(rowKey: String, focusNeighbour: suspend () -> Boolean, remove: suspend () -> Unit) {
+        val moved = focusNeighbour()
+        delay(400) // fine dello scorrimento verso la card a fuoco
+        val info = listState.layoutInfo.visibleItemsInfo
+        val row = info.firstOrNull { it.key == rowKey }?.index
+        val anchor = row?.let { r -> info.firstOrNull { it.index > r && it.size > 0 } }
+        remove()
+        if (!moved) { delay(250); runCatching { contentFocus.requestFocus() }; return }
+        if (anchor != null) {
+            kotlinx.coroutines.android.awaitFrame(); kotlinx.coroutines.android.awaitFrame()
+            if (listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == anchor.index }?.offset != anchor.offset)
+                listState.scrollToItem(anchor.index, -anchor.offset)
         }
     }
 
@@ -322,6 +347,12 @@ fun SectionContent(
                 SectionIndex.SERIES -> item(key = "continue") {
                     ContinueRow(prefix, listOf(PlayKind.EPISODE), onPlay, onClear = { clear(listOf(PlayKind.EPISODE)) }) { p, next -> menu = MenuTarget.Progress(p, next) }
                 }
+            }
+            // "Da guardare", subito sotto "Continua a guardare".
+            watchKinds(index)?.let { kinds ->
+                item(key = "watchlist") { WatchlistRow(prefix, kinds, onOpenItem) { v, next -> menu = MenuTarget.Vod(v, next) } }
+            }
+            when (index) {
                 SectionIndex.LIVE -> item(key = "recent") {
                     RecentChannelsRow(prefix, onOpenChannel, onClear = { clear(null) }) { menu = MenuTarget.Recent(it) }
                 }
@@ -334,7 +365,7 @@ fun SectionContent(
             items(rows.orEmpty(), key = { it.key }) { spec ->
                 when (spec) {
                     is RowSpec.Channels -> ChannelRow(spec, ctx, prefix, if (spec.catchup) catchupNav::channel else onOpenChannel, onMenu = { menu = MenuTarget.Channel(it) })
-                    is RowSpec.Vod -> VodRow(spec, ctx, prefix, onOpenItem, onMenu = { v -> menu = MenuTarget.Group(v.kind, v.groupName) })
+                    is RowSpec.Vod -> VodRow(spec, ctx, prefix, onOpenItem, onMenu = { v -> menu = MenuTarget.Vod(v) })
                 }
             }
         }
@@ -352,31 +383,38 @@ fun SectionContent(
             ),
             onDismiss = { menu = null },
         )
-        is MenuTarget.Group -> ActionDialog(
-            m.name, if (m.kind == ContentKind.SERIES) "Categoria di serie TV" else "Categoria di film",
-            listOf(
-                DialogAction("Nascondi categoria", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.kind, m.name, true) } },
-                DialogAction("Annulla", null) {},
-            ),
-            onDismiss = { menu = null },
-        )
         is MenuTarget.Progress -> ActionDialog(
             m.p.title, m.p.subtitle,
             listOf(
                 // Il fuoco resta nella riga, sulla card accanto: tornando sul banner un OK in più farebbe partire un altro titolo.
                 DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.Close) {
-                    scope.launch {
-                        // Prima il fuoco sulla card accanto, poi la rimozione: se sparisse la card a fuoco,
-                        // il fuoco scivolerebbe sulla riga sotto o sul banner.
-                        val moved = m.focusNeighbour()
-                        app.userDb.user().clearProgressItem(m.p.itemId)
-                        if (!moved) { delay(250); runCatching { contentFocus.requestFocus() } }
-                    }
+                    scope.launch { removeFromRow("continue", m.focusNeighbour) { app.userDb.user().clearProgressItem(m.p.itemId) } }
                 },
                 DialogAction("Annulla", null) {},
             ),
             onDismiss = { menu = null },
         )
+        is MenuTarget.Vod -> {
+            val listedIds = com.iptvapp.tv.data.watch.Watchlist.idsFor(m.v, watchEntries, settings.watchlist)
+            val listed = listedIds.isNotEmpty()
+            ActionDialog(
+                TitleCleaner.display(m.v.name), m.v.groupName,
+                listOfNotNull(
+                    if (listed) DialogAction("Togli da Da guardare", Icons.Rounded.Close) {
+                        scope.launch {
+                            val remove = suspend { app.settings.removeFromWatchlist(listedIds) }
+                            // Da una riga di categoria la card resta dov'è: il fuoco non si sposta.
+                            m.focusNeighbour?.let { removeFromRow("watchlist", it, remove) } ?: remove()
+                        }
+                    } else DialogAction("Aggiungi a Da guardare", Icons.Rounded.BookmarkBorder) {
+                        scope.launch { app.settings.addToWatchlist(m.v.id) }
+                    },
+                    DialogAction("Nascondi categoria «${m.v.groupName}»", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.v.kind, m.v.groupName, true) } },
+                    DialogAction("Annulla", null) {},
+                ),
+                onDismiss = { menu = null },
+            )
+        }
         is MenuTarget.Recent -> ActionDialog(
             m.h.name, "Canali recenti",
             listOf(
@@ -431,6 +469,51 @@ private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpe
     }
 }
 
+private fun watchKinds(index: Int): Set<Int>? = when (index) {
+    SectionIndex.HOME -> setOf(ContentKind.MOVIE, ContentKind.SERIES)
+    SectionIndex.MOVIES -> setOf(ContentKind.MOVIE)
+    SectionIndex.SERIES -> setOf(ContentKind.SERIES)
+    else -> null
+}
+
+/** "Da guardare": film e serie messi da parte, l'ultimo aggiunto per primo. Sincronizzata tra le TV. */
+@Composable
+private fun WatchlistRow(prefix: String, kinds: Set<Int>, onOpen: (String) -> Unit, onMenu: (VodEntity, suspend () -> Boolean) -> Unit) {
+    val app = LocalContext.current.app
+    val ids = rememberAppSettings().watchlist
+    val items by produceState<List<VodEntity>>(emptyList(), ids, kinds) {
+        val order = ids.withIndex().associate { (i, id) -> id to i }
+        // Contenuti di un'altra sorgente (o spariti dalla playlist) non ci sono: semplicemente non si vedono.
+        val found = if (ids.isEmpty()) emptyList() else app.db.content().vodByIds(ids).filter { it.kind in kinds }.sortedByDescending { order[it.id] ?: -1 }
+        // Lo stesso titolo aggiunto da due categorie diverse: una copertina sola.
+        value = found.fold(emptyList()) { acc, v -> if (acc.any { com.iptvapp.tv.data.watch.Watchlist.same(it, v) }) acc else acc + v }
+    }
+    val list = items
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    if (list.isEmpty()) return
+    ContentRow("Da guardare") {
+        items(list, key = { it.id }) { v ->
+            PosterCard(
+                TitleCleaner.display(v.name), v.poster, "$prefix/watchlist/${v.id}", onClick = { onOpen(v.id) },
+                focusRequester = requesters.getOrPut(v.id) { FocusRequester() },
+                onLongClick = {
+                    val i = list.indexOf(v)
+                    val neighbour = (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.id
+                    onMenu(v) {
+                        androidx.compose.runtime.snapshotFlow { window.isWindowFocused }.first { it }
+                        kotlinx.coroutines.android.awaitFrame()
+                        // Era l'ultima: la riga sparisce, il fuoco scende alla riga sotto (non sul banner).
+                        val target = neighbour?.let { requesters[it] } ?: return@onMenu focusManager.moveFocus(FocusDirection.Down)
+                        runCatching { target.requestFocus() }.getOrDefault(false)
+                    }
+                },
+            )
+        }
+    }
+}
+
 /** "Continua a guardare": film ed episodi iniziati, il più recente per primo; di una serie solo l'ultimo episodio. */
 @Composable
 private fun ContinueRow(prefix: String, kinds: List<Int>, onPlay: (String) -> Unit, onClear: () -> Unit, onMenu: (ProgressEntity, suspend () -> Boolean) -> Unit) {
@@ -440,6 +523,7 @@ private fun ContinueRow(prefix: String, kinds: List<Int>, onPlay: (String) -> Un
     val list = remember(all) { all.distinctBy { it.parentId ?: it.itemId }.take(20) }
     val requesters = remember { HashMap<String, FocusRequester>() }
     val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     if (list.isEmpty()) return
     ContentRow("Continua a guardare", action = { ClearButton(onClear) }) {
         items(list, key = { it.itemId }) { p ->
@@ -452,10 +536,11 @@ private fun ContinueRow(prefix: String, kinds: List<Int>, onPlay: (String) -> Un
                     val i = list.indexOf(p)
                     val neighbour = (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.itemId
                     onMenu(p) {
-                        val target = neighbour?.let { requesters[it] } ?: return@onMenu false
                         // Il menu è una finestra a parte: si aspetta che la pagina riabbia il fuoco, poi lo si sposta.
                         androidx.compose.runtime.snapshotFlow { window.isWindowFocused }.first { it }
                         kotlinx.coroutines.android.awaitFrame()
+                        // Era l'ultima: la riga sparisce, il fuoco scende alla riga sotto (non sul banner).
+                        val target = neighbour?.let { requesters[it] } ?: return@onMenu focusManager.moveFocus(FocusDirection.Down)
                         runCatching { target.requestFocus() }.getOrDefault(false)
                     }
                 },

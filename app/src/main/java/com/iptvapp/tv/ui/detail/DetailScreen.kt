@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -224,6 +226,19 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
                 // Serie: il player sceglie l'episodio (ultimo iniziato o successivo). Film: riprende dal punto salvato.
                 PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (series || resume != null) -1 else 0) }, focusRequester = playFocus, onFocus = onHeaderFocus)
                 if (resume != null) PillButton("Dall'inizio", Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) }, onFocus = onHeaderFocus)
+                val app = context.app
+                val listedIds = com.iptvapp.tv.data.watch.Watchlist.idsFor(
+                    v, com.iptvapp.tv.data.watch.rememberWatchEntries(), com.iptvapp.tv.ui.components.rememberAppSettings().watchlist,
+                )
+                val listed = listedIds.isNotEmpty()
+                PillButton(
+                    if (listed) "Nella lista" else "Da guardare",
+                    if (listed) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    onFocus = onHeaderFocus,
+                    onClick = {
+                        app.appScope.launch { if (listed) app.settings.removeFromWatchlist(listedIds) else app.settings.addToWatchlist(v.id) }
+                    },
+                )
                 m?.trailerKey?.let { key ->
                     val label = when (m.trailerLang) { "it" -> "Trailer"; "en" -> "Trailer (EN)"; else -> "Trailer" }
                     PillButton(label, Icons.Rounded.Movie, onFocus = onHeaderFocus, onClick = {

@@ -134,7 +134,20 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
     }
 
     LaunchedEffect(Unit) {
-        session.resumeFactory = { rel -> itemAt(base + rel) }
+        // Dopo un errore si riapre dal minuto in corso (i server vogliono minuti interi). Se l'errore si
+        // ripete nello stesso punto, ripartire ancora da lì creerebbe un giro infinito (stesso blocco
+        // ripetuto ogni 30–40 s): si salta al minuto successivo.
+        var lastFailAt = -1L
+        session.resumeFactory = { rel ->
+            val at = base + rel
+            val again = lastFailAt >= 0 && kotlin.math.abs(at - lastFailAt) < 20_000
+            lastFailAt = at
+            val next = at + MIN - Math.floorMod(start + at, MIN)
+            if (again && next < length - 5_000) {
+                android.util.Log.i(PlaybackSession.TAG, "Errore di nuovo a ${formatTime(at)}: si salta al minuto successivo")
+                itemAt(next)
+            } else itemAt(at)
+        }
         open(0)
     }
     LaunchedEffect(controls, seekTarget) {
@@ -167,7 +180,12 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
         val cur = seekTarget ?: (base + player.currentPosition)
         seekPresses++
         val step = when { seekPresses > 12 -> 5 * MIN; seekPresses > 5 -> 2 * MIN; else -> 30_000L }
-        seekTarget = (cur + dir * step).coerceIn(0, length - 5_000)
+        var target = cur + dir * step
+        // Il server parte solo da minuti interi: un salto avanti che resta nel minuto già aperto
+        // ricomincerebbe da capo quel minuto (da 0:10, +30 s → si riparte da 0:00). Si va al minuto dopo.
+        val minuteOf = { t: Long -> t - Math.floorMod(start + t, MIN) }
+        if (dir > 0 && minuteOf(target) <= base) target = minuteOf(cur) + MIN
+        seekTarget = target.coerceIn(0, length - 5_000)
         show()
     }
     fun togglePlay() {
