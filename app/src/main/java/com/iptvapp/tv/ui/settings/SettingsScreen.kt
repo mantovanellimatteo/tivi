@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
@@ -59,14 +60,16 @@ private val categories = listOf(
     Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
     Category("Avvio e spegnimento", Icons.Rounded.PowerSettingsNew, "Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento."),
     Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e aggiornamenti."),
+    Category("Tutorial", Icons.Rounded.School, "Rivedi la guida a fumetti su come si usa TiVì."),
 )
 
 /** Impostazioni a due colonne: categorie a sinistra, dettaglio a destra (stile Google TV). */
 @Composable
-fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, initialCategory: Int = 0) {
+fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTutorial: () -> Unit = {}, initialCategory: Int = 0) {
     var current by rememberSaveable { mutableIntStateOf(initialCategory) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocus() }
+    // Anche tornando da una schermata aperta da qui (tutorial, sorgente): il fuoco riprende la voce di prima.
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
     Row(Modifier.fillMaxSize()) {
         Column(
@@ -80,7 +83,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
             Spacer(Modifier.height(20.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(categories) { i, c ->
-                    SettingsEntry(c, selected = i == current, onFocus = { current = i }, requester = if (i == initialCategory) first else null)
+                    SettingsEntry(c, selected = i == current, onFocus = { current = i }, requester = if (i == current) first else null)
                 }
             }
         }
@@ -94,7 +97,8 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, init
                 5 -> SharePanel()
                 6 -> AppearancePanel()
                 7 -> StartupPanel()
-                else -> InfoPanel(focusAction = initialCategory == 8)
+                8 -> InfoPanel(focusAction = initialCategory == 8)
+                else -> TutorialPanel(onTutorial)
             }
         }
     }
@@ -125,5 +129,16 @@ private fun SettingsEntry(c: Category, selected: Boolean, onFocus: () -> Unit, r
             Spacer(Modifier.width(14.dp))
             Text(c.title, style = MaterialTheme.typography.titleMedium, color = fg)
         }
+    }
+}
+
+@Composable
+private fun TutorialPanel(onStart: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Tutorial", style = MaterialTheme.typography.headlineMedium)
+        Text("Una guida a fumetti, scheda per scheda: cambiare canale, recenti e preferiti, guida TV e catchup, " +
+            "film e serie da guardare, gruppi da nascondere o riordinare, registrazioni, telefono e share, aggiornamenti.",
+            style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.width(620.dp))
+        com.iptvapp.tv.ui.components.PillButton("Avvia il tutorial", Icons.Rounded.School, onClick = onStart, modifier = Modifier.padding(top = 4.dp))
     }
 }

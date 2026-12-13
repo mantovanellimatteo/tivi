@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,12 @@ fun HomeRoot(
             onRetry = { Refresh.runNow(context) },
             onSettings = onSettings,
         )
+        return
+    }
+    // Tutorial: una volta sola, appena la playlist è pronta (anche a chi aggiorna l'app).
+    var tutorial by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.iptvapp.tv.ui.tutorial.Tutorial.pending(context)) }
+    if (tutorial) {
+        com.iptvapp.tv.ui.tutorial.TutorialScreen(onDone = { com.iptvapp.tv.ui.tutorial.Tutorial.markSeen(context); tutorial = false })
         return
     }
     MainScreen(

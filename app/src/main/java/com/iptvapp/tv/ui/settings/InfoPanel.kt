@@ -89,20 +89,22 @@ fun InfoPanel(focusAction: Boolean = false) {
         LaunchedEffect(focusAction, hasAction, st::class) {
             if (hasAction && (focusAction || panelFocused)) runCatching { awaitFrame(); action.requestFocus() }
         }
-        // Un solo pulsante principale che cambia testo e azione: sostituirlo farebbe perdere il fuoco.
-        val main: Triple<String, androidx.compose.ui.graphics.vector.ImageVector, () -> Unit>? = when (val s = st) {
+        // Un solo pulsante principale che cambia testo e azione, anche "Cerca aggiornamenti": sostituirlo
+        // farebbe perdere il fuoco, che finirebbe sulla prima categoria (e il pannello cambierebbe).
+        val main: Triple<String, androidx.compose.ui.graphics.vector.ImageVector, () -> Unit> = when (val s = st) {
             is State.Available -> Triple("Scarica e installa", Icons.Rounded.Download) { scope.launch { updater.download(s.info) } }
             is State.Downloading -> Triple("Download in corso…", Icons.Rounded.Download) {}
             is State.Ready -> if (canInstall) Triple("Installa", Icons.Rounded.InstallMobile) { scope.launch { updater.install() } }
                 else Triple("Apri impostazioni", Icons.Rounded.Settings) { updater.openInstallPermission(context) }
             is State.Installing -> Triple("In attesa di conferma…", Icons.Rounded.InstallMobile) {}
-            is State.Error -> if (s.info != null) Triple("Riprova", Icons.Rounded.Refresh) { scope.launch { updater.download(s.info) } } else null
-            else -> null
+            is State.Error -> if (s.info != null) Triple("Riprova", Icons.Rounded.Refresh) { scope.launch { updater.download(s.info) } }
+                else Triple("Cerca aggiornamenti", Icons.Rounded.Refresh) { scope.launch { updater.check() } }
+            State.Checking -> Triple("Controllo in corso…", Icons.Rounded.Refresh) {}
+            State.Idle, State.UpToDate -> Triple("Cerca aggiornamenti", Icons.Rounded.Refresh) { scope.launch { updater.check() } }
         }
         Row(Modifier.padding(top = 4.dp).onFocusChanged { if (it.hasFocus) panelFocused = true }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (main != null) PillButton(main.first, main.second, onClick = main.third, focusRequester = action)
+            PillButton(main.first, main.second, onClick = main.third, focusRequester = action)
             if (st is State.Ready && !canInstall) PillButton("Installa", Icons.Rounded.InstallMobile, onClick = { scope.launch { updater.install() } })
-            if (main == null) PillButton("Cerca aggiornamenti", Icons.Rounded.Refresh, onClick = { scope.launch { updater.check() } })
         }
 
         val notes = when (val s = st) {
