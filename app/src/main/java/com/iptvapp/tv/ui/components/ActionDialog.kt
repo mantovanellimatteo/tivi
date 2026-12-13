@@ -1,5 +1,13 @@
 package com.iptvapp.tv.ui.components
 
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,8 +47,17 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }
+        // Aperto tenendo premuto OK: le ripetizioni e il rilascio di quel tasto non devono premere il primo
+        // pulsante. OK vale solo dopo una pressione nuova, iniziata con il menu già aperto.
+        var okArmed by remember { mutableStateOf(false) }
         Column(
-            Modifier.width(520.dp).background(AppColors.SurfaceHigh, AppShapes.CardLarge).padding(28.dp),
+            Modifier
+                .onPreviewKeyEvent { ev ->
+                    if (ev.key != Key.DirectionCenter && ev.key != Key.Enter && ev.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                    if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) okArmed = true
+                    !okArmed
+                }
+                .width(520.dp).background(AppColors.SurfaceHigh, AppShapes.CardLarge).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
