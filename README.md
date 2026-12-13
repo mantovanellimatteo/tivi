@@ -5,7 +5,7 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - Sorgenti **M3U** o **Xtream Codes**, con aggiornamento periodico
 - **Live TV** con zapping, pannelli rapidi e **Guida TV** (XMLTV) a griglia
 - **Catchup**: rivedi i programmi passati dalla guida o dalla sezione dedicata
-- **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer), ripresa della visione e stagioni ed episodi a portata di ▼ nel player
+- **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer), ripresa della visione, lista **Da guardare** e stagioni ed episodi a portata di ▼ nel player
 - **Canali e gruppi**: nascondi, riordina, preferiti (anche al volo da player, guida e Live TV)
 - **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
@@ -14,7 +14,7 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Come accendere la TV**: all'apertura riparte l'ultimo canale visto
 - **Salvaschermo** con le ultime aggiunte, orologio e meteo, e **timer di spegnimento** (con HDMI-CEC spegne anche il televisore)
 - **Registrazioni sulla share**: dalla diretta, programmate dalla guida (anche con la TV in standby), download dal catchup e tutti gli episodi di una serie
-- Funziona anche su **telefoni e tablet** Android, in orizzontale e con comandi a tocco
+- Funziona da **Android 7.1** in su, anche su **telefoni e tablet**, in orizzontale e con comandi a tocco
 
 <p>
   <img src="docs/screenshots/per-te-2.jpg" width="49%" alt="Per te">
@@ -66,17 +66,24 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.4.0
+- **Lista "Da guardare"**: nella scheda di un film o di una serie il pulsante "Da guardare" lo mette da parte; dalle righe basta tenere premuto OK su una copertina. La riga "Da guardare" compare sotto "Continua a guardare" in Per te, Film e Serie TV, ed è condivisa fra le TV collegate alla share. Lo stesso titolo presente in più categorie conta una volta sola.
+- **Android 7.1 e successivi**: l'app ora si installa anche sui box più vecchi (prima serviva Android 9). Su quei dispositivi i canali 4K/HEVC potrebbero non vedersi, se il box non li decodifica.
+- Catchup: corretto il blocco che si ripeteva ogni 30–40 secondi (fermo immagine e audio che ricominciava): se il flusso si blocca due volte nello stesso punto, la riproduzione salta al minuto successivo.
+- Catchup: ▶ fa sempre avanzare. Prima un singolo salto di 30 secondi ricominciava da capo il minuto in corso.
+- Togliendo una copertina da "Continua a guardare" o "Da guardare", se era l'ultima il fuoco scende alla riga sotto invece di finire su "Riproduci" in evidenza.
+
 ### 0.3.4
 - Corretto il blocco della lista canali nella diretta: scorrendo i gruppi con ▼, arrivati al gruppo del canale in visione la selezione spariva e il pannello non rispondeva più alle frecce.
 - Con ◀ dai canali ai gruppi, il fuoco entra sul gruppo del canale in visione invece che sul primo.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.3.3)</summary>
 
 ### 0.3.3
 - **Stagioni ed episodi nel player**: mentre guardi una serie, ▼ apre l'elenco delle stagioni e degli episodi, partendo da quello in visione. Gli episodi visti hanno ✓, quelli iniziati la barra di avanzamento; OK ne avvia un altro dal punto in cui l'avevi lasciato. In cima c'è "Audio, sottotitoli e formato". Sul telefono c'è il pulsante "Episodi".
 - Titoli degli episodi più leggibili: niente più serie, anno e codice ripetuti dal fornitore ("Serie - Titolo (2008) - S01E03 - Nome" diventa "Nome").
 - Dopo "Rimuovi da Continua a guardare" il fuoco resta nella riga, sulla scheda accanto, invece di finire sul pulsante "Riproduci" in evidenza.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.3.2)</summary>
 
 ### 0.3.2
 - **Impostazioni › Riproduzione** (prima vuota):
