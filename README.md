@@ -67,16 +67,19 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.4.3
+- Guida TV che smetteva di aggiornarsi: con un link Xtream incollato come playlist M3U, se il server Xtream non rispondeva l'app ripiegava sulla semplice playlist, che spesso non indica la guida, e la guida restava ferma. Ora in quel caso usa comunque la guida del server Xtream. Succedeva soprattutto sulle TV più lente.
+
 ### 0.4.2
 - Guida TV: tenendo premuto OK su un programma, il menu si apriva e si chiudeva subito eseguendo la prima voce ("Guarda in diretta" o "Registra"). Ora il menu resta aperto e OK vale solo premendolo di nuovo. La correzione vale per tutti i menu aperti tenendo premuto OK.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.1)</summary>
 
 ### 0.4.1
 - **Tutorial a fumetti**: TiVì, un televisorino con le antenne, spiega scheda per scheda come si usa l'app, con una mini schermata d'esempio e il telecomando con i tasti da premere. Copre playlist, cambio canale, lista canali, recenti e preferiti, guida TV e catchup, "Da guardare", stagioni ed episodi, gruppi da nascondere o riordinare, contenuti per adulti, registrazioni, telefono e share, aggiornamenti. Compare una volta su ogni TV (anche a chi aggiorna) e si rivede da Impostazioni › Tutorial.
 - Impostazioni › Informazioni: dopo "Cerca aggiornamenti", se c'era una nuova versione il fuoco saltava sulla prima voce del menu e la pagina cambiava. Ora resta sul pulsante, che diventa "Scarica e installa".
 - Impostazioni: tornando da una schermata aperta da lì, il fuoco riprende la voce da cui eri partito.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.0)</summary>
 
 ### 0.4.0
 - **Lista "Da guardare"**: nella scheda di un film o di una serie il pulsante "Da guardare" lo mette da parte; dalle righe basta tenere premuto OK su una copertina. La riga "Da guardare" compare sotto "Continua a guardare" in Per te, Film e Serie TV, ed è condivisa fra le TV collegate alla share. Lo stesso titolo presente in più categorie conta una volta sola.
