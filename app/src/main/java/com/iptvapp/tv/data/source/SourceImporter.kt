@@ -35,7 +35,14 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
                     if (xt != null) {
                         // Link Xtream incollato come M3U: l'API dà dati molto più ricchi (serie, catchup).
                         runCatching { importXtream(source.copy(url = xt.server, username = xt.username, password = xt.password), progress) }
-                            .getOrElse { importM3u(source, progress) }
+                            .getOrElse { e ->
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                android.util.Log.w(TAG, "Dati Xtream non scaricati (${e.javaClass.simpleName}: ${e.message}): si usa la playlist M3U")
+                                // La playlist M3U di questi server spesso non indica la guida: senza, la guida
+                                // smetterebbe di aggiornarsi. Si usa quella del server Xtream.
+                                val m = importM3u(source, progress)
+                                if (m.epgUrl.isNullOrBlank()) m.copy(epgUrl = XtreamClient(http, xt.server, xt.username, xt.password, source.userAgent).epgUrl) else m
+                            }
                     } else importM3u(source, progress)
                 }
             }
@@ -279,5 +286,5 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
         fun stats(epg: String?) = ImportStats(channelCount, movieCount, seriesCount, epg)
     }
 
-    private companion object { const val BATCH = 1000 }
+    private companion object { const val BATCH = 1000; const val TAG = "IptvImport" }
 }
