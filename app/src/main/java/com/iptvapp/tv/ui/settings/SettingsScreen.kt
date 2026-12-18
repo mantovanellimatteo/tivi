@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -95,7 +97,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
                 3 -> MetaPanel()
                 4 -> PlaybackPanel()
                 5 -> SharePanel()
-                6 -> AppearancePanel()
+                6 -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) { AppearancePanel() }
                 7 -> StartupPanel()
                 8 -> InfoPanel(focusAction = initialCategory == 8)
                 else -> TutorialPanel(onTutorial)

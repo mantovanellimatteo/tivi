@@ -1,5 +1,13 @@
 package com.iptvapp.tv.ui.components
 
+import android.os.Build
+import android.view.WindowManager
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import com.iptvapp.tv.ui.theme.LocalPalette
+import com.iptvapp.tv.ui.theme.glassEdgeBrush
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
@@ -50,6 +58,14 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
         // Aperto tenendo premuto OK: le ripetizioni e il rilascio di quel tasto non devono premere il primo
         // pulsante. OK vale solo dopo una pressione nuova, iniziata con il menu già aperto.
         var okArmed by remember { mutableStateOf(false) }
+        val glass = LocalPalette.current.glass
+        val blur = rememberDialogBlur(glass)
+        val panel = when {
+            !glass -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge)
+            // Vetro: chiaro e trasparente sopra la schermata sfocata, fumé dove la sfocatura non c'è.
+            else -> Modifier.background(if (blur) Color(0x2EFFFFFF) else Color(0xF0141828), AppShapes.CardLarge)
+                .border(1.dp, glassEdgeBrush(), AppShapes.CardLarge)
+        }
         Column(
             Modifier
                 .onPreviewKeyEvent { ev ->
@@ -57,7 +73,7 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
                     if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) okArmed = true
                     !okArmed
                 }
-                .width(520.dp).background(AppColors.SurfaceHigh, AppShapes.CardLarge).padding(28.dp),
+                .width(520.dp).then(panel).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
@@ -78,4 +94,23 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
 fun rememberAppSettings(): AppSettings {
     val app = LocalContext.current.app
     return app.settingsState.collectAsState().value
+}
+
+/**
+ * Tema vetro: sfoca la schermata dietro il menu con la sfocatura del sistema (Android 12+, se il
+ * dispositivo la offre). È un'immagine ferma composta dal sistema: non pesa sull'app.
+ */
+@Composable
+private fun rememberDialogBlur(glass: Boolean): Boolean {
+    val view = LocalView.current
+    return remember(glass) {
+        if (!glass || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@remember false
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@remember false
+        val wm = view.context.getSystemService(WindowManager::class.java)
+        if (wm?.isCrossWindowBlurEnabled != true) return@remember false
+        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        window.attributes = window.attributes.apply { blurBehindRadius = 56 }
+        window.setDimAmount(0.3f)
+        true
+    }
 }

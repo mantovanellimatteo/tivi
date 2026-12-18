@@ -13,6 +13,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,8 @@ data class Palette(
     /** Colore brillante per gli avvisi (es. aggiornamento disponibile) e testo che ci sta sopra. */
     val bright: Color,
     val onBright: Color,
+    /** Tema "vetro": sfondo sfumato, superfici trasparenti con bordo luminoso, sfocatura dietro i menu. */
+    val glass: Boolean = false,
 ) {
     /** Colore "inchiostro" per velature e superfici leggere: bianco sui temi scuri, quasi nero su quelli chiari. */
     val ink: Color get() = if (isLight) Color(0xFF0B1220) else Color.White
@@ -89,7 +94,17 @@ object Palettes {
         focusFill = Color(0xFFFCF3EF), onFocusFill = Color(0xFF1C110E),
         bright = Color(0xFFFF6B3D), onBright = Color(0xFF2A0A00),
     )
-    val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone)
+    val Vetro = Palette(
+        "vetro", "Vetro", false,
+        background = Color(0xFF080A16),
+        surface = Color(0x14FFFFFF), surfaceHigh = Color(0x1FFFFFFF), surfaceHighest = Color(0x2EFFFFFF),
+        primary = Color(0xFF9AD8FF), onPrimary = Color(0xFF00263D), accent = Color(0xFFC9B8FF),
+        textPrimary = Color(0xFFF6F8FF), textSecondary = Color(0xFFC6CCDC), textTertiary = Color(0xFF8F97AD),
+        focusFill = Color(0xEBFFFFFF), onFocusFill = Color(0xFF0A0F24),
+        bright = Color(0xFFFFA24C), onBright = Color(0xFF2A1200),
+        glass = true,
+    )
+    val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone, Vetro)
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: Viola
 }
 
@@ -176,7 +191,7 @@ fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit)
             // il colore predefinito è quindi il testo principale del tema.
             CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides palette.textPrimary) {
                 // Fondo del tema sotto ogni schermata (la finestra di sistema ha un colore fisso).
-                Box(Modifier.fillMaxSize().background(palette.background)) { content() }
+                Box(Modifier.fillMaxSize().then(if (palette.glass) Modifier.glassBackdrop(palette) else Modifier.background(palette.background))) { content() }
             }
         }
     }
@@ -186,5 +201,36 @@ fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit)
 @Composable
 fun VideoTheme(content: @Composable () -> Unit) {
     val p = LocalPalette.current
+    // Sopra il video il vetro trasparente non si leggerebbe: vetro fumé, quasi opaco.
+    if (p.glass) {
+        val smoke = remember(p) { p.copy(surface = Color(0xD9101322), surfaceHigh = Color(0xE61A1E30), surfaceHighest = Color(0xF0262B40)) }
+        CompositionLocalProvider(LocalPalette provides smoke) { content() }
+        return
+    }
     if (!p.isLight) content() else AppTheme(Palettes.Viola.copy(primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF00213F), accent = p.accent), content)
 }
+
+/**
+ * Fondo del tema vetro: alcune macchie di colore molto sfumate su blu notte. Disegnate una volta
+ * (gradienti radiali in cache, nessuna animazione): costano quanto un fondo pieno.
+ */
+fun Modifier.glassBackdrop(p: Palette): Modifier = drawWithCache {
+    val w = size.width; val h = size.height; val r = maxOf(w, h)
+    val blobs = listOf(
+        Triple(Offset(w * 0.12f, h * 0.08f), r * 0.55f, Color(0xFF3B2B9E)),
+        Triple(Offset(w * 0.92f, h * 0.18f), r * 0.50f, Color(0xFF0E6E8C)),
+        Triple(Offset(w * 0.70f, h * 1.00f), r * 0.60f, Color(0xFF6A1F7A)),
+        Triple(Offset(w * 0.05f, h * 0.95f), r * 0.40f, Color(0xFF123E6B)),
+    ).map { (c, rad, col) -> Brush.radialGradient(listOf(col.copy(alpha = 0.55f), col.copy(alpha = 0f)), c, rad) }
+    onDrawBehind {
+        drawRect(p.background)
+        blobs.forEach { drawRect(it) }
+    }
+}
+
+/** Bordo "riflesso" del vetro: più luminoso in alto a sinistra, quasi invisibile in basso a destra. */
+fun glassEdgeBrush(strong: Boolean = false) = Brush.linearGradient(
+    0f to Color.White.copy(alpha = if (strong) 0.95f else 0.38f),
+    0.5f to Color.White.copy(alpha = if (strong) 0.55f else 0.10f),
+    1f to Color.White.copy(alpha = if (strong) 0.75f else 0.20f),
+)
