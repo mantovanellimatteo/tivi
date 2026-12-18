@@ -67,14 +67,17 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.4.4
+- Guida TV: andando indietro nel tempo, su molti canali le voci finivano una sopra l'altra e non si leggeva più niente. La guida di alcuni fornitori ripete gli stessi programmi con orari spostati di qualche minuto; ora vengono messi in fila senza sovrapposizioni, nella griglia e nell'elenco catchup del canale.
+
 ### 0.4.3
 - Guida TV che smetteva di aggiornarsi: con un link Xtream incollato come playlist M3U, se il server Xtream non rispondeva l'app ripiegava sulla semplice playlist, che spesso non indica la guida, e la guida restava ferma. Ora in quel caso usa comunque la guida del server Xtream. Succedeva soprattutto sulle TV più lente.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.2)</summary>
+
 ### 0.4.2
 - Guida TV: tenendo premuto OK su un programma, il menu si apriva e si chiudeva subito eseguendo la prima voce ("Guarda in diretta" o "Registra"). Ora il menu resta aperto e OK vale solo premendolo di nuovo. La correzione vale per tutti i menu aperti tenendo premuto OK.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.1)</summary>
 
 ### 0.4.1
 - **Tutorial a fumetti**: TiVì, un televisorino con le antenne, spiega scheda per scheda come si usa l'app, con una mini schermata d'esempio e il telecomando con i tasti da premere. Copre playlist, cambio canale, lista canali, recenti e preferiti, guida TV e catchup, "Da guardare", stagioni ed episodi, gruppi da nascondere o riordinare, contenuti per adulti, registrazioni, telefono e share, aggiornamenti. Compare una volta su ogni TV (anche a chi aggiorna) e si rivede da Impostazioni › Tutorial.
