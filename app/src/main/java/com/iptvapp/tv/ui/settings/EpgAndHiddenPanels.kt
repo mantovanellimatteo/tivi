@@ -27,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
@@ -71,8 +73,9 @@ fun EpgPanel(onEditSource: (String) -> Unit) {
     val state by remember(source.id) { app.epgDb.epg().observeState(source.id) }.collectAsState(initial = null)
     val refresh by Refresh.observe(context).collectAsState(initial = RefreshStatus(false, null))
     val fmt = remember { SimpleDateFormat("d MMM 'alle' HH:mm", Locale.ITALIAN) }
+    val scope = rememberCoroutineScope()
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Guida TV", style = MaterialTheme.typography.headlineMedium)
         Text(
             "La guida (XMLTV) arriva dalla playlist o dal server. Se non c'è, o vuoi usarne un'altra, indica il suo URL nella sorgente.",
@@ -109,5 +112,14 @@ fun EpgPanel(onEditSource: (String) -> Unit) {
             "Canali non abbinati: la guida usa il tvg-id della playlist o, in mancanza, il nome del canale. L'aggiornamento automatico segue l'intervallo scelto in Sorgenti.",
             style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
         )
+        Spacer(Modifier.height(6.dp))
+        SwitchRow(
+            "Anteprima in diretta", "Nella guida, un riquadro in alto a destra mostra il canale su cui ti fermi. Spegnila se la TV rallenta. Vale solo per questa TV.",
+            settings.guidePreview, null,
+        ) { scope.launch { app.settings.setGuidePreview(!settings.guidePreview) } }
+        if (settings.guidePreview) SwitchRow(
+            "Audio dell'anteprima", "Si sente il canale su cui ti fermi nella guida",
+            settings.guidePreviewAudio, null,
+        ) { scope.launch { app.settings.setGuidePreviewAudio(!settings.guidePreviewAudio) } }
     }
 }

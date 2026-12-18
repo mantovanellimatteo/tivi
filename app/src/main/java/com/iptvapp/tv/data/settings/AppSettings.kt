@@ -90,6 +90,9 @@ data class AppSettings(
     val netResult: com.iptvapp.tv.data.net.NetResult? = null,
     /** Fino a quando il buffer automatico resta ampio dopo blocchi ripetuti durante la visione. */
     val bufferBoostUntil: Long = 0,
+    /** Guida TV: anteprima in diretta del canale a fuoco (da spegnere sulle TV lente) e con audio. */
+    val guidePreview: Boolean = true,
+    val guidePreviewAudio: Boolean = false,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
@@ -208,6 +211,8 @@ class SettingsRepository(context: Context) {
     suspend fun setBufferMode(mode: String) = update("bufferMode") { it.copy(bufferMode = mode) }
     suspend fun setNetResult(r: com.iptvapp.tv.data.net.NetResult) = update("netResult") { it.copy(netResult = r) }
     suspend fun setBufferBoostUntil(t: Long) = update("bufferBoostUntil") { it.copy(bufferBoostUntil = t) }
+    suspend fun setGuidePreview(on: Boolean) = update("guidePreview") { it.copy(guidePreview = on) }
+    suspend fun setGuidePreviewAudio(on: Boolean) = update("guidePreviewAudio") { it.copy(guidePreviewAudio = on) }
     suspend fun setForgetDays(days: Int) = update("forgetDays") { it.copy(forgetDays = days) }
     suspend fun setRecMargins(before: Int, after: Int) = update("recBefore", "recAfter") { it.copy(recBefore = before, recAfter = after) }
 

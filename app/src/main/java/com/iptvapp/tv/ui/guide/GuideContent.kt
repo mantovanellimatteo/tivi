@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -96,7 +98,7 @@ private val ChannelColumn = 230.dp
 
 /** Filtro speciale: solo i canali che hanno la guida. */
 private const val WITH_EPG = "\u0000epg"
-private fun groupLabel(g: String?) = when (g) { null -> "Tutti i canali"; WITH_EPG -> "Solo con guida TV"; FAVORITES_GROUP -> "Preferiti"; else -> g }
+internal fun groupLabel(g: String?) = when (g) { null -> "Tutti i canali"; WITH_EPG -> "Solo con guida TV"; FAVORITES_GROUP -> "Preferiti"; else -> g }
 
 private fun floorSlot(t: Long) = t - Math.floorMod(t, SLOT)
 
@@ -144,7 +146,12 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) { if (notice != null) { delay(3_000); notice = null } }
 
-    var groupPicker by remember { mutableStateOf(false) }
+    // Barra dei gruppi: scorrendo con ◀ ▶ il gruppo cambia dopo una breve pausa (niente ricariche a ogni tasto).
+    var pendingGroup by remember { mutableStateOf<String?>(null) }
+    var pendingSet by remember { mutableStateOf(false) }
+    LaunchedEffect(pendingGroup, pendingSet) { if (pendingSet) { delay(350); group = pendingGroup; pendingSet = false } }
+    val gridRequester = remember { FocusRequester() }
+    val barRequester = remember { FocusRequester() }
     val catchupNav = LocalCatchupNav.current
     // Registrazioni in programma o in corso, per canale (pallino rosso nella griglia).
     val recState by app.recordings.state.collectAsState()
@@ -159,6 +166,11 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     // Nella griglia la barra in alto si nasconde e la guida sale: più canali visibili.
     LaunchedEffect(gridFocused) { onImmersive(gridFocused) }
     val top by animateDpAsState(if (gridFocused) 18.dp else Spacing.TopBarHeight, tween(220), label = "guideTop")
+
+    // Anteprima in diretta: solo se attiva e se non toglie il flusso a una registrazione in corso.
+    val recBusy = settings.recConnections <= 1 && recState.items.any { it.status == RecStatus.RECORDING }
+    val preview = if (settings.guidePreview && !recBusy) rememberPreviewPlayer(settings.activeSource?.userAgent) else null
+    val open: (String) -> Unit = { id -> preview?.stop(); onOpenChannel(id) }
 
     val list = channels
     Column(modifier.fillMaxSize().padding(top = top)) {
@@ -198,6 +210,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 
             val focusedChannel = list.getOrNull(row.coerceIn(0, (list.size - 1).coerceAtLeast(0)))
             val focusedCell = focusedChannel?.let { cellAt(it, focusTime) }
+            if (preview != null) PreviewEffect(preview, focusedChannel?.takeIf { gridFocused || touch }, settings.guidePreviewAudio)
             val minTime = now - 7 * EpgImporter.DAY
             val maxTime = now + 5 * EpgImporter.DAY
 
@@ -223,8 +236,8 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
             fun activate(ch: ChannelEntity, cell: Cell) {
                 val p = cell.programme
                 when {
-                    p == null || (p.start <= now && p.stop > now) -> onOpenChannel(ch.id)
-                    p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> catchupNav.play(ch.id, p.start, p.stop)
+                    p == null || (p.start <= now && p.stop > now) -> open(ch.id)
+                    p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> { preview?.stop(); catchupNav.play(ch.id, p.start, p.stop) }
                     p.stop <= now && ch.catchupDays > 0 -> notice = "Troppo vecchio: il catchup di questo canale copre ${ch.catchupDays} giorni."
                     p.stop <= now -> notice = "Programma già andato in onda: questo canale non ha il catchup."
                     else -> progMenu = ch to p
@@ -240,7 +253,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                 val ch = item?.let { list.getOrNull(it.index) }
                 if (ch != null) {
                     val areaX = x - (Spacing.ScreenH + ChannelColumn).value * density
-                    if (areaX < 0) onOpenChannel(ch.id)
+                    if (areaX < 0) open(ch.id)
                     else {
                         val t = viewStart + (areaX / (areaWidth.value * density) * span).toLong()
                         val cell = cellAt(ch, t)
@@ -252,8 +265,14 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 
             Column(Modifier.fillMaxSize()) {
                 // Dettaglio del programma a fuoco.
-                ProgrammeInfo(focusedChannel, focusedCell?.programme, now, notice)
-                TimeHeader(viewStart, spanMin, now, groupLabel(group), onPickGroup = { groupPicker = true })
+                ProgrammeInfo(focusedChannel, focusedCell?.programme, now, notice, preview)
+                val options = listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + groups
+                GroupBar(
+                    options, if (pendingSet) pendingGroup else group, barRequester,
+                    onFocusGroup = { g -> if (g != group || pendingSet) { pendingGroup = g; pendingSet = true } },
+                    onPick = { g -> group = g; pendingSet = false; runCatching { gridRequester.requestFocus() } },
+                )
+                TimeHeader(viewStart, spanMin, now, "${list.size} canali")
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -268,6 +287,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                     }
                                 },
                         )
+                        .focusRequester(gridRequester)
                         .onFocusChanged { gridFocused = it.isFocused }
                         .onKeyEvent { ev ->
                             if (focusedChannel == null || focusedCell == null) return@onKeyEvent false
@@ -283,7 +303,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                             }
                             if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
                             when (ev.key) {
-                                Key.DirectionUp -> if (row == 0) false else { moveRow(row - 1); true }
+                                Key.DirectionUp -> { if (row == 0) runCatching { barRequester.requestFocus() } else moveRow(row - 1); true }
                                 Key.DirectionDown -> { moveRow(row + 1); true }
                                 Key.ChannelUp, Key.PageUp -> { moveRow(row - 8); true }
                                 Key.ChannelDown, Key.PageDown -> { moveRow(row + 8); true }
@@ -332,15 +352,15 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     chMenu?.let { ch ->
         ActionDialog(
             ch.name, "Nessun programma in questo orario",
-            listOf(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) }, favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" })),
+            listOf(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { open(ch.id) }, favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" })),
             onDismiss = { chMenu = null },
         )
     }
     progMenu?.let { (ch, p) ->
         val t = System.currentTimeMillis()
         val actions = buildList {
-            if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) })
-            if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction("Guarda", Icons.Rounded.PlayArrow) { catchupNav.play(ch.id, p.start, p.stop) })
+            if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { open(ch.id) })
+            if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction("Guarda", Icons.Rounded.PlayArrow) { preview?.stop(); catchupNav.play(ch.id, p.start, p.stop) })
             addAll(recActions(app, ch, p, t) { notice = it })
             add(favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" }))
         }
@@ -348,15 +368,6 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
         else ActionDialog(
             p.title, "${ch.name} · ${dayLabel(p.start, t)} ${hhmm(p.start)} – ${hhmm(p.stop)}",
             actions, onDismiss = { progMenu = null },
-        )
-    }
-    if (groupPicker) {
-        val options = listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + groups
-        ActionDialog(
-            "Mostra nella guida", null,
-            options.map { g -> DialogAction((if (g == group) "● " else "") + groupLabel(g), null) { group = g } },
-            onDismiss = { groupPicker = false },
-            focusIndex = options.indexOf(group).coerceAtLeast(0),
         )
     }
 }
@@ -390,7 +401,7 @@ private fun dayLabel(t: Long, now: Long): String {
 
 /** Area in alto: titolo, orario, episodio e trama del programma a fuoco. */
 @Composable
-private fun ProgrammeInfo(ch: ChannelEntity?, p: ChannelProgramme?, now: Long, notice: String?) {
+private fun ProgrammeInfo(ch: ChannelEntity?, p: ChannelProgramme?, now: Long, notice: String?, preview: PreviewPlayer?) {
     Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = Spacing.ScreenH), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             Text(p?.title ?: ch?.name ?: "", style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -418,22 +429,20 @@ private fun ProgrammeInfo(ch: ChannelEntity?, p: ChannelProgramme?, now: Long, n
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(820.dp),
             )
         }
+        if (preview != null) {
+            Spacer(Modifier.width(24.dp))
+            PreviewBox(preview, ch)
+        }
     }
 }
 
 @Composable
-private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, groupLabel: String, onPickGroup: () -> Unit) {
+private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, label: String) {
     Row(Modifier.fillMaxWidth().height(40.dp).padding(start = Spacing.ScreenH, bottom = 6.dp)) {
-        // Scelta del gruppo (▲ dalla prima riga della griglia).
-        FocusSurface(onClick = onPickGroup, shape = AppShapes.Pill, focusedScale = 1.04f, ringWidth = 0.dp, modifier = Modifier.width(ChannelColumn - 10.dp).fillMaxHeight()) { focused ->
-            Row(
-                Modifier.fillMaxSize().background(if (focused) AppColors.FocusFill else AppColors.tint(0.1f), AppShapes.Pill).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(groupLabel, style = MaterialTheme.typography.labelLarge, color = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(" ▾", style = MaterialTheme.typography.labelLarge, color = if (focused) AppColors.OnFocusFill else AppColors.TextSecondary)
-            }
-        }
+        Text(
+            label, style = MaterialTheme.typography.labelLarge, color = AppColors.TextTertiary, maxLines = 1,
+            modifier = Modifier.width(ChannelColumn - 10.dp).align(Alignment.CenterVertically).padding(start = 14.dp),
+        )
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
             var t = viewStart
