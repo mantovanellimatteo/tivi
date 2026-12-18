@@ -56,6 +56,7 @@ import com.iptvapp.tv.ui.components.WideCard
 import com.iptvapp.tv.ui.components.rememberVerticalPivot
 import com.iptvapp.tv.ui.theme.Spacing
 import com.iptvapp.tv.app
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -112,9 +113,11 @@ fun MainScreen(
     // Preparazione in anticipo: quando non si tocca il telecomando da un po', le altre sezioni si
     // compongono e si misurano nascoste (dati, testi, immagini pronti), una alla volta.
     var lastKey by remember { mutableLongStateOf(System.nanoTime()) }
+    val idle = LocalContext.current.app.idle
     LaunchedEffect(ctx) {
         for (i in listOf(SectionIndex.LIVE, SectionIndex.MOVIES, SectionIndex.SERIES, SectionIndex.GUIDE, SectionIndex.CATCHUP, SectionIndex.HOME)) {
-            while (System.nanoTime() - lastKey < 2_000_000_000L) delay(500)
+            // Sotto il salvaschermo non si prepara nulla: la TV resta a riposo.
+            while (System.nanoTime() - lastKey < 2_000_000_000L || idle.screensaver.value) delay(500)
             if (i !in visited) { visited.add(i); delay(1_500) }
         }
     }

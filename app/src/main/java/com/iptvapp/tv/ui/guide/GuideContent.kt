@@ -27,6 +27,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
@@ -136,7 +139,15 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 
     // Ora corrente, aggiornata ogni 30 s (linea "adesso" e programmi in onda).
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
+    // Sotto il salvaschermo o con l'app in secondo piano la guida si ferma: niente anteprima, niente aggiornamenti.
+    val screensaver by app.idle.screensaver.collectAsState()
+    val life by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val awake = !screensaver && life.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(awake) {
+        if (!awake) return@LaunchedEffect
+        now = System.currentTimeMillis()
+        while (true) { delay(30_000); now = System.currentTimeMillis() }
+    }
 
     var row by rememberSaveable(group) { mutableIntStateOf(0) }
     var focusTime by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
@@ -210,7 +221,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 
             val focusedChannel = list.getOrNull(row.coerceIn(0, (list.size - 1).coerceAtLeast(0)))
             val focusedCell = focusedChannel?.let { cellAt(it, focusTime) }
-            if (preview != null) PreviewEffect(preview, focusedChannel?.takeIf { gridFocused || touch }, settings.guidePreviewAudio)
+            if (preview != null) PreviewEffect(preview, focusedChannel?.takeIf { (gridFocused || touch) && awake }, settings.guidePreviewAudio)
             val minTime = now - 7 * EpgImporter.DAY
             val maxTime = now + 5 * EpgImporter.DAY
 
