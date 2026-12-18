@@ -49,6 +49,23 @@ data class EpgStateEntity(
     val total: Int,
 )
 
+/**
+ * Programmi di un canale senza sovrapposizioni. Le guide hanno spesso doppioni sfalsati
+ * (soprattutto nel passato): chi inizia dopo accorcia chi lo precede; chi resta vuoto sparisce.
+ */
+fun List<ChannelProgramme>.withoutOverlaps(): List<ChannelProgramme> {
+    val sorted = sortedBy { it.start }
+    val out = ArrayList<ChannelProgramme>(sorted.size)
+    for (p in sorted) {
+        while (out.isNotEmpty() && out.last().stop > p.start) {
+            val last = out.removeAt(out.size - 1)
+            if (p.start - last.start >= 60_000L) { out += last.copy(stop = p.start); break }
+        }
+        out += p
+    }
+    return out
+}
+
 /** Programma con il canale della playlist a cui appartiene. */
 data class ChannelProgramme(
     val channelId: String,

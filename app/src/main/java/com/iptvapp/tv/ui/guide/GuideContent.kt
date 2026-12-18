@@ -63,6 +63,7 @@ import com.iptvapp.tv.data.db.ChannelEntity
 import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.epg.ChannelProgramme
 import com.iptvapp.tv.data.epg.EpgImporter
+import com.iptvapp.tv.data.epg.withoutOverlaps
 import com.iptvapp.tv.ui.components.ActionDialog
 import com.iptvapp.tv.ui.rec.recActions
 import com.iptvapp.tv.ui.main.favoriteAction
@@ -180,8 +181,9 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                 val lo = (firstVisible - 10).coerceAtLeast(0)
                 val ids = list.subList(lo.coerceAtMost(list.size), (lo + 40).coerceAtMost(list.size)).map { it.id }
                 if (ids.isEmpty()) { value = emptyMap(); return@produceState }
-                value = epg.range(ids, from, to).groupBy { it.channelId }
-                android.util.Log.i("IptvEpg", "Griglia: ${value.values.sumOf { it.size }} programmi per ${value.size}/${ids.size} canali")
+                val raw = epg.range(ids, from, to)
+                value = raw.groupBy { it.channelId }.mapValues { it.value.withoutOverlaps() }
+                android.util.Log.i("IptvEpg", "Griglia: ${value.values.sumOf { it.size }} programmi (${raw.size} prima di togliere le sovrapposizioni) per ${value.size}/${ids.size} canali")
             }
 
             fun cellAt(ch: ChannelEntity, t: Long): Cell {

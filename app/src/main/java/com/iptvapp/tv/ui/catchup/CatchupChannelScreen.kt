@@ -38,6 +38,7 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.app
 import com.iptvapp.tv.data.db.ChannelEntity
 import com.iptvapp.tv.data.epg.ChannelProgramme
+import com.iptvapp.tv.data.epg.withoutOverlaps
 import com.iptvapp.tv.ui.components.FocusSurface
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.components.RemoteImage
@@ -71,7 +72,7 @@ fun CatchupChannelScreen(channelId: String) {
     var dayIndex by rememberSaveable { mutableIntStateOf(0) }
     val from = days[dayIndex]
     val slots by produceState<List<Slot>?>(null, from) {
-        val progs: List<ChannelProgramme> = app.epgDb.epg().range(listOf(c.id), from, from + DAY)
+        val progs: List<ChannelProgramme> = app.epgDb.epg().range(listOf(c.id), from, from + DAY).withoutOverlaps()
             .filter { it.start < now && it.start >= now - c.catchupDays * DAY - HOUR }
         value = if (progs.isNotEmpty()) {
             progs.sortedByDescending { it.start }.map { p ->
