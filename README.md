@@ -68,17 +68,20 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.4.6
+- Guida TV: quando partiva il salvaschermo l'anteprima in diretta continuava a suonare. Ora sotto il salvaschermo, e anche uscendo dall'app con Home, l'anteprima si ferma e chiude il flusso; riparte da sola al ritorno. Sotto il salvaschermo la TV resta a riposo: si fermano anche gli aggiornamenti della guida e la preparazione delle altre sezioni.
+
 ### 0.4.5
 - **Anteprima in diretta nella Guida TV**: fermandoti su un canale, in alto a destra parte la diretta in un piccolo riquadro (senza audio). Si spegne, o si accende l'audio, in Impostazioni › Guida TV, separatamente su ogni TV: utile su quelle più lente. Aprendo un canale l'anteprima libera subito il flusso, e non parte se una registrazione sta usando l'unica connessione dell'abbonamento.
 - **Gruppi a schede nella Guida TV**: al posto del menu a tendina, una fila di schede sopra la griglia. ▲ dalla prima riga entra sul gruppo attuale, ◀ ▶ cambiano gruppo, OK o ▼ tornano ai programmi.
 - **Nuovo tema Vetro** (Impostazioni › Aspetto): sfondo sfumato, pannelli trasparenti con un bordo luminoso e, da Android 12, la schermata sfocata dietro i menu. Sopra il video resta scuro e leggibile.
 - Impostazioni › Aspetto: l'elenco dei temi ora scorre, l'ultima voce non resta più tagliata.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.4)</summary>
+
 ### 0.4.4
 - Guida TV: andando indietro nel tempo, su molti canali le voci finivano una sopra l'altra e non si leggeva più niente. La guida di alcuni fornitori ripete gli stessi programmi con orari spostati di qualche minuto; ora vengono messi in fila senza sovrapposizioni, nella griglia e nell'elenco catchup del canale.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.3)</summary>
 
 ### 0.4.3
 - Guida TV che smetteva di aggiornarsi: con un link Xtream incollato come playlist M3U, se il server Xtream non rispondeva l'app ripiegava sulla semplice playlist, che spesso non indica la guida, e la guida restava ferma. Ora in quel caso usa comunque la guida del server Xtream. Succedeva soprattutto sulle TV più lente.
