@@ -69,6 +69,11 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.5.1
+- **Aggiornamento della playlist molto più veloce**: invece di riscrivere ogni volta tutti i canali, film e serie, l'app salva solo quelli nuovi o cambiati e toglie quelli spariti. Su un Chromecast con circa 100.000 titoli il salvataggio passa da quasi un minuto a 11–17 secondi, sia scaricando dal fornitore sia copiando dalla share.
+- Alla prima apertura dopo l'aggiornamento la playlist si reimporta per intero, una volta sola (circa mezzo minuto), anche con l'aggiornamento automatico spento.
+- Da questa versione gli aggiornamenti installati dall'app portano anche il profilo di avvio: l'app è subito veloce, senza aspettare l'ottimizzazione di Android.
+
 ### 0.5.0
 - **Playlist e guida dalla share**: la TV che aggiorna lascia una copia cifrata di playlist e guida sulla share; le altre TV collegate la copiano da lì in pochi secondi invece di riscaricarla dal fornitore. Se la copia manca, è vecchia o non si apre, si scarica come prima.
 - **Ricerca nei programmi**: sotto i canali una riga "In TV" con i programmi trovati nella guida dei prossimi giorni ("IN ONDA" per quelli già iniziati). OK apre un menu: guarda, registra o avvisami.
@@ -76,13 +81,13 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **Guida TV, salto al canale**: digitando il numero col telecomando la griglia va al canale.
 - **Impostazioni › Informazioni › Stato**: quando sono state aggiornate playlist e guida (e se dalla share), l'ultima sincronizzazione e il prossimo aggiornamento.
 - Guida più leggera e veloce da importare: solo per i canali visibili (e quelli con registrazioni programmate), indietro di tanti giorni quanti ne offre il catchup. Mostrando di nuovo canali o gruppi nascosti, la loro guida si scarica da sola.
-- App più leggera: l'APK passa da 5,5 a 3,2 MB. Dagli aggiornamenti successivi a questo, l'app installa insieme anche un profilo di avvio, così è subito veloce senza aspettare l'ottimizzazione di Android.
+- App più leggera: l'APK passa da 5,5 a 3,2 MB.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.6)</summary>
 
 ### 0.4.6
 - Guida TV: quando partiva il salvaschermo l'anteprima in diretta continuava a suonare. Ora sotto il salvaschermo, e anche uscendo dall'app con Home, l'anteprima si ferma e chiude il flusso; riparte da sola al ritorno. Sotto il salvaschermo la TV resta a riposo: si fermano anche gli aggiornamenti della guida e la preparazione delle altre sezioni.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.5)</summary>
 
 ### 0.4.5
 - **Anteprima in diretta nella Guida TV**: fermandoti su un canale, in alto a destra parte la diretta in un piccolo riquadro (senza audio). Si spegne, o si accende l'audio, in Impostazioni › Guida TV, separatamente su ogni TV: utile su quelle più lente. Aprendo un canale l'anteprima libera subito il flusso, e non parte se una registrazione sta usando l'unica connessione dell'abbonamento.
