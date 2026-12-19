@@ -8,7 +8,8 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer), ripresa della visione, lista **Da guardare** e stagioni ed episodi a portata di ▼ nel player
 - **Canali e gruppi**: nascondi, riordina, preferiti (anche al volo da player, guida e Live TV)
 - **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate; playlist e guida scaricate da una TV restano sulla share e le altre le copiano da lì
-- **Ricerca** di canali, film, serie e programmi in onda nei prossimi giorni, con **avvisi** quando un programma sta per iniziare
+- **Ricerca** di canali, film, serie e programmi in onda nei prossimi giorni, con le ricerche recenti e **avvisi** quando un programma sta per iniziare
+- **Barra in alto a icone**: la capsula scorre sulla voce scelta e ne mostra il nome
 - **Tutorial a fumetti** al primo avvio (e da Impostazioni › Tutorial) che spiega tasti e funzioni
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
@@ -20,11 +21,11 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - Funziona da **Android 7.1** in su, anche su **telefoni e tablet**, in orizzontale e con comandi a tocco
 
 <p>
-  <img src="docs/screenshots/per-te-2.jpg" width="49%" alt="Per te">
-  <img src="docs/screenshots/live-tv.jpg" width="49%" alt="Live TV">
-  <img src="docs/screenshots/film-2.jpg" width="49%" alt="Film">
-  <img src="docs/screenshots/scheda-film-2.jpg" width="49%" alt="Scheda di un film">
-  <img src="docs/screenshots/serie-tv-2.jpg" width="49%" alt="Serie TV">
+  <img src="docs/screenshots/per-te-4.jpg" width="49%" alt="Per te">
+  <img src="docs/screenshots/live-tv-4.jpg" width="49%" alt="Live TV">
+  <img src="docs/screenshots/film-4.jpg" width="49%" alt="Film">
+  <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="Scheda di un film">
+  <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Ricerca">
   <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Impostazioni: canali e gruppi">
 </p>
 
@@ -69,10 +70,18 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.6.0
+- **Nuova barra in alto**: ogni sezione ha la sua icona. Una capsula con ombra scorre con un'animazione morbida sotto la voce selezionata, che si allarga e mostra il nome; quando scendi nei contenuti resta, più tenue, sulla sezione attiva. Lo stesso vale per Cerca e Impostazioni.
+- Risalendo dai contenuti si torna sempre sulla sezione attiva.
+- **Ricerca**: la tastiera si apre da sola appena entri. Le ultime ricerche (fino a 10) compaiono sotto il campo vuoto: OK le ripete, "Cancella cronologia" le toglie. Restano sulla singola TV e si salvano premendo "Cerca" sulla tastiera o aprendo un risultato.
+
 ### 0.5.1
 - **Aggiornamento della playlist molto più veloce**: invece di riscrivere ogni volta tutti i canali, film e serie, l'app salva solo quelli nuovi o cambiati e toglie quelli spariti. Su un Chromecast con circa 100.000 titoli il salvataggio passa da quasi un minuto a 11–17 secondi, sia scaricando dal fornitore sia copiando dalla share.
 - Alla prima apertura dopo l'aggiornamento la playlist si reimporta per intero, una volta sola (circa mezzo minuto), anche con l'aggiornamento automatico spento.
 - Da questa versione gli aggiornamenti installati dall'app portano anche il profilo di avvio: l'app è subito veloce, senza aspettare l'ottimizzazione di Android.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.5.0)</summary>
 
 ### 0.5.0
 - **Playlist e guida dalla share**: la TV che aggiorna lascia una copia cifrata di playlist e guida sulla share; le altre TV collegate la copiano da lì in pochi secondi invece di riscaricarla dal fornitore. Se la copia manca, è vecchia o non si apre, si scarica come prima.
@@ -82,9 +91,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **Impostazioni › Informazioni › Stato**: quando sono state aggiornate playlist e guida (e se dalla share), l'ultima sincronizzazione e il prossimo aggiornamento.
 - Guida più leggera e veloce da importare: solo per i canali visibili (e quelli con registrazioni programmate), indietro di tanti giorni quanti ne offre il catchup. Mostrando di nuovo canali o gruppi nascosti, la loro guida si scarica da sola.
 - App più leggera: l'APK passa da 5,5 a 3,2 MB.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.6)</summary>
 
 ### 0.4.6
 - Guida TV: quando partiva il salvaschermo l'anteprima in diretta continuava a suonare. Ora sotto il salvaschermo, e anche uscendo dall'app con Home, l'anteprima si ferma e chiude il flusso; riparte da sola al ritorno. Sotto il salvaschermo la TV resta a riposo: si fermano anche gli aggiornamenti della guida e la preparazione delle altre sezioni.
