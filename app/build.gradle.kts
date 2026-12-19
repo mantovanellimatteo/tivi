@@ -21,8 +21,8 @@ android {
         applicationId = "com.iptvapp.tv"
         minSdk = 25
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.4.6"
+        versionCode = 22
+        versionName = "0.5.0"
         // Strumenti di sviluppo (playlist via adb). Da disattivare per la versione finale.
         buildConfigField("boolean", "DEBUG_TOOLS", (!publicBuild).toString())
         buildConfigField("String", "TMDB_KEY", localKey("tmdb.key"))

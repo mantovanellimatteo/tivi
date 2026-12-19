@@ -7,7 +7,8 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Catchup**: rivedi i programmi passati dalla guida o dalla sezione dedicata
 - **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer), ripresa della visione, lista **Da guardare** e stagioni ed episodi a portata di ▼ nel player
 - **Canali e gruppi**: nascondi, riordina, preferiti (anche al volo da player, guida e Live TV)
-- **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate
+- **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate; playlist e guida scaricate da una TV restano sulla share e le altre le copiano da lì
+- **Ricerca** di canali, film, serie e programmi in onda nei prossimi giorni, con **avvisi** quando un programma sta per iniziare
 - **Tutorial a fumetti** al primo avvio (e da Impostazioni › Tutorial) che spiega tasti e funzioni
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
@@ -68,17 +69,26 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.5.0
+- **Playlist e guida dalla share**: la TV che aggiorna lascia una copia cifrata di playlist e guida sulla share; le altre TV collegate la copiano da lì in pochi secondi invece di riscaricarla dal fornitore. Se la copia manca, è vecchia o non si apre, si scarica come prima.
+- **Ricerca nei programmi**: sotto i canali una riga "In TV" con i programmi trovati nella guida dei prossimi giorni ("IN ONDA" per quelli già iniziati). OK apre un menu: guarda, registra o avvisami.
+- **Avvisi**: "Avvisami quando inizia" nel menu di un programma, dalla guida o dalla ricerca. Un minuto prima compare un riquadro con "Vai al canale" (anche sopra il salvaschermo); nella guida il programma ha una campanella. Gli avvisi valgono sulla singola TV.
+- **Guida TV, salto al canale**: digitando il numero col telecomando la griglia va al canale.
+- **Impostazioni › Informazioni › Stato**: quando sono state aggiornate playlist e guida (e se dalla share), l'ultima sincronizzazione e il prossimo aggiornamento.
+- Guida più leggera e veloce da importare: solo per i canali visibili (e quelli con registrazioni programmate), indietro di tanti giorni quanti ne offre il catchup. Mostrando di nuovo canali o gruppi nascosti, la loro guida si scarica da sola.
+- App più leggera: l'APK passa da 5,5 a 3,2 MB. Dagli aggiornamenti successivi a questo, l'app installa insieme anche un profilo di avvio, così è subito veloce senza aspettare l'ottimizzazione di Android.
+
 ### 0.4.6
 - Guida TV: quando partiva il salvaschermo l'anteprima in diretta continuava a suonare. Ora sotto il salvaschermo, e anche uscendo dall'app con Home, l'anteprima si ferma e chiude il flusso; riparte da sola al ritorno. Sotto il salvaschermo la TV resta a riposo: si fermano anche gli aggiornamenti della guida e la preparazione delle altre sezioni.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.5)</summary>
 
 ### 0.4.5
 - **Anteprima in diretta nella Guida TV**: fermandoti su un canale, in alto a destra parte la diretta in un piccolo riquadro (senza audio). Si spegne, o si accende l'audio, in Impostazioni › Guida TV, separatamente su ogni TV: utile su quelle più lente. Aprendo un canale l'anteprima libera subito il flusso, e non parte se una registrazione sta usando l'unica connessione dell'abbonamento.
 - **Gruppi a schede nella Guida TV**: al posto del menu a tendina, una fila di schede sopra la griglia. ▲ dalla prima riga entra sul gruppo attuale, ◀ ▶ cambiano gruppo, OK o ▼ tornano ai programmi.
 - **Nuovo tema Vetro** (Impostazioni › Aspetto): sfondo sfumato, pannelli trasparenti con un bordo luminoso e, da Android 12, la schermata sfocata dietro i menu. Sopra il video resta scuro e leggibile.
 - Impostazioni › Aspetto: l'elenco dei temi ora scorre, l'ultima voce non resta più tagliata.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.4.4)</summary>
 
 ### 0.4.4
 - Guida TV: andando indietro nel tempo, su molti canali le voci finivano una sopra l'altra e non si leggeva più niente. La guida di alcuni fornitori ripete gli stessi programmi con orari spostati di qualche minuto; ora vengono messi in fila senza sovrapposizioni, nella griglia e nell'elenco catchup del canale.
