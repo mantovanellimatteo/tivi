@@ -92,10 +92,6 @@ class SourceImporter(
         dao.deleteEpisodes(sourceId); dao.deleteVod(sourceId); dao.deleteChannels(sourceId); dao.deleteGroups(sourceId); dao.deleteState(sourceId)
     }
 
-    private suspend fun wipe(sourceId: String) {
-        dao.deleteEpisodes(sourceId); dao.deleteVod(sourceId); dao.deleteChannels(sourceId); dao.deleteGroups(sourceId)
-    }
-
     /** La playlist M3U di un link Xtream spesso non indica la guida: senza, si usa quella del server. */
     private fun withXtreamEpg(source: Source, m: ImportStats): ImportStats {
         val xt = SourceUrls.detectXtream(source.url) ?: return m
@@ -159,8 +155,7 @@ class SourceImporter(
     private suspend fun storeM3u(source: Source, file: java.io.File, progress: (String) -> Unit): ImportStats {
             progress("Elaboro la playlist…")
             return file.bufferedReader().use { reader -> db.withTransaction {
-                wipe(source.id)
-                val acc = Accumulator(source.id)
+                val acc = Accumulator(source.id, xtream = false).apply { begin() }
                 var epg: String? = null
                 var n = 0
                 M3uParser.parse(
@@ -223,8 +218,7 @@ class SourceImporter(
         val seriesFile = data.series
         progress("Elaboro i contenuti…")
         return db.withTransaction {
-            wipe(source.id)
-            val acc = Accumulator(source.id)
+            val acc = Accumulator(source.id, xtream = true).apply { begin() }
             acc.registerGroups(ContentKind.LIVE, liveCats.values)
             acc.registerGroups(ContentKind.MOVIE, vodCats.values)
             acc.registerGroups(ContentKind.SERIES, seriesCats.values)
@@ -278,46 +272,131 @@ class SourceImporter(
         }
     }
 
-    private val yearRegex = Regex("""\b(19[3-9]\d|20[0-4]\d)\b""")
-    private fun yearOf(text: String): Int? = yearRegex.find(text)?.value?.toInt()
+    private fun yearOf(text: String): Int? = findYear(text)
 
-    /** Raccoglie le voci e le scrive a blocchi; tiene il conto dei gruppi nell'ordine di arrivo. */
-    private inner class Accumulator(private val sourceId: String) {
+    /**
+     * Raccoglie le voci e scrive a blocchi solo quelle nuove o cambiate rispetto a quanto già
+     * salvato (confronto per impronta, [begin]); alla fine toglie quelle sparite. Di solito da un
+     * aggiornamento all'altro cambiano poche decine di righe su centomila: riscriverle tutte costava
+     * quasi un minuto sulle TV più lente. Tiene anche il conto dei gruppi nell'ordine di arrivo.
+     *
+     * Per Xtream gli episodi in archivio sono solo la cache di get_series_info: si buttano quelli
+     * delle serie cambiate (nuovi episodi cambiano la data della serie) o sparite.
+     */
+    private inner class Accumulator(private val sourceId: String, private val xtream: Boolean) {
         private val channels = ArrayList<ChannelEntity>(BATCH)
         private val vods = ArrayList<VodEntity>(BATCH)
         private val episodes = ArrayList<EpisodeEntity>(BATCH)
         private val groups = Array(3) { LinkedHashMap<String, Int>() }
         private val m3uSeries = LinkedHashMap<String, VodEntity>()
         private val seriesEpisodeCount = HashMap<String, Int>()
+        /** Impronte di quanto già salvato; a fine lettura vi restano le righe sparite. */
+        private var oldChannels = OldHashes(LongArray(0))
+        private var oldVod = OldHashes(LongArray(0))
+        private var oldEpisodes = OldHashes(LongArray(0))
+        private val changedSeries = ArrayList<String>()
+        /** Ultima posizione data in ogni gruppo (i canali sono un gruppo solo: si ordinano tutti insieme). */
+        private val lastSort = HashMap<String, Int>()
         var channelCount = 0; private set
         var movieCount = 0; private set
         var seriesCount = 0; private set
-        private var sort = 0
+        private var seq = 0
         private var pending = 0
+        private var written = 0
+        private var unchanged = 0
+        private var heavyAt = Int.MAX_VALUE
+        private var indexes: List<String>? = null
+        private val started = System.currentTimeMillis()
+
+        private val sql get() = db.openHelper.writableDatabase
+
+        /** Legge le impronte già salvate. Da chiamare dentro la transazione. */
+        fun begin() {
+            sql.execSQL("PRAGMA cache_size = -32000") // di norma 2 MB: meno pagine riscritte due volte
+            oldChannels = hashes("SELECT hash, sort FROM channels WHERE sourceId = ?")
+            oldVod = hashes("SELECT hash, sort FROM vod WHERE sourceId = ?")
+            if (!xtream) oldEpisodes = hashes("SELECT e.hash, 0 FROM episodes e JOIN vod v ON v.id = e.seriesId WHERE v.sourceId = ?")
+            val old = oldChannels.size + oldVod.size + oldEpisodes.size
+            // Se cambia molto (prima importazione, elenco riordinato) conviene togliere gli indici e rifarli alla fine.
+            heavyAt = if (old == 0) 0 else maxOf(5000, old / 5)
+            if (heavyAt == 0) dropIndexes()
+        }
+
+        private fun hashes(query: String): OldHashes {
+            var arr = LongArray(1024); var sorts = IntArray(1024); var n = 0
+            sql.query(query, arrayOf<Any?>(sourceId)).use { c ->
+                while (c.moveToNext()) {
+                    val h = c.getLong(0)
+                    if (h == 0L) continue
+                    if (n == arr.size) { arr = arr.copyOf(n * 2); sorts = sorts.copyOf(n * 2) }
+                    sorts[n] = c.getInt(1)
+                    arr[n++] = h
+                }
+            }
+            return OldHashes(arr.copyOf(n), sorts.copyOf(n))
+        }
+
+        private fun dropIndexes() {
+            if (indexes != null) return
+            val list = ArrayList<Pair<String, String>>()
+            sql.query("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL AND tbl_name IN ('channels', 'vod', 'episodes')").use { c ->
+                while (c.moveToNext()) list += c.getString(0) to c.getString(1)
+            }
+            list.forEach { (name, _) -> sql.execSQL("DROP INDEX `$name`") }
+            indexes = list.map { it.second }
+        }
+
+        /**
+         * Posizione di una riga nel suo gruppo, o null se quella salvata va ancora bene. Una riga
+         * rimasta uguale tiene la sua posizione finché l'ordine regge: i buchi lasciati da quelle
+         * tolte non contano. Le nuove o spostate prendono la successiva all'ultima data; alla prima
+         * importazione le posizioni si danno a passi di [SORT_STEP], così un film aggiunto in mezzo
+         * più avanti non costringe a rinumerare quelli dopo.
+         */
+        private fun place(key: String, old: OldHashes, h: Long): Int? {
+            val last = lastSort[key] ?: 0
+            val i = old.take(h)
+            if (i >= 0 && old.sortAt(i) > last) { lastSort[key] = old.sortAt(i); return null }
+            val next = if (old.size == 0) last + SORT_STEP else last + 1
+            lastSort[key] = next
+            return next
+        }
 
         fun registerGroups(kind: Int, names: Collection<String>) = names.forEach { groups[kind].putIfAbsent(it, 0) }
 
         private fun countGroup(kind: Int, name: String) { groups[kind][name] = (groups[kind][name] ?: 0) + 1 }
 
         fun addChannel(remoteId: String?, name: String, number: Int?, group: String, logo: String?, tvgId: String?, url: String, catchupDays: Int, catchupType: String?, catchupSource: String?) {
-            channelCount++; sort++; pending++
+            channelCount++
             countGroup(ContentKind.LIVE, group)
-            channels += ChannelEntity(
+            val e = ChannelEntity(
                 id = "$sourceId:L:${remoteId ?: ("m" + Integer.toHexString("$name|$url".hashCode()))}", sourceId = sourceId, name = name, number = number ?: channelCount,
                 groupName = group, logo = logo, tvgId = tvgId, url = url, catchupDays = catchupDays,
-                catchupType = catchupType, catchupSource = catchupSource, remoteId = remoteId, sort = sort,
+                catchupType = catchupType, catchupSource = catchupSource, remoteId = remoteId, sort = 0,
             )
+            val h = fingerprint(e)
+            val sort = place("L", oldChannels, h)
+            if (sort == null) unchanged++ else { channels += e.copy(sort = sort, hash = h); pending++ }
         }
 
         fun addVod(kind: Int, remoteId: String, name: String, group: String, poster: String?, url: String?, year: Int?, rating: Float?, plot: String?, added: Long, tmdbId: Int? = null) {
             if (kind == ContentKind.MOVIE) movieCount++ else seriesCount++
-            sort++; pending++
+            seq++
             countGroup(kind, group)
-            vods += VodEntity(
+            val e = VodEntity(
                 id = "$sourceId:${if (kind == ContentKind.MOVIE) "M" else "S"}:$remoteId", sourceId = sourceId, kind = kind,
                 remoteId = remoteId, name = name, groupName = group, poster = poster, url = url, year = year,
-                rating = rating, plot = plot, added = added, sort = sort, tmdbId = tmdbId,
+                rating = rating, plot = plot, added = added, sort = 0, tmdbId = tmdbId,
             )
+            putVod(e)
+        }
+
+        private fun putVod(e: VodEntity) {
+            val h = fingerprint(e)
+            val sort = place("${e.kind}|${e.groupName}", oldVod, h)
+            if (sort == null) { unchanged++; return }
+            vods += e.copy(sort = sort, hash = h); pending++
+            if (xtream && e.kind == ContentKind.SERIES) changedSeries += e.id
         }
 
         fun addM3u(e: M3uEntry) {
@@ -330,27 +409,28 @@ class SourceImporter(
                     catchupDays = e.attrs["catchup-days"]?.toIntOrNull() ?: e.attrs["timeshift"]?.toIntOrNull() ?: 0,
                     catchupType = e.attrs["catchup"] ?: e.attrs["catchup-type"], catchupSource = e.attrs["catchup-source"],
                 )
-                1 -> addVod(ContentKind.MOVIE, e.url.hashCode().toString(), e.name, e.group, logo, e.url, yearOf(e.name), null, null, sort.toLong())
+                1 -> addVod(ContentKind.MOVIE, e.url.hashCode().toString(), e.name, e.group, logo, e.url, yearOf(e.name), null, null, seq.toLong() + 1)
                 else -> {
                     val m = ContentClassifier.episodeRegex.matchEntire(e.name)
                     val showName = m?.groupValues?.get(1)?.trim()?.ifBlank { null } ?: e.name
                     val series = m3uSeries.getOrPut(showName) {
-                        seriesCount++; sort++
+                        seriesCount++; seq++
                         countGroup(ContentKind.SERIES, e.group)
                         VodEntity(
                             id = "$sourceId:S:${showName.hashCode()}", sourceId = sourceId, kind = ContentKind.SERIES,
                             remoteId = showName.hashCode().toString(), name = showName, groupName = e.group, poster = logo,
-                            url = null, year = yearOf(showName), rating = null, plot = null, added = sort.toLong(), sort = sort,
+                            url = null, year = yearOf(showName), rating = null, plot = null, added = seq.toLong(), sort = 0,
                         )
                     }
                     val idx = (seriesEpisodeCount[series.id] ?: 0) + 1
                     seriesEpisodeCount[series.id] = idx
-                    pending++
-                    episodes += EpisodeEntity(
+                    val ep = EpisodeEntity(
                         id = "${series.id}:${e.url.hashCode()}", seriesId = series.id,
                         season = m?.groupValues?.get(2)?.toIntOrNull() ?: 1, episode = m?.groupValues?.get(3)?.toIntOrNull() ?: idx,
                         title = e.name, url = e.url, poster = logo, plot = null, durationSec = null,
                     )
+                    val h = fingerprint(ep)
+                    if (oldEpisodes.take(h) >= 0) unchanged++ else { episodes += ep.copy(hash = h); pending++ }
                 }
             }
         }
@@ -360,17 +440,62 @@ class SourceImporter(
         }
 
         suspend fun flush(final: Boolean) {
+            if (written + pending >= heavyAt) dropIndexes()
             if (channels.isNotEmpty()) { dao.insertChannels(channels.toList()); channels.clear() }
             if (vods.isNotEmpty()) { dao.insertVod(vods.toList()); vods.clear() }
             if (episodes.isNotEmpty()) { dao.insertEpisodes(episodes.toList()); episodes.clear() }
+            written += pending
             pending = 0
-            if (final) {
-                if (m3uSeries.isNotEmpty()) m3uSeries.values.chunked(BATCH).forEach { dao.insertVod(it) }
-                val g = (0..2).flatMap { kind ->
-                    groups[kind].entries.filter { it.value > 0 }.mapIndexed { i, (name, count) -> GroupEntity(sourceId, kind, name, i, count) }
-                }
-                dao.insertGroups(g)
+            if (!final) return
+            m3uSeries.values.forEach(::putVod)
+            if (vods.isNotEmpty()) { vods.chunked(BATCH).forEach { dao.insertVod(it) }; written += vods.size; vods.clear() }
+            // Le righe sparite dall'elenco del fornitore.
+            // Le impronte vecchie non ritrovate: righe sparite o cambiate (queste ultime sono già
+            // state riscritte con l'impronta nuova, quindi cancellare per impronta non le tocca).
+            val goneChannels = oldChannels.unseen(); val goneVod = oldVod.unseen(); val goneEpisodes = oldEpisodes.unseen()
+            val gone = goneChannels.size + goneVod.size + goneEpisodes.size
+            if (written + gone >= heavyAt) dropIndexes()
+            deleteGone(goneChannels, "DELETE FROM channels WHERE sourceId = ? AND hash IN (SELECT h FROM temp.gone)")
+            deleteGone(goneEpisodes, "DELETE FROM episodes WHERE hash IN (SELECT h FROM temp.gone)")
+            if (xtream) {
+                changedSeries.chunked(DELETE_CHUNK).forEach { dao.deleteEpisodesOf(it) }
+                deleteGone(goneVod, "DELETE FROM episodes WHERE seriesId IN (SELECT id FROM vod WHERE sourceId = ? AND hash IN (SELECT h FROM temp.gone))", keep = true)
             }
+            deleteGone(goneVod, "DELETE FROM vod WHERE sourceId = ? AND hash IN (SELECT h FROM temp.gone)")
+            dao.deleteGroups(sourceId)
+            val g = (0..2).flatMap { kind ->
+                groups[kind].entries.filter { it.value > 0 }.mapIndexed { i, (name, count) -> GroupEntity(sourceId, kind, name, i, count) }
+            }
+            dao.insertGroups(g)
+            indexes?.forEach(sql::execSQL)
+            sql.execSQL("PRAGMA cache_size = -2000")
+            android.util.Log.i(
+                TAG, "Contenuti salvati in ${System.currentTimeMillis() - started} ms: $written righe scritte, $gone versioni vecchie tolte, $unchanged uguali" +
+                    if (indexes != null) " (indici rifatti)" else "",
+            )
+        }
+
+        /** Impronte già caricate nella tabella temporanea. */
+        private var goneLoaded: List<Long>? = null
+
+        /**
+         * Cancella in un colpo solo le righe con le impronte [hashes], passando da una tabella
+         * temporanea: a blocchi, senza indici, ogni blocco rileggerebbe tutta la tabella.
+         * [keep]: lascia la tabella temporanea com'è per la cancellazione successiva.
+         */
+        private fun deleteGone(hashes: List<Long>, statement: String, keep: Boolean = false) {
+            if (hashes.isEmpty()) return
+            if (goneLoaded !== hashes) {
+                sql.execSQL("CREATE TEMP TABLE IF NOT EXISTS gone (h INTEGER PRIMARY KEY)")
+                sql.execSQL("DELETE FROM temp.gone")
+                sql.compileStatement("INSERT OR IGNORE INTO temp.gone VALUES (?)").use { st ->
+                    for (h in hashes) { st.bindLong(1, h); st.executeInsert() }
+                }
+                goneLoaded = hashes
+            }
+            val args: Array<Any?> = if (statement.contains("sourceId = ?")) arrayOf(sourceId) else emptyArray()
+            sql.execSQL(statement, args)
+            if (!keep) { sql.execSQL("DELETE FROM temp.gone"); goneLoaded = null }
         }
 
         fun stats(epg: String?) = ImportStats(channelCount, movieCount, seriesCount, epg)
@@ -378,8 +503,80 @@ class SourceImporter(
 
     companion object {
         private const val BATCH = 1000
+        /** Meno dei 999 parametri che SQLite accetta in una query. */
+        private const val DELETE_CHUNK = 500
+        private const val SORT_STEP = 64
         private const val TAG = "IptvImport"
         /** Messaggio di stato quando i dati vengono dalla copia sulla share. */
         const val VIA_SHARE = "Copiata dalla share"
     }
+}
+
+/**
+ * Impronte già salvate, con la posizione di ciascuna riga. [take] trova (e segna) un'impronta e
+ * ne dà l'indice per [sortAt], -1 se non c'è; [unseen] dà quelle mai ritrovate.
+ */
+internal class OldHashes(hashes: LongArray, sorts: IntArray = IntArray(hashes.size)) {
+    private val hashes: LongArray
+    private val sorts: IntArray
+    init {
+        val order = hashes.indices.sortedBy { hashes[it] }
+        this.hashes = LongArray(order.size) { hashes[order[it]] }
+        this.sorts = IntArray(order.size) { sorts[order[it]] }
+    }
+    private val seen = BooleanArray(this.hashes.size)
+    val size get() = hashes.size
+
+    fun take(h: Long): Int {
+        val i = hashes.binarySearch(h)
+        if (i < 0 || seen[i]) return -1
+        seen[i] = true
+        return i
+    }
+
+    fun sortAt(i: Int) = sorts[i]
+
+    fun unseen(): List<Long> = hashes.indices.filter { !seen[it] }.map { hashes[it] }
+}
+
+/** Impronta a 64 bit (FNV-1a) dei campi di una riga, tranne la posizione; comprende l'id, mai 0. */
+private class Fingerprint {
+    private var h = -0x340d631b7bdddcdbL
+    private fun mix(v: Int) { h = (h xor v.toLong()) * 0x100000001b3L }
+    fun s(v: String?): Fingerprint { if (v == null) mix(0x1F) else { for (ch in v) mix(ch.code); mix(0x1E) }; return this }
+    fun n(v: Long?): Fingerprint { if (v == null) mix(0x1F) else { mix((v ushr 32).toInt()); mix(v.toInt()); mix(0x1E) }; return this }
+    fun n(v: Int?): Fingerprint = n(v?.toLong())
+    fun n(v: Float?): Fingerprint = n(v?.toRawBits())
+    val value get() = if (h == 0L) 1L else h
+}
+
+private fun fingerprint(e: ChannelEntity) = Fingerprint().s(e.id).s(e.sourceId).s(e.name).n(e.number).s(e.groupName).s(e.logo).s(e.tvgId)
+    .s(e.url).n(e.catchupDays).s(e.catchupType).s(e.catchupSource).s(e.remoteId).value
+
+private fun fingerprint(e: VodEntity) = Fingerprint().s(e.id).s(e.sourceId).n(e.kind).s(e.remoteId).s(e.name).s(e.groupName).s(e.poster)
+    .s(e.url).n(e.year).n(e.rating).s(e.plot).n(e.added).n(e.tmdbId).value
+
+private fun fingerprint(e: EpisodeEntity) = Fingerprint().s(e.id).s(e.seriesId).n(e.season).n(e.episode).s(e.title).s(e.url)
+    .s(e.poster).s(e.plot).n(e.durationSec).value
+
+/**
+ * Primo anno fra 1930 e 2049 che compare come numero a sé nel titolo ("Film (2019)"). Equivale
+ * alla regex `\b(19[3-9]\d|20[0-4]\d)\b`, ma senza regex: con centomila titoli costava secondi.
+ */
+internal fun findYear(text: String): Int? {
+    fun word(c: Char) = c.isLetterOrDigit() || c == '_'
+    var i = 0
+    val n = text.length
+    while (i + 4 <= n) {
+        if (text[i].isDigit() && (i == 0 || !word(text[i - 1]))) {
+            var j = i
+            while (j < n && text[j].isDigit()) j++
+            if (j - i == 4 && (j == n || !word(text[j]))) {
+                val y = (text[i] - '0') * 1000 + (text[i + 1] - '0') * 100 + (text[i + 2] - '0') * 10 + (text[i + 3] - '0')
+                if (y in 1930..2049) return y
+            }
+            i = j
+        } else i++
+    }
+    return null
 }

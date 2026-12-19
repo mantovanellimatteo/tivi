@@ -20,7 +20,7 @@ object ContentKind {
     const val SERIES = 2
 }
 
-@Entity(tableName = "channels", indices = [Index("sourceId", "groupName", "sort"), Index("tvgId")])
+@Entity(tableName = "channels", indices = [Index("sourceId", "groupName", "sort"), Index("tvgId"), Index("sourceId", "hash")])
 data class ChannelEntity(
     @PrimaryKey val id: String,
     val sourceId: String,
@@ -37,10 +37,12 @@ data class ChannelEntity(
     /** Id del canale lato server Xtream, per costruire gli URL di timeshift. */
     val remoteId: String?,
     val sort: Int,
+    /** Impronta del contenuto: a ogni aggiornamento si riscrivono solo le righe cambiate. */
+    val hash: Long = 0,
 )
 
 /** Film (kind=MOVIE) e serie (kind=SERIES). */
-@Entity(tableName = "vod", indices = [Index("sourceId", "kind", "groupName", "sort"), Index("sourceId", "kind", "added")])
+@Entity(tableName = "vod", indices = [Index("sourceId", "kind", "groupName", "sort"), Index("sourceId", "kind", "added"), Index("sourceId", "hash")])
 data class VodEntity(
     @PrimaryKey val id: String,
     val sourceId: String,
@@ -58,9 +60,11 @@ data class VodEntity(
     val sort: Int,
     /** Id TMDB indicato dal provider, se c'è: evita di cercare il titolo. */
     val tmdbId: Int? = null,
+    /** Impronta del contenuto: a ogni aggiornamento si riscrivono solo le righe cambiate. */
+    val hash: Long = 0,
 )
 
-@Entity(tableName = "episodes", indices = [Index("seriesId", "season", "episode")])
+@Entity(tableName = "episodes", indices = [Index("seriesId", "season", "episode"), Index("hash")])
 data class EpisodeEntity(
     @PrimaryKey val id: String,
     val seriesId: String,
@@ -71,6 +75,8 @@ data class EpisodeEntity(
     val poster: String?,
     val plot: String?,
     val durationSec: Int?,
+    /** Impronta del contenuto (solo episodi delle playlist M3U). */
+    val hash: Long = 0,
 )
 
 @Entity(tableName = "groups", primaryKeys = ["sourceId", "kind", "name"])
@@ -108,6 +114,7 @@ interface ContentDao {
     @Query("DELETE FROM channels WHERE sourceId = :sourceId") suspend fun deleteChannels(sourceId: String)
     @Query("DELETE FROM episodes WHERE seriesId IN (SELECT id FROM vod WHERE sourceId = :sourceId)") suspend fun deleteEpisodes(sourceId: String)
     @Query("DELETE FROM vod WHERE sourceId = :sourceId") suspend fun deleteVod(sourceId: String)
+    @Query("DELETE FROM episodes WHERE seriesId IN (:seriesIds)") suspend fun deleteEpisodesOf(seriesIds: List<String>)
     @Query("DELETE FROM groups WHERE sourceId = :sourceId") suspend fun deleteGroups(sourceId: String)
     @Query("DELETE FROM source_state WHERE sourceId = :sourceId") suspend fun deleteState(sourceId: String)
 
@@ -164,7 +171,7 @@ interface ContentDao {
 
 @Database(
     entities = [ChannelEntity::class, VodEntity::class, EpisodeEntity::class, GroupEntity::class, SourceStateEntity::class],
-    version = 3,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

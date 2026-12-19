@@ -71,9 +71,22 @@ class XtreamClient(
         .apply { if (!userAgent.isNullOrBlank()) header("User-Agent", userAgent) }
         .build()
 
-    private fun streamUrl(kind: String, id: String, ext: String) = base.newBuilder()
-        .addPathSegment(kind).addPathSegment(username).addPathSegment(password)
-        .addPathSegment("$id.$ext").build().toString()
+    private fun streamUrl(kind: String, id: String, ext: String): String {
+        val last = "$id.$ext"
+        // Con centomila film costruire ogni URL da capo costa secondi: il prefisso si calcola una
+        // volta, e si attacca l'ultimo pezzo quando non va codificato (id numerici, quasi sempre).
+        if (last.all { it.isLetterOrDigit() && it.code < 128 || it == '.' || it == '-' || it == '_' }) {
+            val prefix = prefixes.getOrPut(kind) {
+                base.newBuilder().addPathSegment(kind).addPathSegment(username).addPathSegment(password).build().toString().trimEnd('/')
+            }
+            return "$prefix/$last"
+        }
+        return base.newBuilder()
+            .addPathSegment(kind).addPathSegment(username).addPathSegment(password)
+            .addPathSegment(last).build().toString()
+    }
+
+    private val prefixes = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun liveUrl(streamId: String) = streamUrl("live", streamId, "ts")
     fun movieUrl(streamId: String, ext: String) = streamUrl("movie", streamId, ext)
