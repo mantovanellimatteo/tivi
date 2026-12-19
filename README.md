@@ -70,18 +70,24 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.6.1
+- **Barra in alto più fluida**: la capsula scorre più lenta e morbida, senza scatti, e parte davvero dalla voce di prima; nome e colori cambiano allo stesso passo. Si anima anche se nelle opzioni sviluppatore le animazioni di sistema sono spente.
+- **Meno lavoro per la GPU**: lo sfondo del tema Vetro si disegna una volta sola e l'ombra della capsula è più leggera. Su un Chromecast ogni fotogramma passa da circa 90 a 16 ms, e ne beneficiano anche le altre schermate col tema Vetro.
+- Il contenuto della sezione cambia appena la capsula si è fermata, così non la interrompe.
+- Sugli Android più vecchi di 10 la barra non si anima: le voci si spostano subito.
+
 ### 0.6.0
 - **Nuova barra in alto**: ogni sezione ha la sua icona. Una capsula con ombra scorre con un'animazione morbida sotto la voce selezionata, che si allarga e mostra il nome; quando scendi nei contenuti resta, più tenue, sulla sezione attiva. Lo stesso vale per Cerca e Impostazioni.
 - Risalendo dai contenuti si torna sempre sulla sezione attiva.
 - **Ricerca**: la tastiera si apre da sola appena entri. Le ultime ricerche (fino a 10) compaiono sotto il campo vuoto: OK le ripete, "Cancella cronologia" le toglie. Restano sulla singola TV e si salvano premendo "Cerca" sulla tastiera o aprendo un risultato.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.5.1)</summary>
+
 ### 0.5.1
 - **Aggiornamento della playlist molto più veloce**: invece di riscrivere ogni volta tutti i canali, film e serie, l'app salva solo quelli nuovi o cambiati e toglie quelli spariti. Su un Chromecast con circa 100.000 titoli il salvataggio passa da quasi un minuto a 11–17 secondi, sia scaricando dal fornitore sia copiando dalla share.
 - Alla prima apertura dopo l'aggiornamento la playlist si reimporta per intero, una volta sola (circa mezzo minuto), anche con l'aggiornamento automatico spento.
 - Da questa versione gli aggiornamenti installati dall'app portano anche il profilo di avvio: l'app è subito veloce, senza aspettare l'ottimizzazione di Android.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.5.0)</summary>
 
 ### 0.5.0
 - **Playlist e guida dalla share**: la TV che aggiorna lascia una copia cifrata di playlist e guida sulla share; le altre TV collegate la copiano da lì in pochi secondi invece di riscaricarla dal fornitore. Se la copia manca, è vecchia o non si apre, si scarica come prima.

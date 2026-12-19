@@ -2,7 +2,10 @@ package com.iptvapp.tv.ui.components
 
 import androidx.compose.animation.Animatable as ColorAnimatable
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.snap
+import android.os.Build
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -153,7 +156,12 @@ fun TopNav(
  */
 private const val NavMillis = 450
 private val NavEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
-private fun <T> navTween(delay: Int = 0) = tween<T>(NavMillis, delay, NavEasing)
+/**
+ * Sugli Android più vecchi di 10 (box TV economici, GPU deboli) la barra non si anima: capsula, nomi
+ * e colori vanno subito al loro posto.
+ */
+private val NavAnimated = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+private fun <T> navTween(millis: Int = NavMillis): AnimationSpec<T> = if (NavAnimated) tween(millis, easing = NavEasing) else snap()
 
 /**
  * La barra si anima anche con le animazioni di sistema spente (opzioni sviluppatore a 0): lì Compose
@@ -165,7 +173,7 @@ private object FullSpeed : MotionDurationScale { override val scaleFactor = 1f }
 @Composable
 private fun navColor(target: Color, millis: Int = NavMillis): State<Color> {
     val c = remember { ColorAnimatable(target) }
-    LaunchedEffect(target) { withContext(FullSpeed) { c.animateTo(target, tween(millis, easing = NavEasing)) } }
+    LaunchedEffect(target) { withContext(FullSpeed) { c.animateTo(target, navTween(millis)) } }
     return c.asState()
 }
 
