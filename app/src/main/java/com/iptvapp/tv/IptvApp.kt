@@ -114,10 +114,13 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
         appScope.launch {
             val s = settings.current()
             val src = s.activeSource ?: return@launch
-            val last = db.content().state(src.id)?.lastRefresh ?: 0L
+            val state = db.content().state(src.id)
+            val last = state?.lastRefresh ?: 0L
             val maxAge = TimeUnit.HOURS.toMillis(s.refreshHours.coerceAtLeast(1).toLong())
             val now = System.currentTimeMillis()
-            if (s.refreshHours > 0 && now - last > maxAge) { Refresh.runNow(this@IptvApp); return@launch }
+            // Senza dati (anche dopo un cambio di struttura del database) si scarica comunque,
+            // pure con l'aggiornamento automatico spento: altrimenti l'app resterebbe vuota.
+            if (state == null || (s.refreshHours > 0 && now - last > maxAge)) { Refresh.runNow(this@IptvApp); return@launch }
             // Playlist recente ma guida mancante o vecchia: si aggiorna solo la guida.
             val epg = epgDb.epg().state(src.id)
             if (epgUrlFor(src) != null && (epg == null || epg.url != epgUrlFor(src) || now - epg.lastRefresh > maxAge)) Refresh.runNow(this@IptvApp, epgOnly = true)

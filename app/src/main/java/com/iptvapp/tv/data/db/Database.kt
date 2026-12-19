@@ -171,7 +171,7 @@ interface ContentDao {
 
 @Database(
     entities = [ChannelEntity::class, VodEntity::class, EpisodeEntity::class, GroupEntity::class, SourceStateEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
