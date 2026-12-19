@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -55,10 +56,13 @@ fun rememberVerticalPivot(): BringIntoViewSpec {
     return remember(px) { PivotBringIntoViewSpec(0f, px) }
 }
 
-/** Riga titolata con scorrimento orizzontale; rientrando nella riga torna all'ultimo elemento. */
+/**
+ * Riga titolata con scorrimento orizzontale; rientrando nella riga torna all'ultimo elemento.
+ * [firstFocus]: dove entra il fuoco la prima volta (altrimenti la voce più vicina).
+ */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
-fun ContentRow(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
+fun ContentRow(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, firstFocus: FocusRequester? = null, content: LazyListScope.() -> Unit) {
     Column(modifier) {
         if (action == null) Text(
             title, style = MaterialTheme.typography.headlineSmall,
@@ -73,7 +77,7 @@ fun ContentRow(title: String, modifier: Modifier = Modifier, action: (@Composabl
         }
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberHorizontalPivot()) {
             LazyRow(
-                modifier = Modifier.focusRestorer(),
+                modifier = if (firstFocus != null) Modifier.focusRestorer(firstFocus) else Modifier.focusRestorer(),
                 contentPadding = PaddingValues(horizontal = Spacing.ScreenH, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.CardGap),
                 content = content,

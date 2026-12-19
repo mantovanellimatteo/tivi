@@ -63,11 +63,16 @@ fun TvTextField(
     secure: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     focusRequester: FocusRequester? = null,
+    /** Entra subito in scrittura (e apre la tastiera) appena il campo compare. */
+    startEditing: Boolean = false,
+    /** Tasto di invio della tastiera: se c'è, la tastiera mostra "Cerca" e lo chiama prima di chiudersi. */
+    onSearch: (() -> Unit)? = null,
 ) {
     val outer = focusRequester ?: remember { FocusRequester() }
     val inner = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    var editing by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(startEditing) }
+    val innerHadFocus = remember { booleanArrayOf(false) } // non è stato: non deve ridisegnare
     val outerInteraction = remember { MutableInteractionSource() }
     val innerInteraction = remember { MutableInteractionSource() }
     val outerFocused by outerInteraction.collectIsFocusedAsState()
@@ -100,10 +105,15 @@ fun TvTextField(
         .fillMaxWidth()
         .focusRequester(inner)
         .focusProperties { canFocus = editing }
-        .onFocusChanged { if (!it.isFocused && editing && !it.hasFocus) editing = false }
+        .onFocusChanged {
+            // Il primo avviso arriva prima che il campo abbia mai avuto il fuoco: con [startEditing]
+            // chiuderebbe subito la scrittura. Si esce solo perdendo un fuoco già avuto.
+            if (it.isFocused) innerHadFocus[0] = true
+            else if (editing && innerHadFocus[0] && !it.hasFocus) { editing = false; innerHadFocus[0] = false }
+        }
     val style = MaterialTheme.typography.titleMedium.copy(color = AppColors.TextPrimary)
-    val keyboard = KeyboardOptions(keyboardType = if (secure) KeyboardType.Password else keyboardType, imeAction = ImeAction.Next, autoCorrectEnabled = false)
-    val onAction = KeyboardActionHandler { stopEditing(FocusDirection.Down) }
+    val keyboard = KeyboardOptions(keyboardType = if (secure) KeyboardType.Password else keyboardType, imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Next, autoCorrectEnabled = false)
+    val onAction = KeyboardActionHandler { onSearch?.invoke(); stopEditing(FocusDirection.Down) }
     val decorator: @Composable (@Composable () -> Unit) -> Unit = { innerField ->
         Box {
             if (state.text.isEmpty() && placeholder.isNotEmpty()) {

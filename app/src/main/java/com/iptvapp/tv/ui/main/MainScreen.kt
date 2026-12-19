@@ -1,5 +1,13 @@
 package com.iptvapp.tv.ui.main
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.ViewTimeline
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -61,6 +69,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 val Sections = listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV", "Catchup", "Registrazioni")
+
+/** Icone della barra in alto, nello stesso ordine di [Sections]. */
+private val SectionIcons = listOf(
+    Icons.Rounded.AutoAwesome,
+    Icons.Rounded.LiveTv,
+    Icons.Rounded.ViewTimeline,
+    Icons.Rounded.Movie,
+    Icons.Rounded.VideoLibrary,
+    Icons.Rounded.History,
+    Icons.Rounded.RadioButtonChecked,
+)
 
 
 @Composable
@@ -161,6 +180,7 @@ fun MainScreen(
             )
             TopNav(
                 sections = Sections,
+                icons = SectionIcons,
                 selected = selected,
                 tabRequesters = tabRequesters,
                 onSelect = { selected = it },

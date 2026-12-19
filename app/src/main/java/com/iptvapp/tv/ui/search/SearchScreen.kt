@@ -33,6 +33,11 @@ import com.iptvapp.tv.ui.reminder.reminderAction
 import com.iptvapp.tv.data.epg.ChannelProgramme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.iptvapp.tv.ui.components.PillButton
 import androidx.compose.runtime.collectAsState
 import com.iptvapp.tv.ui.components.ContentRow
 import com.iptvapp.tv.ui.components.PosterCard
@@ -57,12 +62,21 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
     val app = LocalContext.current.app
     val query = rememberTextFieldState()
     val focus = remember { FocusRequester() }
+    val history = remember { SearchHistory(app) }
+    var recent by remember { mutableStateOf(history.load()) }
+    /** La tastiera si apre da sola solo entrando nella ricerca, non tornando da un risultato. */
+    var firstOpen by rememberSaveable { mutableStateOf(true) }
+    val autoKeyboard = remember { firstOpen }
+    LaunchedEffect(Unit) { firstOpen = false }
+    fun saveQuery(q: String = query.text.toString()) {
+        if (q.trim().length >= 2) { history.add(q.trim()); recent = history.load() }
+    }
     var results by remember { mutableStateOf<Results?>(null) }
     var menu by remember { mutableStateOf<Pair<ChannelEntity, ChannelProgramme>?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val reminders by app.reminders.items.collectAsState()
     LaunchedEffect(notice) { if (notice != null) { delay(3_000); notice = null } }
-    LaunchedEffect(Unit) { awaitFrame(); focus.requestFocus() }
+    LaunchedEffect(Unit) { awaitFrame(); if (!autoKeyboard) focus.requestFocus() } // con la tastiera il fuoco lo prende il campo
     LaunchedEffect(Unit) {
         snapshotFlow { query.text.toString().trim() }.collectLatest { q ->
             if (q.length < 2) { results = null; return@collectLatest }
@@ -87,11 +101,23 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
         item {
             TvTextField(
                 "Cerca", query, placeholder = "Canali, programmi, film, serie…", focusRequester = focus,
+                startEditing = autoKeyboard, onSearch = { saveQuery() },
                 modifier = Modifier.padding(horizontal = Spacing.ScreenH),
             )
             notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Primary, modifier = Modifier.padding(horizontal = Spacing.ScreenH, vertical = 6.dp)) }
         }
         when {
+            r == null && recent.isNotEmpty() && query.text.isBlank() -> item(key = "h") {
+                val first = remember { FocusRequester() }
+                ContentRow("Ricerche recenti", firstFocus = first) {
+                    items(recent, key = { it }) { q ->
+                        PillButton(q, Icons.Rounded.History, onClick = { query.setTextAndPlaceCursorAtEnd(q) }, focusRequester = if (q == recent.first()) first else null)
+                    }
+                    item(key = "clear") {
+                        PillButton("Cancella cronologia", Icons.Rounded.DeleteSweep, onClick = { history.clear(); recent = emptyList() })
+                    }
+                }
+            }
             r == null -> item {
                 Text(
                     if (com.iptvapp.tv.ui.player.LocalTouchUi.current) "Scrivi almeno due lettere: tocca il campo per aprire la tastiera." else "Scrivi almeno due lettere. Premi OK per aprire la tastiera o usa il microfono del telecomando.",
@@ -106,7 +132,7 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
                 if (r.channels.isNotEmpty()) item(key = "c") {
                     ContentRow("Canali") {
                         items(r.channels, key = { it.id }) { ch ->
-                            ChannelCard(ch.name, ch.number, ch.logo, ch.groupName, "s/${ch.id}", onClick = { onOpenChannel(ch.id) })
+                            ChannelCard(ch.name, ch.number, ch.logo, ch.groupName, "s/${ch.id}", onClick = { saveQuery(); onOpenChannel(ch.id) })
                         }
                     }
                 }
@@ -118,17 +144,17 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
                             ChannelCard(
                                 p.title, ch.number, ch.logo, "${ch.name} · ${whenLabel(p.start, now)}", "s/t/${ch.id}/${p.start}",
                                 badge = if (live) "IN ONDA" else if (reminders.any { it.channelId == ch.id && it.start == p.start }) "AVVISO" else null,
-                                onClick = { if (live) onOpenChannel(ch.id) else menu = ch to p },
-                                onLongClick = { menu = ch to p },
+                                onClick = { saveQuery(); if (live) onOpenChannel(ch.id) else menu = ch to p },
+                                onLongClick = { saveQuery(); menu = ch to p },
                             )
                         }
                     }
                 }
                 if (r.movies.isNotEmpty()) item(key = "m") {
-                    ContentRow("Film") { items(r.movies, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { onOpenItem(v.id) }) } }
+                    ContentRow("Film") { items(r.movies, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { saveQuery(); onOpenItem(v.id) }) } }
                 }
                 if (r.series.isNotEmpty()) item(key = "s") {
-                    ContentRow("Serie TV") { items(r.series, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { onOpenItem(v.id) }) } }
+                    ContentRow("Serie TV") { items(r.series, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { saveQuery(); onOpenItem(v.id) }) } }
                 }
             }
         }
@@ -146,6 +172,28 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
 }
 
 private const val DAY = 24 * 3600_000L
+
+/**
+ * Ultime ricerche, su questa TV: si salvano premendo "Cerca" sulla tastiera o aprendo un
+ * risultato (così non restano le parole scritte a metà). Le più recenti prima, senza doppioni.
+ */
+private class SearchHistory(context: android.content.Context) {
+    private val prefs = context.getSharedPreferences("search", android.content.Context.MODE_PRIVATE)
+
+    fun load(): List<String> = prefs.getString(KEY, "").orEmpty().split('\n').filter { it.isNotBlank() }
+
+    fun add(q: String) {
+        val list = (listOf(q) + load().filterNot { it.equals(q, ignoreCase = true) }).take(MAX)
+        prefs.edit().putString(KEY, list.joinToString("\n")).apply()
+    }
+
+    fun clear() = prefs.edit().remove(KEY).apply()
+
+    private companion object {
+        const val KEY = "history"
+        const val MAX = 10
+    }
+}
 
 /**
  * Programmi in onda o nei prossimi giorni il cui titolo contiene [q], sui canali visibili.
