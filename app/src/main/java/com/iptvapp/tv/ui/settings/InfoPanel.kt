@@ -107,6 +107,8 @@ fun InfoPanel(focusAction: Boolean = false) {
             if (st is State.Ready && !canInstall) PillButton("Installa", Icons.Rounded.InstallMobile, onClick = { scope.launch { updater.install() } })
         }
 
+        SourcesStatus()
+
         val notes = when (val s = st) {
             is State.Available -> s.info.notes
             is State.Downloading -> s.info.notes
@@ -118,7 +120,7 @@ fun InfoPanel(focusAction: Boolean = false) {
         if (!notes.isNullOrBlank()) {
             Text("Novità", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             Text(plainNotes(notes), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
-                maxLines = 12, overflow = TextOverflow.Ellipsis, modifier = Modifier.heightIn(max = 300.dp))
+                maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.heightIn(max = 220.dp))
         }
     }
 }
@@ -129,3 +131,72 @@ private fun plainNotes(md: String): String =
         .filterNot { it.trim().startsWith("```") || it.trim().equals("**Novità**", ignoreCase = true) }
         .joinToString("\n") { it.replace("**", "").replace(Regex("""\[([^]]+)]\([^)]+\)"""), "$1") }
         .trim()
+
+/**
+ * Come stanno playlist, guida e share: quando si sono aggiornate, da dove, e l'errore se c'è.
+ * Serve a capire al volo cosa non va (anche a chi chiede aiuto a distanza).
+ */
+@Composable
+private fun SourcesStatus() {
+    val app = LocalContext.current.app
+    val settings = com.iptvapp.tv.ui.components.rememberAppSettings()
+    val src = settings.activeSource
+    val states by remember { app.db.content().observeStates() }.collectAsState(initial = emptyList())
+    val playlist = states.firstOrNull { it.sourceId == src?.id }
+    val epg by remember(src?.id) { app.epgDb.epg().observeState(src?.id.orEmpty()) }.collectAsState(initial = null)
+    val share by app.sync.status.collectAsState()
+    val shareCfg by app.shareConfig.config.collectAsState(initial = null)
+    val refresh by com.iptvapp.tv.data.work.Refresh.observe(LocalContext.current).collectAsState(initial = com.iptvapp.tv.data.work.RefreshStatus(false, null))
+    val via = com.iptvapp.tv.data.source.SourceImporter.VIA_SHARE
+
+    val rows = buildList {
+        add("Playlist" to when {
+            src == null -> "nessuna sorgente" to false
+            playlist == null -> "mai scaricata" to false
+            !playlist.ok -> "errore: ${playlist.message}" + (if (playlist.lastRefresh > 0) " (dati del ${whenText(playlist.lastRefresh)})" else "") to true
+            else -> "aggiornata ${whenText(playlist.lastRefresh)}" + (if (playlist.message == via) " dalla share" else "") + " · ${playlist.channels} canali" to false
+        })
+        add("Guida TV" to when (val e = epg) {
+            null -> "non scaricata" to false
+            else -> if (!e.ok) "errore: ${e.message}" to true
+                else "aggiornata ${whenText(e.lastRefresh)}" + (if (e.message == via) " dalla share" else "") + " · ${e.matched} canali con i programmi" to false
+        })
+        add("Share" to when {
+            shareCfg?.active != true -> "non collegata" to false
+            share.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> "errore: ${share.message}" to true
+            share.lastSync > 0 -> "sincronizzata ${whenText(share.lastSync)}" to false
+            else -> "collegata" to false
+        })
+        val next = playlist?.lastRefresh?.takeIf { it > 0 && settings.refreshHours > 0 }?.plus(settings.refreshHours * 3_600_000L)
+        add("Aggiornamento" to when {
+            refresh.running -> "in corso: ${refresh.message ?: "…"}" to false
+            settings.refreshHours <= 0 -> "automatico spento" to false
+            next != null -> "il prossimo: ${whenText(if (next > System.currentTimeMillis()) next else System.currentTimeMillis())}" to false
+            else -> "automatico ogni ${settings.refreshHours} ore" to false
+        })
+    }
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Stato", style = MaterialTheme.typography.titleMedium)
+        rows.forEach { (label, v) ->
+            val (text, error) = v
+            Row {
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary, modifier = Modifier.width(150.dp))
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) AppColors.Live else AppColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+private val statusTime = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ITALIAN)
+private val statusDay = java.text.SimpleDateFormat("d MMM 'alle' HH:mm", java.util.Locale.ITALIAN)
+
+/** "oggi alle 19:51", "ieri alle 7:00", "domani alle 7:51", "16 dic alle 20:00". */
+private fun whenText(t: Long): String {
+    val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
+    return when (Math.floorDiv(t - c.timeInMillis, 86_400_000L)) {
+        0L -> "oggi alle ${statusTime.format(java.util.Date(t))}"
+        -1L -> "ieri alle ${statusTime.format(java.util.Date(t))}"
+        1L -> "domani alle ${statusTime.format(java.util.Date(t))}"
+        else -> "il " + statusDay.format(java.util.Date(t))
+    }
+}

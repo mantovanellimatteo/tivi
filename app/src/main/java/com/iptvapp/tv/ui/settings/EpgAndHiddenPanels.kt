@@ -104,7 +104,7 @@ fun EpgPanel(onEditSource: (String) -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Aggiorna guida", Icons.Rounded.Refresh, onClick = { Refresh.runNow(context, epgOnly = true) })
+                PillButton("Aggiorna guida", Icons.Rounded.Refresh, onClick = { Refresh.runNow(context, epgOnly = true, manual = true) })
                 PillButton("Cambia URL guida", Icons.Rounded.Edit, onClick = { onEditSource(source.id) })
             }
         }

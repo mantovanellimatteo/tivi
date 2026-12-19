@@ -137,6 +137,38 @@ class SmbStore(private val cfg: ShareConfig) {
         fun openRead(rel: String): com.hierynomus.smbj.share.File =
             share.openFile(full(rel), setOf(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)
 
+        /** Lettura in streaming di un file grande; null se non c'è. Chiudendo lo stream si chiude il file. */
+        fun readStream(rel: String): java.io.InputStream? {
+            val p = full(rel)
+            if (!fileExists(p)) return null
+            val f = share.openFile(p, setOf(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)
+            val input = f.inputStream
+            return object : java.io.FilterInputStream(java.io.BufferedInputStream(input, 1 shl 20)) {
+                override fun close() { try { super.close() } finally { f.close() } }
+            }
+        }
+
+        /** Scrittura atomica in streaming (file grandi): temporaneo, poi rinomina. */
+        fun writeStream(rel: String, block: (java.io.OutputStream) -> Unit) {
+            val p = full(rel)
+            val tmp = "$p.tmp"
+            share.openFile(tmp, setOf(AccessMask.GENERIC_WRITE, AccessMask.DELETE), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OVERWRITE_IF, null).use { f ->
+                java.io.BufferedOutputStream(f.outputStream, 1 shl 20).let { out ->
+                    // Lo stream di chi scrive viene chiuso da [block]; il file resta aperto per la rinomina.
+                    block(object : java.io.FilterOutputStream(out) {
+                        override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len) }
+                    })
+                }
+                f.rename(p, true)
+            }
+        }
+
+        /** Cancella una cartella con tutto quello che contiene (se c'è). */
+        fun deleteDir(rel: String) {
+            val p = full(rel)
+            if (folderExists(p)) share.rmdir(p, true)
+        }
+
         /** Scrittura atomica: file temporaneo e poi rinomina, così chi legge non vede mai un file a metà. */
         fun write(rel: String, bytes: ByteArray) {
             val p = full(rel)

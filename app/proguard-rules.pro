@@ -1,9 +1,8 @@
 
-# SMB (smbj): usa riflessione/annotazioni (mbassador) e i provider crittografici di Bouncy Castle per NTLM.
+# SMB (smbj): usa riflessione/annotazioni (mbassador). Di Bouncy Castle usa solo le classi "leggere"
+# (org.bouncycastle.crypto) tramite BCSecurityProvider: R8 tiene da solo quelle che servono.
 -keep class com.hierynomus.** { *; }
 -keep class net.engio.mbassy.** { *; }
--keep class org.bouncycastle.jcajce.provider.** { *; }
--keep class org.bouncycastle.jce.provider.** { *; }
 -dontwarn javax.el.**
 -dontwarn org.ietf.jgss.**
 -dontwarn org.slf4j.**

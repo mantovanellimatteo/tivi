@@ -133,6 +133,14 @@ class MainActivity : ComponentActivity() {
         intent?.getIntExtra("sleepMin", 0)?.takeIf { it > 0 }?.let { app.sleepTimer.start(it) }
         // `--ez wizard true`: apre la procedura guidata anche con una playlist già presente.
         if (intent?.getBooleanExtra("wizard", false) == true) app.wizardActive.value = true
+        // `--es refresh epg|all`: aggiornamento della sola guida o di tutto, senza passare dal menu.
+        when (intent?.getStringExtra("refresh")) {
+            "epg" -> Refresh.runNow(this, epgOnly = true)
+            "all" -> Refresh.runNow(this)
+            "epg-manual" -> Refresh.runNow(this, epgOnly = true, manual = true)
+            "all-manual" -> Refresh.runNow(this, manual = true)
+            "all-share" -> Refresh.runNow(this, testShare = true)
+        }
         val url = intent?.getStringExtra("m3u") ?: return
         lifecycleScope.launch {
             val existing = app.settings.current().sources.firstOrNull { it.url == url }

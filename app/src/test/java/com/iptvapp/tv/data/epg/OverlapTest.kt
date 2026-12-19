@@ -25,4 +25,12 @@ class OverlapTest {
     @Test fun longBlockCutAtFirstRealProgramme() {
         assertEquals(listOf("blk:0-60", "a:60-90", "b:90-120"), listOf(p(0, 600, "blk"), p(60, 90, "a"), p(90, 120, "b")).withoutOverlaps().spans())
     }
+
+    /** All'importazione la regola è la stessa della griglia: stessi tagli su soli inizio e fine. */
+    @Test fun importSpansMatchGrid() {
+        val l = listOf(p(5, 35, "a2"), p(0, 30, "a"), p(35, 60, "b"), p(0, 600, "blk").copy(start = 70 * m), p(90, 120, "c"))
+        val grid = l.withoutOverlaps().map { Span(it.start, it.stop) }
+        val import = l.map { Span(it.start, it.stop) }.resolveOverlaps({ it.start }, { it.stop }) { s, stop -> s.copy(stop = stop) }
+        assertEquals(grid, import)
+    }
 }

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -33,7 +34,8 @@ import java.security.MessageDigest
  * e firma e lo passa all'installatore di sistema (che chiede conferma all'utente).
  */
 class Updater(private val app: IptvApp) {
-    data class Info(val version: String, val notes: String, val url: String, val size: Long, val sha256: String?)
+    /** [dmUrl]: profilo di compilazione allegato alla release (vedi scripts/make-dm.sh), se c'è. */
+    data class Info(val version: String, val notes: String, val url: String, val size: Long, val sha256: String?, val dmUrl: String? = null, val dmSha256: String? = null)
 
     sealed interface State {
         data object Idle : State
@@ -87,8 +89,12 @@ class Updater(private val app: IptvApp) {
     private fun decide(r: Release) {
         val version = r.tagName.removePrefix("v")
         val asset = r.assets.firstOrNull { it.name.endsWith(".apk") }
+        val dm = asset?.let { a -> r.assets.firstOrNull { it.name == a.name.removeSuffix(".apk") + ".dm" } }
         _state.value = if (asset == null || compareVersions(version, installedVersion) <= 0) State.UpToDate
-        else State.Available(Info(version, r.body.orEmpty(), asset.url, asset.size, asset.digest?.removePrefix("sha256:")?.lowercase()))
+        else State.Available(Info(
+            version, r.body.orEmpty(), asset.url, asset.size, asset.digest?.removePrefix("sha256:")?.lowercase(),
+            dm?.url, dm?.digest?.removePrefix("sha256:")?.lowercase(),
+        ))
     }
 
     /** Scarica e verifica; se si può, avvia subito l'installazione. */
@@ -121,6 +127,7 @@ class Updater(private val app: IptvApp) {
                 val hex = md.digest().joinToString("") { "%02x".format(it) }
                 if (info.sha256 != null && hex != info.sha256) throw IOException("Il file scaricato è danneggiato: riprova")
                 checkSignature(file)
+                fetchProfile(info, File(dir, "TiVi-${info.version}.dm"))
             }
             _state.value = State.Ready(info, file)
             install()
@@ -128,6 +135,25 @@ class Updater(private val app: IptvApp) {
             Log.w(TAG, "Aggiornamento non riuscito: ${e.message}")
             _state.value = State.Error(e.message ?: "Aggiornamento non riuscito", info)
         }
+    }
+
+    /**
+     * Profilo di compilazione (Android 12+): con quello il sistema compila l'app già durante
+     * l'installazione, invece di farla girare lenta finché la TV non lo fa da sola di notte.
+     * Facoltativo: se manca o non si scarica, si installa solo l'APK.
+     */
+    private fun fetchProfile(info: Info, dest: File) {
+        val url = info.dmUrl ?: return
+        if (Build.VERSION.SDK_INT < 31) return
+        runCatching {
+            app.http.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                if (!r.isSuccessful) throw IOException("risposta ${r.code}")
+                val bytes = r.body.bytes()
+                val hex = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                if (info.dmSha256 != null && hex != info.dmSha256) throw IOException("impronta diversa")
+                dest.writeBytes(bytes)
+            }
+        }.onFailure { e -> dest.delete(); Log.w(TAG, "Profilo di compilazione non scaricato: ${e.message}") }
     }
 
     /** La firma deve essere la stessa della versione installata, altrimenti Android rifiuta l'aggiornamento. */
@@ -178,11 +204,15 @@ class Updater(private val app: IptvApp) {
                     if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
                 val id = installer.createSession(params)
+                val dm = File(ready.file.path.removeSuffix(".apk") + ".dm").takeIf { it.exists() }
                 installer.openSession(id).use { s ->
                     s.openWrite("base.apk", 0, ready.file.length()).use { out ->
                         ready.file.inputStream().use { it.copyTo(out) }
                         s.fsync(out)
                     }
+                    // Stesso nome dell'APK: il sistema lo riconosce come suo profilo di compilazione.
+                    dm?.let { f -> s.openWrite("base.dm", 0, f.length()).use { out -> f.inputStream().use { it.copyTo(out) }; s.fsync(out) } }
+                    lastWithProfile = dm != null
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                     val pi = PendingIntent.getBroadcast(app, id, Intent(app, InstallReceiver::class.java), flags)
                     s.commit(pi.intentSender)
@@ -191,9 +221,22 @@ class Updater(private val app: IptvApp) {
         }.onFailure { e -> _state.value = State.Error(e.message ?: "Installazione non riuscita", ready.info) }
     }
 
+    /** L'ultima installazione aveva il profilo di compilazione: se fallisce, si riprova senza. */
+    @Volatile private var lastWithProfile = false
+
     /** Esito dall'installatore (vedi [InstallReceiver]). */
     internal fun onInstallResult(status: Int, message: String?) {
         val info = (_state.value as? State.Installing)?.info
+        val file = File(File(app.cacheDir, "updates"), "TiVi-${info?.version}.apk")
+        if (info != null && lastWithProfile && status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_PENDING_USER_ACTION &&
+            status != PackageInstaller.STATUS_FAILURE_ABORTED && file.exists()) {
+            Log.w(TAG, "Installazione con profilo non riuscita ($message): si riprova con il solo APK")
+            File(file.path.removeSuffix(".apk") + ".dm").delete()
+            lastWithProfile = false
+            _state.value = State.Ready(info, file)
+            app.appScope.launch { install() }
+            return
+        }
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> Unit
             PackageInstaller.STATUS_SUCCESS -> Unit // l'app viene chiusa e sostituita

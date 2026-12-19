@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import com.iptvapp.tv.data.settings.AppSettings
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -55,12 +57,13 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val updater: com.iptvapp.tv.data.update.Updater by lazy { com.iptvapp.tv.data.update.Updater(this) }
     val metaDb: MetaDatabase by lazy { MetaDatabase.create(this) }
     val meta: MetaRepository by lazy { MetaRepository(this) }
-    val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir) }
+    val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir, shareCache) }
     val idle = com.iptvapp.tv.data.power.IdleTracker()
     /** Procedura guidata del primo avvio in corso (non si salva: riaprendo l'app con una playlist si va alla Home). */
     val wizardActive = androidx.compose.runtime.mutableStateOf(false)
     val sleepTimer: com.iptvapp.tv.data.power.SleepTimer by lazy { com.iptvapp.tv.data.power.SleepTimer(this, appScope) }
     val recordings: com.iptvapp.tv.data.rec.Recordings by lazy { com.iptvapp.tv.data.rec.Recordings(this) }
+    val reminders: com.iptvapp.tv.data.reminder.Reminders by lazy { com.iptvapp.tv.data.reminder.Reminders(this) }
     val weather: com.iptvapp.tv.data.weather.WeatherClient by lazy { com.iptvapp.tv.data.weather.WeatherClient(http) }
 
     /**
@@ -73,7 +76,8 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     suspend fun epgUrlFor(source: Source): String? =
         source.epgUrl.ifBlank { db.content().state(source.id)?.detectedEpgUrl.orEmpty() }.trim().ifBlank { null }
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
-    val importer: SourceImporter by lazy { SourceImporter(db, http, cacheDir) }
+    val shareCache: com.iptvapp.tv.data.sync.ShareCache by lazy { com.iptvapp.tv.data.sync.ShareCache(this) }
+    val importer: SourceImporter by lazy { SourceImporter(db, http, cacheDir, shareCache) }
 
     /** Ultime impostazioni lette, sempre disponibili in modo sincrono per l'interfaccia. */
     val settingsState: StateFlow<AppSettings> by lazy { settings.settings.stateIn(appScope, SharingStarted.Eagerly, AppSettings()) }
@@ -90,6 +94,21 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
         // Ripianifica l'aggiornamento automatico ogni volta che cambia l'intervallo.
         appScope.launch {
             settings.settings.map { it.refreshHours }.distinctUntilChanged().collect { Refresh.schedulePeriodic(this@IptvApp, it) }
+        }
+        // Canali o gruppi che ricompaiono (anche da un'altra TV): la loro guida non era stata salvata.
+        appScope.launch {
+            var prev: Triple<Set<String>, Set<String>, Boolean>? = null
+            var pending = false
+            settings.settings.map { Triple(it.hiddenGroups, it.hiddenChannels, it.hideAdult) }.distinctUntilChanged().collectLatest { cur ->
+                val p = prev
+                prev = cur
+                if (p != null && ((p.first - cur.first).isNotEmpty() || (p.second - cur.second).isNotEmpty() || (p.third && !cur.third))) pending = true
+                if (!pending) return@collectLatest
+                delay(15_000) // più modifiche di fila: un solo aggiornamento
+                pending = false
+                val src = settings.current().activeSource ?: return@collectLatest
+                if (epgUrlFor(src) != null) Refresh.runNow(this@IptvApp, epgOnly = true, queue = true)
+            }
         }
         // All'avvio, se i dati sono più vecchi dell'intervallo, aggiorna subito in background.
         appScope.launch {

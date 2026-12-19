@@ -17,23 +17,46 @@ import java.util.zip.GZIPInputStream
 
 /**
  * Scarica e importa una guida XMLTV (anche .gz). Tiene solo i canali presenti nella playlist
- * e solo la finestra utile (7 giorni indietro per il catchup, 5 avanti): così resta piccola e veloce.
+ * e solo la finestra utile (indietro quanto il catchup più lungo, al massimo 7 giorni; 5 avanti),
+ * e salva i programmi già senza doppioni sovrapposti: così resta piccola e veloce.
  */
-class EpgImporter(private val db: EpgDatabase, private val http: OkHttpClient, private val tmpDir: File) {
+class EpgImporter(
+    private val db: EpgDatabase,
+    private val http: OkHttpClient,
+    private val tmpDir: File,
+    private val cache: com.iptvapp.tv.data.sync.ShareCache? = null,
+) {
     private val dao = db.epg()
 
-    suspend fun refresh(sourceId: String, url: String, userAgent: String?, channels: List<ChannelEntity>, progress: (String) -> Unit): Result<EpgStateEntity> =
+    /** [shareMaxAge]: come per la playlist, una copia sulla share più giovane di così evita il download. */
+    suspend fun refresh(sourceId: String, url: String, userAgent: String?, channels: List<ChannelEntity>, progress: (String) -> Unit, shareMaxAge: Long = 0, ignoreLocal: Boolean = false): Result<EpgStateEntity> =
         withContext(Dispatchers.IO) {
             val file = File(tmpDir, "epg-$sourceId.xml")
             val started = System.currentTimeMillis()
+            val cacheId = com.iptvapp.tv.data.sync.ShareCache.id("epg", url.trim())
+            var shared: File? = null
             val result = runCatching {
-                progress("Scarico la guida TV…")
-                val req = Request.Builder().url(url.trim()).apply { if (!userAgent.isNullOrBlank()) header("User-Agent", userAgent) }.build()
-                http.downloadTo(req, file) { progress("Guida TV: ${it / 1_000_000} MB…") }
-                progress("Elaboro la guida TV…")
-                open(file).use { input -> import(sourceId, url, input, channels, progress) }
+                val mine = if (ignoreLocal) 0L else dao.state(sourceId)?.takeIf { it.ok && it.url == url }?.lastRefresh ?: 0L
+                val hit = if (cache != null && shareMaxAge > 0) {
+                    progress("Cerco la guida sulla share…")
+                    cache.fetch(cacheId, maxOf(mine, started - shareMaxAge), tmpDir, progress)
+                } else null
+                shared = hit?.files?.get("epg")
+                val local = shared
+                if (hit != null && local != null) {
+                    progress("Elaboro la guida TV…")
+                    open(local).use { input -> import(sourceId, url, input, channels, progress, hit.meta.fetchedAt, viaShare = true) }
+                } else {
+                    progress("Scarico la guida TV…")
+                    val req = Request.Builder().url(url.trim()).apply { if (!userAgent.isNullOrBlank()) header("User-Agent", userAgent) }.build()
+                    http.downloadTo(req, file) { progress("Guida TV: ${it / 1_000_000} MB…") }
+                    progress("Elaboro la guida TV…")
+                    open(file).use { input -> import(sourceId, url, input, channels, progress, started) }
+                        .also { cache?.publish(cacheId, started, mapOf("epg" to file), progress = progress) }
+                }
             }
             file.delete()
+            shared?.delete()
             result.onSuccess { Log.i(TAG, "Guida importata in ${System.currentTimeMillis() - started} ms: ${it.programmes} programmi, ${it.matched}/${it.total} canali") }
             result.onFailure { e ->
                 Log.w(TAG, "Guida non importata: ${e.message}")
@@ -54,9 +77,9 @@ class EpgImporter(private val db: EpgDatabase, private val http: OkHttpClient, p
         return if (gz) BufferedInputStream(GZIPInputStream(raw, 64 * 1024), 256 * 1024) else raw
     }
 
-    private suspend fun import(sourceId: String, url: String, input: InputStream, channels: List<ChannelEntity>, progress: (String) -> Unit): EpgStateEntity {
+    private suspend fun import(sourceId: String, url: String, input: InputStream, channels: List<ChannelEntity>, progress: (String) -> Unit, fetchedAt: Long, viaShare: Boolean = false): EpgStateEntity {
         val now = System.currentTimeMillis()
-        val from = now - 7 * DAY
+        val from = now - backDays(channels) * DAY
         val to = now + 5 * DAY
 
         val parser = Xml.newPullParser()
@@ -113,13 +136,40 @@ class EpgImporter(private val db: EpgDatabase, private val http: OkHttpClient, p
             }
             ensureMapping()
             if (batch.isNotEmpty()) { count += batch.size; dao.insertProgrammes(batch.toList()) }
+            progress("Guida TV: sistemo gli orari…")
+            val before = count
+            count -= removeOverlaps(wanted)
+            val span = ((dao.lastStop() ?: now) - (dao.firstStart() ?: now)) / 3_600_000
+            Log.i(TAG, "Finestra di ${backDays(channels)} giorni indietro (la guida copre ${span} ore); doppioni sovrapposti tolti: ${before - count} su $before")
             val message = when {
                 epgChannels.isEmpty() -> "La guida non contiene canali"
                 matched == 0 -> "Nessun canale della playlist trovato nella guida"
+                viaShare -> com.iptvapp.tv.data.source.SourceImporter.VIA_SHARE
                 else -> "Aggiornata"
             }
-            EpgStateEntity(sourceId, url, now, matched > 0, message, count, matched, channels.size).also { dao.upsertState(it) }
+            EpgStateEntity(sourceId, url, fetchedAt, matched > 0, message, count, matched, channels.size).also { dao.upsertState(it) }
         }
+    }
+
+    /**
+     * Toglie i doppioni sovrapposti canale per canale, con la stessa regola della griglia
+     * ([resolveOverlaps]): si leggono solo inizio e fine, poi si cancella e si accorcia dove serve.
+     */
+    private suspend fun removeOverlaps(epgIds: Set<String>): Int {
+        var removed = 0
+        for (id in epgIds) {
+            val spans = dao.spans(id)
+            if (spans.size < 2) continue
+            val kept = spans.resolveOverlaps({ it.start }, { it.stop }) { p, stop -> p.copy(stop = stop) }
+            if (kept.size == spans.size && kept.zip(spans).all { (a, b) -> a == b }) continue
+            val keptStarts = kept.mapTo(HashSet(kept.size)) { it.start }
+            val gone = spans.filter { it.start !in keptStarts }.map { it.start }
+            gone.chunked(500).forEach { dao.deleteAt(id, it) }
+            removed += gone.size
+            val original = spans.associate { it.start to it.stop }
+            kept.forEach { k -> if (original[k.start] != k.stop) dao.setStop(id, k.start, k.stop) }
+        }
+        return removed
     }
 
     private fun readChannelNames(p: XmlPullParser): List<String> {
@@ -194,6 +244,9 @@ class EpgImporter(private val db: EpgDatabase, private val http: OkHttpClient, p
     }
 
     companion object {
+        /** Giorni di guida da tenere nel passato: il catchup più lungo fra i canali, da 1 a 7. */
+        fun backDays(channels: List<ChannelEntity>): Int = (channels.maxOfOrNull { it.catchupDays } ?: 0).coerceIn(1, 7)
+
         private const val TAG = "IptvEpg"
         private const val BATCH = 2000
         const val DAY = 24 * 3600 * 1000L

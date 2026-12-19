@@ -63,6 +63,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    packaging {
+        resources {
+            // Dati di Bouncy Castle che l'app non usa (algoritmi post-quantistici, messaggi dei certificati
+            // in varie lingue) e file di licenza/versione delle librerie: solo peso nell'APK.
+            excludes += listOf(
+                "org/bouncycastle/**",
+                "META-INF/*.version", "META-INF/**/LICENSE.txt", "META-INF/LICENSE*", "META-INF/NOTICE*",
+                "META-INF/*.kotlin_module", "DebugProbesKt.bin", "kotlin-tooling-metadata.json",
+            )
+        }
+    }
 }
 
 dependencies {

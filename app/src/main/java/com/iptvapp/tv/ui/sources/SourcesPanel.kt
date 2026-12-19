@@ -88,7 +88,7 @@ fun SourcesPanel(onAdd: () -> Unit, onEdit: (String) -> Unit) {
                 firstRequester = if (index == 0) first else null,
                 confirmingDelete = confirmDelete == src.id,
                 onUse = { scope.launch { app.settings.update("activeSourceId") { it.copy(activeSourceId = src.id) }; Refresh.runNow(context) } },
-                onRefresh = { scope.launch { app.settings.update("activeSourceId") { it.copy(activeSourceId = src.id) }; Refresh.runNow(context) } },
+                onRefresh = { scope.launch { app.settings.update("activeSourceId") { it.copy(activeSourceId = src.id) }; Refresh.runNow(context, manual = true) } },
                 onEdit = { onEdit(src.id) },
                 onDelete = {
                     if (confirmDelete == src.id) {

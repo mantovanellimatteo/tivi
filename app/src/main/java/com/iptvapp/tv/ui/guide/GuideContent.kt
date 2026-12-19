@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -75,6 +76,7 @@ import com.iptvapp.tv.ui.main.favoriteAction
 import com.iptvapp.tv.data.rec.RecStatus
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.NotificationsActive
 import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.components.FocusSurface
 import com.iptvapp.tv.ui.components.RemoteImage
@@ -169,6 +171,11 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     val recMarks = remember(recState) {
         recState.items.filter { it.status == RecStatus.PENDING || it.status == RecStatus.RECORDING }.groupBy({ it.channelId }, { it.start })
     }
+    // Promemoria ("Avvisami"): campanella davanti al titolo.
+    val reminders by app.reminders.items.collectAsState()
+    val bellMarks = remember(reminders) { reminders.groupBy({ it.channelId }, { it.start }) }
+    // Numero del canale digitato col telecomando: si salta a quella riga.
+    var digits by remember { mutableStateOf("") }
     var progMenu by remember { mutableStateOf<Pair<ChannelEntity, ChannelProgramme>?>(null) }
     var chMenu by remember { mutableStateOf<ChannelEntity?>(null) }
     // OK tenuto premuto: menu del programma. Si agisce al rilascio, solo se la pressione è partita qui.
@@ -254,6 +261,16 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                     else -> progMenu = ch to p
                 }
             }
+            // Numero digitato: dopo una breve pausa si va alla riga di quel canale (nel gruppo mostrato).
+            LaunchedEffect(digits) {
+                if (digits.isEmpty()) return@LaunchedEffect
+                notice = "Canale $digits…"
+                delay(1_200)
+                val n = digits.toInt()
+                val idx = list.indexOfFirst { it.number == n }
+                notice = if (idx >= 0) { moveRow(idx); null } else "Il canale $n non c'è in questo gruppo"
+                digits = ""
+            }
             fun openMenu(ch: ChannelEntity, cell: Cell) {
                 val p = cell.programme
                 if (p == null) chMenu = ch else progMenu = ch to p
@@ -313,6 +330,10 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 return@onKeyEvent true
                             }
                             if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            com.iptvapp.tv.ui.player.digitOf(ev.key.nativeKeyCode)?.let { d ->
+                                if (digits.length < 4) digits += d
+                                return@onKeyEvent true
+                            }
                             when (ev.key) {
                                 Key.DirectionUp -> { if (row == 0) runCatching { barRequester.requestFocus() } else moveRow(row - 1); true }
                                 Key.DirectionDown -> { moveRow(row + 1); true }
@@ -351,6 +372,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 focused = if ((gridFocused || touch) && i == row) focusedCell else null,
                                 loaded = progs.containsKey(ch.id) || progs.isNotEmpty(),
                                 recStarts = recMarks[ch.id].orEmpty(),
+                                bellStarts = bellMarks[ch.id].orEmpty(),
                                 favorite = settings.isFavorite(ch.id),
                             )
                         }
@@ -373,6 +395,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
             if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { open(ch.id) })
             if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction("Guarda", Icons.Rounded.PlayArrow) { preview?.stop(); catchupNav.play(ch.id, p.start, p.stop) })
             addAll(recActions(app, ch, p, t) { notice = it })
+            com.iptvapp.tv.ui.reminder.reminderAction(app, ch, p, t) { notice = it }?.let { add(it) }
             add(favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" }))
         }
         if (actions.isEmpty()) { progMenu = null; notice = "Programma già andato in onda: questo canale non ha il catchup." }
@@ -470,7 +493,7 @@ private fun TimeHeader(viewStart: Long, spanMin: Long, now: Long, label: String)
 @Composable
 private fun GuideRow(
     ch: ChannelEntity, programmes: List<ChannelProgramme>?, viewStart: Long, span: Long, areaWidth: Dp, now: Long,
-    focused: Cell?, loaded: Boolean, recStarts: List<Long> = emptyList(), favorite: Boolean = false,
+    focused: Cell?, loaded: Boolean, recStarts: List<Long> = emptyList(), favorite: Boolean = false, bellStarts: List<Long> = emptyList(),
 ) {
     Row(Modifier.fillMaxWidth().height(RowHeight).padding(start = Spacing.ScreenH)) {
         // Canale
@@ -524,8 +547,13 @@ private fun GuideRow(
                     if (w > 26.dp) {
                         // In programma o in registrazione: pallino rosso davanti al titolo.
                         val rec = recStarts.any { it >= p.start && it < p.stop }
+                        val bell = p.start in bellStarts
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (rec) Text("● ", style = MaterialTheme.typography.titleSmall, color = AppColors.Live, maxLines = 1)
+                            if (bell) androidx.tv.material3.Icon(
+                                Icons.Rounded.NotificationsActive, null, tint = if (isFocused) AppColors.OnFocusFill else AppColors.Primary,
+                                modifier = Modifier.padding(end = 4.dp).size(16.dp),
+                            )
                             Text(p.title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (w > 110.dp) Text(

@@ -38,4 +38,28 @@ class ShareCryptoTest {
         val system = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         org.junit.Assert.assertArrayEquals(system, ShareCrypto.pbkdf2Sha256(pwd.toByteArray(Charsets.UTF_8), salt, 2_000))
     }
+
+    private fun sealStream(data: ByteArray, c: ShareConfig = cfg()): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        ShareCrypto.sealStream(c, out).use { it.write(data) }
+        return out.toByteArray()
+    }
+    private fun openStream(enc: ByteArray, c: ShareConfig = cfg()) = ShareCrypto.openStream(c, enc.inputStream()).use { it.readBytes() }
+
+    @Test fun streamAndataERitorno() {
+        val big = ByteArray(700_000) { (it * 31 % 251).toByte() } // più blocchi, l'ultimo incompleto
+        assertArrayEquals(big, openStream(sealStream(big)))
+        assertArrayEquals(ByteArray(0), openStream(sealStream(ByteArray(0))))
+        assertArrayEquals(ByteArray(256 * 1024), openStream(sealStream(ByteArray(256 * 1024)))) // blocco esatto
+    }
+
+    @Test fun streamTroncatoORovinatoNonSiApre() {
+        val enc = sealStream(ByteArray(600_000) { it.toByte() })
+        // Troncato al confine di un blocco: senza il blocco "ultimo" non deve sembrare completo.
+        val firstChunkEnd = 4 + 16 + 8 + 1 + 4 + 256 * 1024 + 16
+        assertTrue(runCatching { openStream(enc.copyOf(firstChunkEnd)) }.isFailure)
+        val bad = enc.copyOf().also { it[100] = (it[100].toInt() xor 1).toByte() }
+        assertTrue(runCatching { openStream(bad) }.isFailure)
+        assertTrue(runCatching { openStream(enc, cfg(password = "altra")) }.isFailure)
+    }
 }

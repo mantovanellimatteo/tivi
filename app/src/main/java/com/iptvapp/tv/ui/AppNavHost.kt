@@ -155,6 +155,11 @@ fun AppNavHost() {
     }
     ScreensaverHost(video)
     SleepWarning()
+    com.iptvapp.tv.ui.reminder.ReminderHost(onOpenChannel = { id ->
+        val top = nav.currentBackStackEntry?.destination
+        if (top?.hasRoute<PlayerRoute>() == true || top?.hasRoute<CatchupRoute>() == true) replaceTop(PlayerRoute(live = true, id = id))
+        else nav.navigate(PlayerRoute(live = true, id = id))
+    })
     RecStartPrompt(closePlayer = {
         // Si chiudono i video aperti (diretta, film, catchup): la connessione passa alla registrazione.
         while (nav.currentBackStackEntry?.destination?.let { d -> d.hasRoute<PlayerRoute>() || d.hasRoute<CatchupRoute>() } == true) {

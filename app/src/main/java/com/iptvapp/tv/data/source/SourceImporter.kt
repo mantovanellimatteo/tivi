@@ -16,32 +16,57 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
-data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?, val serverTimezone: String? = null)
+/** [fetchedAt]: quando i dati sono stati presi dal fornitore, se è prima di adesso (copia dalla share). */
+data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?, val serverTimezone: String? = null, val fetchedAt: Long? = null)
 
 /**
  * Scarica e salva il contenuto di una sorgente. Tutto avviene in un'unica transazione:
  * se il download si interrompe a metà restano i dati precedenti, e intanto l'interfaccia
  * continua a leggere la versione vecchia (database in modalità WAL).
  */
-class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient, private val tmpDir: java.io.File) {
+class SourceImporter(
+    private val db: AppDatabase,
+    private val http: OkHttpClient,
+    private val tmpDir: java.io.File,
+    private val cache: com.iptvapp.tv.data.sync.ShareCache? = null,
+) {
     private val dao = db.content()
 
-    suspend fun refresh(source: Source, progress: (String) -> Unit = {}): Result<ImportStats> = withContext(Dispatchers.IO) {
+    /** Categorie e fuso del server Xtream: con i tre file scaricati bastano a ricostruire tutto. */
+    @kotlinx.serialization.Serializable
+    private data class XtreamExtra(
+        val liveCats: Map<String, String> = emptyMap(),
+        val vodCats: Map<String, String> = emptyMap(),
+        val seriesCats: Map<String, String> = emptyMap(),
+        val timezone: String? = null,
+    )
+
+    /** I file presi dal fornitore, pronti da elaborare (e da lasciare sulla share). */
+    private class XtreamData(val live: java.io.File, val vod: java.io.File, val series: java.io.File, val extra: XtreamExtra)
+
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    private fun cacheId(source: Source) = com.iptvapp.tv.data.sync.ShareCache.id("playlist", source.kind.name, source.url.trim(), source.username.trim())
+
+    /**
+     * [shareMaxAge]: una copia sulla share (lasciata da un'altra TV) più giovane di così si usa
+     * al posto del fornitore; 0 = sempre dal fornitore.
+     */
+    suspend fun refresh(source: Source, progress: (String) -> Unit = {}, shareMaxAge: Long = 0, ignoreLocal: Boolean = false): Result<ImportStats> = withContext(Dispatchers.IO) {
         val result = runCatching {
-            when (source.kind) {
+            fromShare(source, shareMaxAge, progress, ignoreLocal) ?: when (source.kind) {
                 SourceKind.XTREAM -> importXtream(source, progress)
                 SourceKind.M3U -> {
                     val xt = SourceUrls.detectXtream(source.url)
                     if (xt != null) {
                         // Link Xtream incollato come M3U: l'API dà dati molto più ricchi (serie, catchup).
-                        runCatching { importXtream(source.copy(url = xt.server, username = xt.username, password = xt.password), progress) }
+                        runCatching { importXtream(source.copy(url = xt.server, username = xt.username, password = xt.password), progress, cacheId(source)) }
                             .getOrElse { e ->
                                 if (e is kotlinx.coroutines.CancellationException) throw e
                                 android.util.Log.w(TAG, "Dati Xtream non scaricati (${e.javaClass.simpleName}: ${e.message}): si usa la playlist M3U")
                                 // La playlist M3U di questi server spesso non indica la guida: senza, la guida
                                 // smetterebbe di aggiornarsi. Si usa quella del server Xtream.
-                                val m = importM3u(source, progress)
-                                if (m.epgUrl.isNullOrBlank()) m.copy(epgUrl = XtreamClient(http, xt.server, xt.username, xt.password, source.userAgent).epgUrl) else m
+                                withXtreamEpg(source, importM3u(source, progress))
                             }
                     } else importM3u(source, progress)
                 }
@@ -49,7 +74,7 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
         }
         val now = System.currentTimeMillis()
         result.fold(
-            onSuccess = { s -> dao.upsertState(SourceStateEntity(source.id, now, true, "Aggiornata", s.channels, s.movies, s.series, s.epgUrl, s.serverTimezone)) },
+            onSuccess = { s -> dao.upsertState(SourceStateEntity(source.id, s.fetchedAt ?: now, true, if (s.fetchedAt != null) VIA_SHARE else "Aggiornata", s.channels, s.movies, s.series, s.epgUrl, s.serverTimezone)) },
             onFailure = { e ->
                 val old = dao.state(source.id)
                 dao.upsertState(
@@ -71,6 +96,47 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
         dao.deleteEpisodes(sourceId); dao.deleteVod(sourceId); dao.deleteChannels(sourceId); dao.deleteGroups(sourceId)
     }
 
+    /** La playlist M3U di un link Xtream spesso non indica la guida: senza, si usa quella del server. */
+    private fun withXtreamEpg(source: Source, m: ImportStats): ImportStats {
+        val xt = SourceUrls.detectXtream(source.url) ?: return m
+        return if (m.epgUrl.isNullOrBlank()) m.copy(epgUrl = XtreamClient(http, xt.server, xt.username, xt.password, source.userAgent).epgUrl) else m
+    }
+
+    /** Client Xtream della sorgente (anche per un link Xtream incollato come M3U). */
+    private fun xtreamClient(source: Source): XtreamClient? = when (source.kind) {
+        SourceKind.XTREAM -> XtreamClient(http, source.url, source.username, source.password, source.userAgent)
+        SourceKind.M3U -> SourceUrls.detectXtream(source.url)?.let { XtreamClient(http, it.server, it.username, it.password, source.userAgent) }
+    }
+
+    // ---------------------------------------------------------------- Copia sulla share
+
+    /** Contenuti dalla copia lasciata sulla share da un'altra TV, se è abbastanza recente. */
+    private suspend fun fromShare(source: Source, maxAge: Long, progress: (String) -> Unit, ignoreLocal: Boolean = false): ImportStats? {
+        val c = cache ?: return null
+        if (maxAge <= 0) return null
+        val now = System.currentTimeMillis()
+        val mine = if (ignoreLocal) 0L else dao.state(source.id)?.takeIf { it.ok }?.lastRefresh ?: 0L
+        progress("Cerco una copia sulla share…")
+        val hit = c.fetch(cacheId(source), maxOf(mine, now - maxAge), tmpDir, progress) ?: return null
+        try {
+            val xt = hit.files["live"]?.let { live ->
+                val vod = hit.files["vod"] ?: return null
+                val series = hit.files["series"] ?: return null
+                XtreamData(live, vod, series, hit.meta.extra?.let { json.decodeFromString<XtreamExtra>(it) } ?: XtreamExtra())
+            }
+            val stats = if (xt != null) {
+                val client = xtreamClient(source) ?: return null
+                storeXtream(source, client, xt, progress)
+            } else {
+                val m3u = hit.files["playlist"] ?: return null
+                withXtreamEpg(source, storeM3u(source, m3u, progress))
+            }
+            return stats.copy(fetchedAt = hit.meta.fetchedAt)
+        } finally {
+            hit.files.values.forEach { it.delete() }
+        }
+    }
+
     // ---------------------------------------------------------------- M3U
 
     private suspend fun importM3u(source: Source, progress: (String) -> Unit): ImportStats {
@@ -80,7 +146,17 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
             .build()
         val file = java.io.File(tmpDir, "import-${source.id}.m3u")
         try {
+            val fetchedAt = System.currentTimeMillis()
             http.downloadTo(req, file) { progress("Scaricati ${it / 1_000_000} MB…") }
+            return storeM3u(source, file, progress).also {
+                cache?.publish(cacheId(source), fetchedAt, mapOf("playlist" to file), progress = progress)
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    private suspend fun storeM3u(source: Source, file: java.io.File, progress: (String) -> Unit): ImportStats {
             progress("Elaboro la playlist…")
             return file.bufferedReader().use { reader -> db.withTransaction {
                 wipe(source.id)
@@ -101,14 +177,11 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
                 acc.flush(true)
                 acc.stats(epg?.split(',')?.firstOrNull()?.trim())
             } }
-        } finally {
-            file.delete()
-        }
     }
 
     // ---------------------------------------------------------------- Xtream
 
-    private suspend fun importXtream(source: Source, progress: (String) -> Unit): ImportStats {
+    private suspend fun importXtream(source: Source, progress: (String) -> Unit, cacheKey: String = cacheId(source)): ImportStats {
         val client = XtreamClient(http, source.url, source.username, source.password, source.userAgent)
         progress("Accesso al server…")
         val auth = client.authenticate().getOrThrow()
@@ -122,12 +195,32 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
         val vodFile = java.io.File(tmpDir, "import-${source.id}-vod.json")
         val seriesFile = java.io.File(tmpDir, "import-${source.id}-series.json")
         try {
+        val fetchedAt = System.currentTimeMillis()
         progress("Scarico i canali…")
         client.download("get_live_streams", liveFile)
         progress("Scarico i film…")
         client.download("get_vod_streams", vodFile) { progress("Film: ${it / 1_000_000} MB…") }
         progress("Scarico le serie…")
         client.download("get_series", seriesFile) { progress("Serie: ${it / 1_000_000} MB…") }
+        val data = XtreamData(liveFile, vodFile, seriesFile, XtreamExtra(liveCats, vodCats, seriesCats, timezone))
+        return storeXtream(source, client, data, progress).also {
+            cache?.publish(
+                cacheKey, fetchedAt, mapOf("live" to liveFile, "vod" to vodFile, "series" to seriesFile),
+                json.encodeToString(XtreamExtra.serializer(), data.extra), progress,
+            )
+        }
+        } finally {
+            liveFile.delete(); vodFile.delete(); seriesFile.delete()
+        }
+    }
+
+    private suspend fun storeXtream(source: Source, client: XtreamClient, data: XtreamData, progress: (String) -> Unit): ImportStats {
+        val liveCats = data.extra.liveCats
+        val vodCats = data.extra.vodCats
+        val seriesCats = data.extra.seriesCats
+        val liveFile = data.live
+        val vodFile = data.vod
+        val seriesFile = data.series
         progress("Elaboro i contenuti…")
         return db.withTransaction {
             wipe(source.id)
@@ -181,10 +274,7 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
                 }
             }
             acc.flush(true)
-            acc.stats(source.epgUrl.ifBlank { client.epgUrl }).copy(serverTimezone = timezone)
-        }
-        } finally {
-            liveFile.delete(); vodFile.delete(); seriesFile.delete()
+            acc.stats(source.epgUrl.ifBlank { client.epgUrl }).copy(serverTimezone = data.extra.timezone)
         }
     }
 
@@ -286,5 +376,10 @@ class SourceImporter(private val db: AppDatabase, private val http: OkHttpClient
         fun stats(epg: String?) = ImportStats(channelCount, movieCount, seriesCount, epg)
     }
 
-    private companion object { const val BATCH = 1000; const val TAG = "IptvImport" }
+    companion object {
+        private const val BATCH = 1000
+        private const val TAG = "IptvImport"
+        /** Messaggio di stato quando i dati vengono dalla copia sulla share. */
+        const val VIA_SHARE = "Copiata dalla share"
+    }
 }

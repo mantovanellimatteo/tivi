@@ -69,7 +69,7 @@ fun HomeRoot(
             title = if (refresh.running || st == null) "Carico la playlist…" else "Non riesco a caricare la playlist",
             message = if (refresh.running || st == null) refresh.message ?: "Un momento, sto contattando il server." else (st.message.ifBlank { "Nessun contenuto trovato." }),
             showActions = !refresh.running && st != null,
-            onRetry = { Refresh.runNow(context) },
+            onRetry = { Refresh.runNow(context, manual = true) },
             onSettings = onSettings,
         )
         return
