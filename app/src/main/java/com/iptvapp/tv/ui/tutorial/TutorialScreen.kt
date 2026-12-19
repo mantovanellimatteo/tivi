@@ -65,11 +65,17 @@ import com.iptvapp.tv.ui.theme.AppShapes
 /** Da alzare quando il tutorial cambia in modo importante: chi l'ha già visto lo rivede una volta. */
 const val TUTORIAL_VERSION = 1
 
+/** Da alzare a ogni gruppo di novità da raccontare: chi aggiorna l'app vede una volta le schede nuove. */
+const val NEWS_VERSION = 1
+
 /** Se il tutorial è già stato visto su questa TV (non si sincronizza: ogni TV lo propone una volta). */
 object Tutorial {
     private fun prefs(c: android.content.Context) = c.getSharedPreferences("tutorial", android.content.Context.MODE_PRIVATE)
     fun pending(c: android.content.Context) = prefs(c).getInt("seen", 0) < TUTORIAL_VERSION
-    fun markSeen(c: android.content.Context) = prefs(c).edit().putInt("seen", TUTORIAL_VERSION).apply()
+    /** Il tutorial completo racconta già tutto: chi lo vede ora non ha bisogno anche delle novità. */
+    fun markSeen(c: android.content.Context) = prefs(c).edit().putInt("seen", TUTORIAL_VERSION).putInt("news", NEWS_VERSION).apply()
+    fun newsPending(c: android.content.Context) = prefs(c).getInt("news", 0) < NEWS_VERSION
+    fun markNewsSeen(c: android.content.Context) = prefs(c).edit().putInt("news", NEWS_VERSION).apply()
     /** Aperto adesso: l'avviso di nuova versione aspetta che si chiuda. */
     var showing by androidx.compose.runtime.mutableStateOf(false)
 }
@@ -78,7 +84,7 @@ object Tutorial {
 private enum class RKey { Up, Down, Left, Right, Ok, Back, Ch }
 
 /** Mini schermata d'esempio accanto al fumetto. */
-private enum class Scene { Home, Sources, Player, ChannelList, History, Favorites, Guide, Detail, Episodes, Groups, Adult, Recording, Phone, Update }
+private enum class Scene { PerTe, Catalog, Christmas, Home, Sources, Player, ChannelList, History, Favorites, Guide, Detail, Episodes, Groups, Adult, Recording, Phone, Update }
 
 private class Page(val title: String, val text: String, val scene: Scene, val keys: Set<RKey> = emptySet(), val hold: Boolean = false)
 
@@ -100,12 +106,23 @@ private val pages = listOf(
     Page("Tutto qui!", "Puoi rivedere questo tutorial quando vuoi da Impostazioni › Tutorial. Buona visione!", Scene.Home, setOf(RKey.Ok)),
 )
 
+/** Le novità (tutorial breve, accanto a quello completo). */
+private val newsPages = listOf(
+    Page("Per te è tutto tuo", "In cima trovi «Continua a guardare»: film ed episodi iniziati, e il prossimo episodio delle serie che segui. Sotto, un titolo scelto in base a ciò che guardi, la tua lista, i tuoi canali con cosa va in onda, i nuovi episodi e «Perché hai guardato…».", Scene.PerTe, setOf(RKey.Down)),
+    Page("Film e Serie TV", "Sono la vetrina: in alto un titolo in evidenza, poi gli ultimi arrivati. Subito sotto ritrovi i film o le serie che hai iniziato, poi «Da guardare» e tutte le categorie.", Scene.Catalog, setOf(RKey.Up, RKey.Down)),
+    Page("Buone feste!", "C'è un tema di Natale: verde, rosso e oro, con una leggera nevicata sulle schermate principali. Lo attivi in Impostazioni › Aspetto › Natale.", Scene.Christmas, setOf(RKey.Ok)),
+)
+
+/** Quale tutorial mostrare. */
+enum class TutorialKind { Full, News }
+
 /**
  * Tutorial a schede: TiVì spiega con un fumetto, accanto una mini schermata e il telecomando con i tasti
  * da usare. ◀ ▶ sfogliano, OK va avanti, Indietro chiude. Pulsanti toccabili per telefoni e tablet.
  */
 @Composable
-fun TutorialScreen(onDone: () -> Unit) {
+fun TutorialScreen(onDone: () -> Unit, kind: TutorialKind = TutorialKind.Full) {
+    val pages = if (kind == TutorialKind.News) newsPages else pages
     var index by rememberSaveable { mutableIntStateOf(0) }
     val page = pages[index]
     val last = index == pages.lastIndex
@@ -134,7 +151,7 @@ fun TutorialScreen(onDone: () -> Unit) {
             .padding(horizontal = 36.dp, vertical = 30.dp),
     ) {
         Column(Modifier.fillMaxSize()) {
-            Text("TUTORIAL  ·  ${index + 1} di ${pages.size}", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+            Text("${if (kind == TutorialKind.News) "NOVITÀ" else "TUTORIAL"}  ·  ${index + 1} di ${pages.size}", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 // Fumetto e mascotte
@@ -352,6 +369,33 @@ private fun CardRow(title: String, n: Int, mark: Int? = null, w: Dp = 34.dp, h: 
     }
 }
 
+/** Banner finto: etichetta, titolo, due pulsanti e una locandina a destra. */
+@Composable
+private fun MiniHero(label: String, h: Dp, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(h).background(Block, RoundedCornerShape(5.dp)).padding(5.dp), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            Tiny(label, Hi(), 6, true)
+            Box(Modifier.size(70.dp, 6.dp).background(Ink, AppShapes.Pill))
+            Spacer(Modifier.height(3.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { MiniButton("▶ Riproduci", on = true); MiniButton("Dettagli") }
+        }
+        Box(Modifier.size(h * 0.55f, h - 10.dp).background(Dim, RoundedCornerShape(3.dp)))
+    }
+}
+
+/** Fiocchi che scendono piano sulla mini schermata di Natale. */
+@Composable
+private fun Snow() {
+    val t by rememberInfiniteTransition(label = "snow").animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "snow")
+    Canvas(Modifier.fillMaxSize()) {
+        for (i in 0 until 26) {
+            val x = ((i * 37) % 100) / 100f * size.width
+            val y = (((i * 53) % 100) / 100f + t) % 1f * size.height
+            drawCircle(Color.White.copy(alpha = 0.55f), (1 + i % 3) * 0.8.dp.toPx(), Offset(x + kotlin.math.sin((t * 6.28f) + i) * 4.dp.toPx(), y))
+        }
+    }
+}
+
 @Composable
 private fun TopBar(selected: String?, arrow: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -414,6 +458,38 @@ private fun MiniButton(text: String, on: Boolean = false) {
 @Composable
 private fun Mock(scene: Scene) {
     when (scene) {
+        Scene.PerTe -> Column {
+            TopBar("Per te")
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                CardRow("Continua a guardare", 5, mark = 0, w = 44.dp, h = 22.dp, markLabel = "▶")
+                MiniHero("SCELTO PER TE", 42.dp)
+                CardRow("I tuoi canali", 6, w = 36.dp, h = 20.dp)
+            }
+        }
+        Scene.Catalog -> Column {
+            TopBar("Film")
+            MiniHero("IN EVIDENZA", 58.dp, Modifier.padding(horizontal = 8.dp))
+            Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                CardRow("Aggiunti di recente", 7, w = 30.dp, h = 22.dp)
+                CardRow("Continua a guardare", 4, mark = 0, w = 44.dp, h = 22.dp)
+            }
+        }
+        Scene.Christmas -> Box(Modifier.fillMaxSize().background(
+            Brush.linearGradient(listOf(Color(0xFF5A0F16), Color(0xFF05130C), Color(0xFF0F4A2A)), Offset.Zero, Offset(900f, 500f)), RoundedCornerShape(9.dp),
+        )) {
+            Column {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Tiny("TiVì", Color(0xFFE6C36A), 8, true)
+                    Tiny("Per te", Color(0xFF1C1505), bold = true, modifier = Modifier.background(Color(0xFFF4E2A8), AppShapes.Pill).padding(horizontal = 4.dp, vertical = 1.dp))
+                    for (t in listOf("Live TV", "Film", "Serie TV")) Tiny(t, Dim)
+                }
+                Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Tiny("Buone feste da TiVì", Color(0xFFE6C36A), 11, true)
+                    CardRow("Continua a guardare", 4, mark = 0, w = 50.dp, h = 28.dp)
+                }
+            }
+            Snow()
+        }
         Scene.Home -> Column {
             TopBar("Per te")
             Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

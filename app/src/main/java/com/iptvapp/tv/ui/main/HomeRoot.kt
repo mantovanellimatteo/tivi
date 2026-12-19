@@ -80,6 +80,15 @@ fun HomeRoot(
         com.iptvapp.tv.ui.tutorial.TutorialScreen(onDone = { com.iptvapp.tv.ui.tutorial.Tutorial.markSeen(context); tutorial = false })
         return
     }
+    // Novità: chi aggiorna l'app (e il tutorial l'ha già visto) le vede una volta.
+    var news by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.iptvapp.tv.ui.tutorial.Tutorial.newsPending(context)) }
+    if (news) {
+        com.iptvapp.tv.ui.tutorial.TutorialScreen(
+            onDone = { com.iptvapp.tv.ui.tutorial.Tutorial.markNewsSeen(context); news = false },
+            kind = com.iptvapp.tv.ui.tutorial.TutorialKind.News,
+        )
+        return
+    }
     MainScreen(
         contentContext = ContentContext(source.id, st!!.lastRefresh),
         onOpenItem = onOpenItem,

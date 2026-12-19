@@ -50,7 +50,7 @@ import com.iptvapp.tv.ui.rec.StreamGuard
 @Serializable object MainRoute
 @Serializable data class DetailRoute(val id: String)
 @Serializable object SearchRoute
-@Serializable object TutorialRoute
+@Serializable data class TutorialRoute(val news: Boolean = false)
 /** [category]: categoria aperta all'ingresso (5 = Share di rete, 8 = Informazioni). */
 @Serializable data class SettingsRoute(val category: Int = 0)
 @Serializable data class SourceEditRoute(val id: String? = null)
@@ -141,10 +141,16 @@ fun AppNavHost() {
                 initialCategory = it.toRoute<SettingsRoute>().category,
                 onAddSource = { nav.navigate(SourceEditRoute()) },
                 onEditSource = { id -> nav.navigate(SourceEditRoute(id)) },
-                onTutorial = { nav.navigate(TutorialRoute) },
+                onTutorial = { news -> nav.navigate(TutorialRoute(news)) },
             )
         }
-        composable<TutorialRoute> { com.iptvapp.tv.ui.tutorial.TutorialScreen(onDone = { nav.popBackStack() }) }
+        composable<TutorialRoute> {
+            val news = it.toRoute<TutorialRoute>().news
+            com.iptvapp.tv.ui.tutorial.TutorialScreen(
+                onDone = { nav.popBackStack() },
+                kind = if (news) com.iptvapp.tv.ui.tutorial.TutorialKind.News else com.iptvapp.tv.ui.tutorial.TutorialKind.Full,
+            )
+        }
         composable<SourceEditRoute> {
             SourceEditScreen(it.toRoute<SourceEditRoute>().id, onDone = {
                 nav.navigate(MainRoute) { popUpTo(MainRoute) { inclusive = true } }

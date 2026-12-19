@@ -67,7 +67,7 @@ private val categories = listOf(
 
 /** Impostazioni a due colonne: categorie a sinistra, dettaglio a destra (stile Google TV). */
 @Composable
-fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTutorial: () -> Unit = {}, initialCategory: Int = 0) {
+fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTutorial: (news: Boolean) -> Unit = {}, initialCategory: Int = 0) {
     var current by rememberSaveable { mutableIntStateOf(initialCategory) }
     val first = remember { FocusRequester() }
     // Anche tornando da una schermata aperta da qui (tutorial, sorgente): il fuoco riprende la voce di prima.
@@ -135,12 +135,15 @@ private fun SettingsEntry(c: Category, selected: Boolean, onFocus: () -> Unit, r
 }
 
 @Composable
-private fun TutorialPanel(onStart: () -> Unit) {
+private fun TutorialPanel(onStart: (news: Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Tutorial", style = MaterialTheme.typography.headlineMedium)
         Text("Una guida a fumetti, scheda per scheda: cambiare canale, recenti e preferiti, guida TV e catchup, " +
             "film e serie da guardare, gruppi da nascondere o riordinare, registrazioni, telefono e share, aggiornamenti.",
             style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.width(620.dp))
-        com.iptvapp.tv.ui.components.PillButton("Avvia il tutorial", Icons.Rounded.School, onClick = onStart, modifier = Modifier.padding(top = 4.dp))
+        androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.iptvapp.tv.ui.components.PillButton("Avvia il tutorial", Icons.Rounded.School, onClick = { onStart(false) })
+            com.iptvapp.tv.ui.components.PillButton("Novità: sezioni e tema di Natale", Icons.Rounded.School, onClick = { onStart(true) })
+        }
     }
 }

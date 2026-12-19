@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -44,6 +46,8 @@ data class HeroInfo(
     val rating: Float?,
     val plot: String?,
     val image: String?,
+    /** Etichetta sopra il titolo. */
+    val label: String = "IN EVIDENZA",
 )
 
 
@@ -53,7 +57,7 @@ data class HeroInfo(
  * Il tutto è disegnato una volta in una texture (CompositingStrategy.Offscreen).
  */
 @Composable
-fun Backdrop(image: String?, seedLabel: String, modifier: Modifier = Modifier) {
+fun Backdrop(image: String?, seedLabel: String, modifier: Modifier = Modifier, fadeTop: Boolean = false) {
     val context = LocalContext.current
     val req = remember(image) { image?.let { ImageRequest.Builder(context).data(it).size(24, 36).build() } }
     Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -65,9 +69,19 @@ fun Backdrop(image: String?, seedLabel: String, modifier: Modifier = Modifier) {
                 Brush.verticalGradient(0.4f to Color.Transparent, 1f to bg)
         }
         Box(Modifier.fillMaxSize().background(fades.first))
-        Box(Modifier.fillMaxSize().background(fades.second))
+        if (!fadeTop) Box(Modifier.fillMaxSize().background(fades.second))
+        // Banner compatto in mezzo alla pagina: si dissolve sopra e sotto nel fondo del tema (anche se
+        // sfumato), senza bordi netti. Maschera nel livello già disegnato una volta: nessun costo per fotogramma.
+        else Box(Modifier.fillMaxSize().drawBehind { drawRect(FadeMask, blendMode = BlendMode.DstIn) })
     }
 }
+
+/** Alcuni fornitori scrivono le trame con entità HTML (&quot; &amp; …): si mostrano i caratteri veri. */
+private fun plainText(s: String): String = if ('&' !in s) s else s
+    .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
+    .replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&")
+
+private val FadeMask = Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black, 0.7f to Color.Black, 1f to Color.Transparent)
 
 @Composable
 fun MetaLine(rating: Float?, parts: List<String>, modifier: Modifier = Modifier) {
@@ -90,16 +104,20 @@ fun FeaturedHero(
     onInfo: () -> Unit,
     focusKeyPrefix: String,
     modifier: Modifier = Modifier,
-    height: Dp = 400.dp,
+    /** Versione bassa, sotto "Continua a guardare": titolo più piccolo, trama su una riga, locandina ridotta. */
+    compact: Boolean = false,
+    // Compatto: lascia spuntare la riga sotto, così ▼ dal banner ci arriva (la lista carica solo ciò che si vede).
+    height: Dp = if (compact) 200.dp else 400.dp,
     onFocus: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxWidth().height(height)) {
-        Backdrop(info.image, info.title, Modifier.fillMaxSize())
+        Backdrop(info.image, info.title, Modifier.fillMaxSize(), fadeTop = compact)
         if (!info.image.isNullOrBlank()) {
+            val (pw, ph) = if (compact) 116.dp to 174.dp else 180.dp to 270.dp
             RemoteImage(
-                info.image, 180.dp, 270.dp,
-                Modifier.align(Alignment.BottomEnd).padding(end = Spacing.ScreenH + 24.dp, bottom = 16.dp).size(180.dp, 270.dp),
-                radius = 20.dp,
+                info.image, pw, ph,
+                Modifier.align(Alignment.BottomEnd).padding(end = Spacing.ScreenH + 24.dp, bottom = if (compact) 10.dp else 16.dp).size(pw, ph),
+                radius = if (compact) 16.dp else 20.dp,
             )
         }
         Column(
@@ -108,16 +126,19 @@ fun FeaturedHero(
                 .padding(start = Spacing.ScreenH, bottom = 8.dp)
                 .width(520.dp),
         ) {
-            Text("IN EVIDENZA", style = MaterialTheme.typography.labelMedium, color = AppColors.Primary)
-            Spacer(Modifier.height(6.dp))
-            Text(info.title, style = MaterialTheme.typography.displayMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(8.dp))
+            Text(info.label, style = MaterialTheme.typography.labelMedium, color = AppColors.Primary)
+            Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
+            Text(
+                info.title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium,
+                maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
             MetaLine(info.rating, info.meta)
             if (!info.plot.isNullOrBlank()) {
-                Spacer(Modifier.height(10.dp))
-                Text(info.plot, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+                Text(plainText(info.plot), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton("Riproduci", Icons.Rounded.PlayArrow, onPlay, focusKey = "$focusKeyPrefix/play", onFocus = onFocus)
                 PillButton("Dettagli", Icons.Rounded.Info, onInfo, focusKey = "$focusKeyPrefix/info", onFocus = onFocus)

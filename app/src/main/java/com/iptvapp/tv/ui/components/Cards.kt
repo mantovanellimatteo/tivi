@@ -42,6 +42,9 @@ object CardSize {
     val PosterH = 186.dp
     val WideW = 232.dp
     val WideH = 130.dp
+    /** Card 16:9 più bassa, per "Continua a guardare" sopra il banner. */
+    val SmallWideW = 176.dp
+    val SmallWideH = 99.dp
     val ChannelW = 196.dp
     val ChannelH = 110.dp
     val CardRadius = 16.dp
@@ -137,16 +140,19 @@ fun PosterCard(
 fun WideCard(
     title: String, subtitle: String?, image: String?, progress: Float?, focusKey: String, onClick: () -> Unit,
     modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    small: Boolean = false,
 ) {
-    Column(modifier.width(CardSize.WideW)) {
-        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusRequester = focusRequester, focusedScale = 1.06f, modifier = Modifier.size(CardSize.WideW, CardSize.WideH)) {
+    val w = if (small) CardSize.SmallWideW else CardSize.WideW
+    val h = if (small) CardSize.SmallWideH else CardSize.WideH
+    Column(modifier.width(w)) {
+        FocusSurface(onClick = onClick, onLongClick = onLongClick, focusKey = focusKey, focusRequester = focusRequester, focusedScale = if (small) 1.08f else 1.06f, modifier = Modifier.size(w, h)) {
             ArtPlaceholder(title.hashCode(), title, Modifier.fillMaxSize(), shape = AppShapes.Card)
-            RemoteImage(image, CardSize.WideW, CardSize.WideH, Modifier.fillMaxSize(), radius = CardSize.CardRadius)
+            RemoteImage(image, w, h, Modifier.fillMaxSize(), radius = CardSize.CardRadius)
             if (progress != null) {
-                ProgressLine(progress, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp))
+                ProgressLine(progress, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(if (small) 8.dp else 10.dp))
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(if (small) 6.dp else 8.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         subtitle?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -50,6 +50,8 @@ data class Palette(
     val onBright: Color,
     /** Tema "vetro": sfondo sfumato, superfici trasparenti con bordo luminoso, sfocatura dietro i menu. */
     val glass: Boolean = false,
+    /** Tema delle feste: fondo con riflessi colorati e una leggera nevicata nelle schermate principali. */
+    val festive: Boolean = false,
 ) {
     /** Colore "inchiostro" per velature e superfici leggere: bianco sui temi scuri, quasi nero su quelli chiari. */
     val ink: Color get() = if (isLight) Color(0xFF0B1220) else Color.White
@@ -106,7 +108,16 @@ object Palettes {
         bright = Color(0xFFFFA24C), onBright = Color(0xFF2A1200),
         glass = true,
     )
-    val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone, Vetro)
+    val Natale = Palette(
+        "natale", "Natale", false,
+        background = Color(0xFF05130C), surface = Color(0xFF0D2318), surfaceHigh = Color(0xFF153222), surfaceHighest = Color(0xFF20432F),
+        primary = Color(0xFFE6C36A), onPrimary = Color(0xFF2B1D00), accent = Color(0xFFE0645C),
+        textPrimary = Color(0xFFF8F3E6), textSecondary = Color(0xFFC9CDBB), textTertiary = Color(0xFF8C9482),
+        focusFill = Color(0xFFF4E2A8), onFocusFill = Color(0xFF1C1505),
+        bright = Color(0xFFC8262E), onBright = Color(0xFFFFFFFF),
+        festive = true,
+    )
+    val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone, Vetro, Natale)
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: Viola
 }
 
@@ -197,7 +208,7 @@ fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit)
                 // fotogramma (anche solo la capsula della barra che scorre) ridipinge quattro sfumature a
                 // tutto schermo, e su un Chromecast la GPU non ce la fa.
                 Box(Modifier.fillMaxSize()) {
-                    if (palette.glass) Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.glassBackdrop(palette))
+                    if (palette.glass || palette.festive) Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.glassBackdrop(palette))
                     else Box(Modifier.fillMaxSize().background(palette.background))
                     content()
                 }
@@ -220,17 +231,23 @@ fun VideoTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Fondo del tema vetro: alcune macchie di colore molto sfumate su blu notte. Disegnate una volta
+ * Fondo dei temi vetro e Natale: alcune macchie di colore molto sfumate (blu e viola per il vetro;
+ * rosso scuro, verde e un bagliore d'oro per il Natale). Disegnate una volta
  * (gradienti radiali in cache, nessuna animazione): costano quanto un fondo pieno.
  */
 fun Modifier.glassBackdrop(p: Palette): Modifier = drawWithCache {
     val w = size.width; val h = size.height; val r = maxOf(w, h)
-    val blobs = listOf(
+    val blobs = (if (p.festive) listOf(
+        Triple(Offset(w * 0.10f, h * 0.05f), r * 0.55f, Color(0xFF8A1520)),
+        Triple(Offset(w * 0.95f, h * 0.20f), r * 0.50f, Color(0xFF0F6A3A)),
+        Triple(Offset(w * 0.72f, h * 1.00f), r * 0.55f, Color(0xFF7A5A12)),
+        Triple(Offset(w * 0.02f, h * 0.95f), r * 0.40f, Color(0xFF6E0F18)),
+    ) else listOf(
         Triple(Offset(w * 0.12f, h * 0.08f), r * 0.55f, Color(0xFF3B2B9E)),
         Triple(Offset(w * 0.92f, h * 0.18f), r * 0.50f, Color(0xFF0E6E8C)),
         Triple(Offset(w * 0.70f, h * 1.00f), r * 0.60f, Color(0xFF6A1F7A)),
         Triple(Offset(w * 0.05f, h * 0.95f), r * 0.40f, Color(0xFF123E6B)),
-    ).map { (c, rad, col) -> Brush.radialGradient(listOf(col.copy(alpha = 0.55f), col.copy(alpha = 0f)), c, rad) }
+    )).map { (c, rad, col) -> Brush.radialGradient(listOf(col.copy(alpha = 0.55f), col.copy(alpha = 0f)), c, rad) }
     onDrawBehind {
         drawRect(p.background)
         blobs.forEach { drawRect(it) }

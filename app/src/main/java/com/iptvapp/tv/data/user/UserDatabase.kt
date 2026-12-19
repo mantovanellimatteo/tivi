@@ -51,7 +51,11 @@ interface UserDao {
     @Query("SELECT * FROM progress WHERE itemId = :id") suspend fun progress(id: String): ProgressEntity?
     @Query("SELECT * FROM progress WHERE itemId IN (:ids)") suspend fun progressFor(ids: List<String>): List<ProgressEntity>
     @Query("SELECT * FROM progress WHERE parentId = :seriesId ORDER BY updatedAt DESC") suspend fun progressForSeries(seriesId: String): List<ProgressEntity>
-    @Query("SELECT * FROM progress WHERE finished = 0 AND positionMs > 0 AND kind IN (:kinds) ORDER BY updatedAt DESC LIMIT :limit")
+    /**
+     * Candidati per "Continua a guardare": iniziati e anche finiti (di una serie finita si propone
+     * l'episodio successivo). Le righe azzerate (posizione 0, non finite) restano fuori.
+     */
+    @Query("SELECT * FROM progress WHERE (positionMs > 0 OR finished = 1) AND kind IN (:kinds) ORDER BY updatedAt DESC LIMIT :limit")
     fun continueWatching(kinds: List<Int>, limit: Int): Flow<List<ProgressEntity>>
 
     /**

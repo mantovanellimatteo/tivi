@@ -62,23 +62,29 @@ fun rememberVerticalPivot(): BringIntoViewSpec {
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
-fun ContentRow(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, firstFocus: FocusRequester? = null, content: LazyListScope.() -> Unit) {
+fun ContentRow(
+    title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, firstFocus: FocusRequester? = null,
+    /** Titolo più piccolo e meno margine: per una riga bassa, come "Continua a guardare" sopra il banner. */
+    compact: Boolean = false,
+    content: LazyListScope.() -> Unit,
+) {
+    val titleStyle = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall
     Column(modifier) {
         if (action == null) Text(
-            title, style = MaterialTheme.typography.headlineSmall,
+            title, style = titleStyle,
             modifier = Modifier.padding(start = Spacing.ScreenH),
         ) else androidx.compose.foundation.layout.Row(
             Modifier.padding(start = Spacing.ScreenH),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(title, style = titleStyle)
             action()
         }
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberHorizontalPivot()) {
             LazyRow(
                 modifier = if (firstFocus != null) Modifier.focusRestorer(firstFocus) else Modifier.focusRestorer(),
-                contentPadding = PaddingValues(horizontal = Spacing.ScreenH, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = Spacing.ScreenH, vertical = if (compact) 10.dp else 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.CardGap),
                 content = content,
             )

@@ -63,14 +63,14 @@ private fun ThemeRow(p: Palette, checked: Boolean, requester: FocusRequester?, o
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Anteprima: sfondo del tema con una "card" e il colore principale.
-            Box(Modifier.size(112.dp, 52.dp).clip(AppShapes.Small).then(if (p.glass) Modifier.glassBackdrop(p) else Modifier.background(p.background)).border(1.dp, fg.copy(alpha = 0.25f), AppShapes.Small).padding(8.dp)) {
+            Box(Modifier.size(112.dp, 52.dp).clip(AppShapes.Small).then(if (p.glass || p.festive) Modifier.glassBackdrop(p) else Modifier.background(p.background)).border(1.dp, fg.copy(alpha = 0.25f), AppShapes.Small).padding(8.dp)) {
                 Box(Modifier.size(44.dp, 36.dp).background(p.surfaceHigh, AppShapes.Small))
                 Box(Modifier.align(Alignment.CenterEnd).size(36.dp, 14.dp).background(p.primary, AppShapes.Pill))
                 Box(Modifier.align(Alignment.BottomEnd).size(22.dp, 6.dp).background(p.textPrimary.copy(alpha = 0.7f), AppShapes.Pill))
             }
             Column(Modifier.weight(1f)) {
                 Text(p.name, style = MaterialTheme.typography.titleMedium, color = fg)
-                Text(if (p.glass) "Effetto vetro, scuro" else if (p.isLight) "Tema chiaro" else "Tema scuro", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
+                Text(if (p.festive) "Verde, rosso e oro, con la neve" else if (p.glass) "Effetto vetro, scuro" else if (p.isLight) "Tema chiaro" else "Tema scuro", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
             }
             if (checked) Icon(Icons.Rounded.Check, "In uso", tint = if (focused) fg else AppColors.Primary, modifier = Modifier.size(26.dp))
             else Box(Modifier.width(26.dp))

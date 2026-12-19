@@ -10,14 +10,15 @@ App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfa
 - **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate; playlist e guida scaricate da una TV restano sulla share e le altre le copiano da lì
 - **Ricerca** di canali, film, serie e programmi in onda nei prossimi giorni, con le ricerche recenti e **avvisi** quando un programma sta per iniziare
 - **Barra in alto a icone**: la capsula scorre sulla voce scelta e ne mostra il nome
-- **Tutorial a fumetti** al primo avvio (e da Impostazioni › Tutorial) che spiega tasti e funzioni
+- **Tutorial a fumetti** al primo avvio (e da Impostazioni › Tutorial) che spiega tasti e funzioni, più un mini tutorial delle novità dopo gli aggiornamenti
+- **Per te personale**: continua a guardare (anche il prossimo episodio), un titolo scelto per te, i tuoi canali, i nuovi episodi delle serie che segui e «Perché hai guardato…»
 - Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
 - Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
 - **Test della connessione** con voto da A a F e buffer che si adatta alla rete
 - **Come accendere la TV**: all'apertura riparte l'ultimo canale visto
 - **Salvaschermo** con le ultime aggiunte, orologio e meteo, e **timer di spegnimento** (con HDMI-CEC spegne anche il televisore)
 - **Registrazioni sulla share**: dalla diretta, programmate dalla guida (anche con la TV in standby), download dal catchup e tutti gli episodi di una serie
-- **Sei temi**, fra cui **Vetro**: sfondo sfumato, pannelli trasparenti e menu con la schermata sfocata dietro
+- **Sette temi**, fra cui **Vetro** (sfondo sfumato, pannelli trasparenti e menu con la schermata sfocata dietro) e **Natale**, con una leggera nevicata
 - Funziona da **Android 7.1** in su, anche su **telefoni e tablet**, in orizzontale e con comandi a tocco
 
 <p>
@@ -70,19 +71,28 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.7.0
+- **🎯 NUOVA ORGANIZZAZIONE DELLE SEZIONI**
+  - **PER TE È TUTTO TUO**: in cima c'è «Continua a guardare», con i film e gli episodi iniziati. Sotto trovi un titolo «Scelto per te» in base a ciò che guardi, la tua lista «Da guardare», «I tuoi canali» con il programma in onda, «Nuovi episodi delle tue serie» e «Perché hai guardato…».
+  - **FILM E SERIE TV SONO LA VETRINA**: in alto il banner grande con un titolo in evidenza, poi gli ultimi arrivati. Subito sotto ritrovi quello che hai iniziato, poi «Da guardare» e le categorie.
+- **«Continua a guardare» propone il prossimo episodio**: se hai finito un episodio, la serie non sparisce più dalla riga; compare quello successivo, pronto da far partire.
+- **🎄 TEMA DI NATALE**: verde scuro, rosso scuro e oro, con una leggera nevicata sulle schermate principali. Lo attivi da Impostazioni › Aspetto › Natale. La neve è pensata per il Chromecast: non rallenta la barra. Si ferma nella guida, durante la visione e sotto il salvaschermo.
+- **Mini tutorial delle novità**: tre schede che raccontano le sezioni e il tema di Natale. Compare una volta dopo l'aggiornamento e si rivede da Impostazioni › Tutorial, accanto al tutorial completo.
+- Le trame non mostrano più le entità HTML (come `&quot;`) al posto delle virgolette.
+
 ### 0.6.1
 - **Barra in alto più fluida**: la capsula scorre più lenta e morbida, senza scatti, e parte davvero dalla voce di prima; nome e colori cambiano allo stesso passo. Si anima anche se nelle opzioni sviluppatore le animazioni di sistema sono spente.
 - **Meno lavoro per la GPU**: lo sfondo del tema Vetro si disegna una volta sola e l'ombra della capsula è più leggera. Su un Chromecast ogni fotogramma passa da circa 90 a 16 ms, e ne beneficiano anche le altre schermate col tema Vetro.
 - Il contenuto della sezione cambia appena la capsula si è fermata, così non la interrompe.
 - Sugli Android più vecchi di 10 la barra non si anima: le voci si spostano subito.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.6.0)</summary>
+
 ### 0.6.0
 - **Nuova barra in alto**: ogni sezione ha la sua icona. Una capsula con ombra scorre con un'animazione morbida sotto la voce selezionata, che si allarga e mostra il nome; quando scendi nei contenuti resta, più tenue, sulla sezione attiva. Lo stesso vale per Cerca e Impostazioni.
 - Risalendo dai contenuti si torna sempre sulla sezione attiva.
 - **Ricerca**: la tastiera si apre da sola appena entri. Le ultime ricerche (fino a 10) compaiono sotto il campo vuoto: OK le ripete, "Cancella cronologia" le toglie. Restano sulla singola TV e si salvano premendo "Cerca" sulla tastiera o aprendo un risultato.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.5.1)</summary>
 
 ### 0.5.1
 - **Aggiornamento della playlist molto più veloce**: invece di riscrivere ogni volta tutti i canali, film e serie, l'app salva solo quelli nuovi o cambiati e toglie quelli spariti. Su un Chromecast con circa 100.000 titoli il salvataggio passa da quasi un minuto a 11–17 secondi, sia scaricando dal fornitore sia copiando dalla share.
