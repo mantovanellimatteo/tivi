@@ -1,15 +1,9 @@
 package com.iptvapp.tv.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Animatable as ColorAnimatable
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +23,9 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -51,23 +55,20 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.iptvapp.tv.R
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
-import com.iptvapp.tv.ui.theme.Motion
 import com.iptvapp.tv.ui.theme.Spacing
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
  * Barra superiore: Cerca · sezioni · Impostazioni, ognuna con la sua icona.
  *
- * Una sola capsula scorre (con una molla) sotto la voce a fuoco, che si allarga e mostra il nome;
+ * Una sola capsula scorre (lenta e morbida) sotto la voce a fuoco, che si allarga e mostra il nome;
  * le altre restano solo icona. Fuori dalla barra la capsula resta, più tenue, sulla sezione attiva.
  * Spostarsi su una sezione la seleziona (come Google TV); salendo dal contenuto si torna sempre
  * alla sezione attiva.
@@ -104,7 +105,7 @@ fun TopNav(
             .padding(horizontal = Spacing.ScreenH),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Capsule(bounds[highlighted], barFocused)
+        Capsule(bounds, highlighted, barFocused)
         Row(
             // Entrando nella barra (da sotto) si arriva sempre sulla sezione attiva, non sull'icona
             // che per geometria è più vicina: le voci ora sono strette e la scelta cadrebbe a caso.
@@ -146,38 +147,79 @@ fun TopNav(
     }
 }
 
-/** Molla della capsula e dei nomi: veloce, con un accenno di rimbalzo. */
-private val NavSpring = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+/**
+ * Tempo e curva comuni a capsula e nomi, così si muovono insieme: partenza decisa e lunga frenata,
+ * senza rimbalzi.
+ */
+private const val NavMillis = 450
+private val NavEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
+private fun <T> navTween(delay: Int = 0) = tween<T>(NavMillis, delay, NavEasing)
 
 /**
- * La capsula sotto la voce evidenziata: piena e con ombra quando la barra ha il fuoco, tenue
- * fuori. Posizione e larghezza si animano in fase di layout, senza ricomporre la barra.
+ * La barra si anima anche con le animazioni di sistema spente (opzioni sviluppatore a 0): lì Compose
+ * salterebbe subito alla fine e la capsula si teletrasporterebbe da una voce all'altra.
+ */
+private object FullSpeed : MotionDurationScale { override val scaleFactor = 1f }
+
+/** Come animateColorAsState, ma a velocità piena anche con le animazioni di sistema spente. */
+@Composable
+private fun navColor(target: Color, millis: Int = NavMillis): State<Color> {
+    val c = remember { ColorAnimatable(target) }
+    LaunchedEffect(target) { withContext(FullSpeed) { c.animateTo(target, tween(millis, easing = NavEasing)) } }
+    return c.asState()
+}
+
+/**
+ * La capsula sotto la voce evidenziata: piena e con ombra quando la barra ha il fuoco, tenue fuori.
+ *
+ * Va dal punto in cui si trova a quello *attuale* della voce di destinazione, che intanto si allarga
+ * per mostrare il nome: a fine corsa coincide con la voce, senza inseguimenti né scatti. Posizione e
+ * larghezza si leggono solo in layout e disegno, quindi la barra non si ricompone a ogni fotogramma.
  */
 @Composable
-private fun Capsule(target: Pair<Float, Float>?, focused: Boolean) {
-    val x = remember { Animatable(0f) }
-    val w = remember { Animatable(0f) }
-    LaunchedEffect(target) {
-        val (tx, tw) = target ?: return@LaunchedEffect
-        if (w.value == 0f) { x.snapTo(tx); w.snapTo(tw); return@LaunchedEffect }
-        kotlinx.coroutines.coroutineScope {
-            launch { x.animateTo(tx, NavSpring) }
-            launch { w.animateTo(tw, NavSpring) }
-        }
+private fun Capsule(bounds: Map<Int, Pair<Float, Float>>, target: Int, focused: Boolean) {
+    // Dove si trova la capsula ora: non è stato, cambia a ogni fotogramma.
+    val now = remember { floatArrayOf(Float.NaN, 0f) }
+    // Punto di partenza e avanzamento si fissano già nella composizione in cui cambia la voce: se si
+    // aspettasse l'effetto, il primo fotogramma disegnerebbe la capsula già sulla voce nuova.
+    val from = remember(target) { now.copyOf() }
+    val progress = remember(target) { Animatable(0f) }
+    LaunchedEffect(target) { withContext(FullSpeed) { progress.animateTo(1f, navTween()) } }
+    fun rect(): Pair<Float, Float>? {
+        val (tx, tw) = bounds[target] ?: return null
+        val p = progress.value
+        val x = if (from[0].isNaN()) tx else from[0] + (tx - from[0]) * p
+        val w = if (from[0].isNaN()) tw else from[1] + (tw - from[1]) * p
+        now[0] = x; now[1] = w
+        return x to w
     }
-    val fill by animateColorAsState(if (focused) AppColors.FocusFill else AppColors.tint(0.14f), tween(Motion.Medium), label = "capsule")
-    if (target == null) return
+    val fill = navColor(if (focused) AppColors.FocusFill else AppColors.tint(0.14f))
+    val shadow = remember { Animatable(if (focused) 1f else 0f) }
+    LaunchedEffect(focused) { withContext(FullSpeed) { shadow.animateTo(if (focused) 1f else 0f, navTween()) } }
     Box(
         Modifier
             .layout { measurable, _ ->
-                val width = w.value.roundToInt().coerceAtLeast(0)
+                val width = (rect()?.second ?: 0f).roundToInt().coerceAtLeast(0)
                 val height = NavItemHeight.roundToPx()
                 val p = measurable.measure(Constraints.fixed(width, height))
                 layout(width, height) { p.place(0, 0) }
             }
-            .graphicsLayer { translationX = x.value }
-            .shadow(if (focused) 12.dp else 0.dp, AppShapes.Pill, clip = false)
-            .background(fill, AppShapes.Pill),
+            .graphicsLayer { translationX = rect()?.first ?: 0f }
+            .drawBehind {
+                // Ombra morbida fatta di aloni sovrapposti, leggermente spostata in basso: quella vera
+                // (elevazione) si ricalcola a ogni passo della corsa e su un Chromecast fa perdere fotogrammi.
+                val s = shadow.value
+                if (s > 0f) for (k in 1..5) {
+                    val g = k * 2.5.dp.toPx()
+                    drawRoundRect(
+                        Color.Black.copy(alpha = 0.075f * s),
+                        topLeft = Offset(-g, -g + 4.dp.toPx()),
+                        size = Size(size.width + 2 * g, size.height + 2 * g),
+                        cornerRadius = CornerRadius(size.height / 2 + g),
+                    )
+                }
+                drawRoundRect(fill.value, cornerRadius = CornerRadius(size.height / 2))
+            },
     )
 }
 
@@ -197,13 +239,13 @@ private fun NavItem(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     LaunchedEffect(focused) { onFocusChange(focused) }
-    val fg by animateColorAsState(
+    val fg = navColor(
         when {
             onCapsule -> AppColors.OnFocusFill
             selected || expanded -> AppColors.TextPrimary
             else -> AppColors.TextSecondary
         },
-        tween(Motion.Fast), label = "navFg",
+        NavMillis * 2 / 3,
     )
     Row(
         modifier
@@ -212,14 +254,26 @@ private fun NavItem(
             .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, label, tint = fg, modifier = Modifier.size(24.dp))
-        AnimatedVisibility(
-            expanded,
-            enter = expandHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), expandFrom = Alignment.Start) + fadeIn(tween(Motion.Medium)),
-            exit = shrinkHorizontally(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium), shrinkTowards = Alignment.Start) + fadeOut(tween(Motion.Fast)),
-        ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, modifier = Modifier.padding(start = 9.dp))
-        }
+        val painter = rememberVectorPainter(icon)
+        Box(
+            Modifier.size(24.dp).semantics { contentDescription = label }
+                .drawBehind { with(painter) { draw(size, colorFilter = ColorFilter.tint(fg.value)) } },
+        )
+        // Il nome si apre e si chiude con lo stesso passo della capsula; il testo compare a metà corsa.
+        // Larghezza, trasparenza e colore si leggono solo in layout e disegno: nessuna ricomposizione per fotogramma.
+        val open = remember { Animatable(if (expanded) 1f else 0f) }
+        LaunchedEffect(expanded) { withContext(FullSpeed) { open.animateTo(if (expanded) 1f else 0f, navTween()) } }
+        BasicText(
+            label, style = MaterialTheme.typography.labelLarge, color = { fg.value }, maxLines = 1, softWrap = false,
+            modifier = Modifier
+                .graphicsLayer { clip = true; alpha = ((open.value - 0.3f) / 0.7f).coerceIn(0f, 1f) }
+                .layout { measurable, constraints ->
+                    val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                    val w = (p.width * open.value).roundToInt()
+                    layout(w, p.height) { p.place(0, 0) }
+                }
+                .padding(start = 9.dp),
+        )
     }
 }
 

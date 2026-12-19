@@ -103,10 +103,11 @@ fun MainScreen(
     var navHasFocus by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    // Il contenuto cambia solo quando il focus si ferma su una sezione.
+    // Il contenuto cambia solo quando il focus si ferma su una sezione, e a capsula della barra
+    // ormai arrivata: cambiarlo a metà corsa la farebbe scattare.
     LaunchedEffect(selected) {
         if (selected != shown) {
-            delay(250)
+            delay(500) // la capsula impiega 450 ms (TopNav)
             shown = selected
         }
     }

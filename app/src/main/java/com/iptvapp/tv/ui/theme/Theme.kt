@@ -5,6 +5,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
@@ -191,7 +193,14 @@ fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit)
             // il colore predefinito è quindi il testo principale del tema.
             CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides palette.textPrimary) {
                 // Fondo del tema sotto ogni schermata (la finestra di sistema ha un colore fisso).
-                Box(Modifier.fillMaxSize().then(if (palette.glass) Modifier.glassBackdrop(palette) else Modifier.background(palette.background))) { content() }
+                // Il fondo vetro sta in un livello a parte, disegnato una volta e poi riusato: se no ogni
+                // fotogramma (anche solo la capsula della barra che scorre) ridipinge quattro sfumature a
+                // tutto schermo, e su un Chromecast la GPU non ce la fa.
+                Box(Modifier.fillMaxSize()) {
+                    if (palette.glass) Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.glassBackdrop(palette))
+                    else Box(Modifier.fillMaxSize().background(palette.background))
+                    content()
+                }
             }
         }
     }
