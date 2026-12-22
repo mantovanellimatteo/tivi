@@ -1,6 +1,7 @@
 package com.iptvapp.tv.data.update
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,6 +13,14 @@ class UpdaterTest {
         assertEquals(0, Updater.compareVersions("0.2.0", "0.2"))
         assertTrue(Updater.compareVersions("0.2.2", "0.2.2-test") == 0)
         assertTrue(Updater.compareVersions("0.2.1", "0.2.2") < 0)
+    }
+
+    @Test fun `una firma non letta non e una chiave diversa`() {
+        assertFalse(Updater.differentKey(setOf("a"), setOf("a")))
+        assertTrue(Updater.differentKey(setOf("a"), setOf("b")))
+        assertFalse(Updater.differentKey(setOf("a"), null))
+        assertFalse(Updater.differentKey(setOf("a"), emptySet()))
+        assertFalse(Updater.differentKey(null, setOf("a")))
     }
 
     @Test fun betas() {

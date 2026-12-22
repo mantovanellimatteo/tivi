@@ -178,17 +178,18 @@ class Updater(private val app: IptvApp) {
         // Android 8.1 (API 27) non ha ancora signingInfo: lì si usano le firme col metodo vecchio.
         val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         @Suppress("DEPRECATION")
-        val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        // Servono tutti e due: su Android 9, 10 e 13 la firma di un file APK si legge solo chiedendo anche GET_SIGNATURES.
+        val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES else PackageManager.GET_SIGNATURES
         val apk = pm.getPackageArchiveInfo(file.path, flags) ?: throw IOException("Il file scaricato non è un'app valida")
         if (apk.packageName != app.packageName) throw IOException("Il file scaricato non è TiVì")
         @Suppress("DEPRECATION")
         fun signers(info: android.content.pm.PackageInfo) =
-            (if (modern) info.signingInfo?.apkContentsSigners else info.signatures)?.map { it.toCharsString() }?.toSet()
+            ((if (modern) info.signingInfo?.apkContentsSigners else null)?.takeIf { it.isNotEmpty() } ?: info.signatures)
+                ?.map { it.toCharsString() }?.toSet()
         val mine = signers(pm.getPackageInfo(app.packageName, flags))
         val theirs = signers(apk)
-        if (mine == null || theirs == null || mine != theirs) throw IOException(
-            "La nuova versione è firmata con una chiave diversa: per passarci disinstalla TiVì e installala di nuovo (una volta sola)."
-        )
+        if (differentKey(mine, theirs)) throw IOException(DIFFERENT_KEY)
+        if (mine.isNullOrEmpty() || theirs.isNullOrEmpty()) Log.w(TAG, "Firma non leggibile: la controlla Android durante l'installazione")
     }
 
     /** Serve il permesso "installa app sconosciute" per TiVì (lo si concede una volta dalle impostazioni di sistema). */
@@ -257,7 +258,9 @@ class Updater(private val app: IptvApp) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> Unit
             PackageInstaller.STATUS_SUCCESS -> Unit // l'app viene chiusa e sostituita
             PackageInstaller.STATUS_FAILURE_ABORTED -> _state.value = info?.let { State.Available(it) } ?: State.Idle
-            else -> _state.value = State.Error(message ?: "Installazione non riuscita", info)
+            else -> _state.value = State.Error(
+                if (message?.contains("UPDATE_INCOMPATIBLE") == true) DIFFERENT_KEY else message ?: "Installazione non riuscita", info,
+            )
         }
     }
 
@@ -274,6 +277,12 @@ class Updater(private val app: IptvApp) {
         private const val KEY_LAST = "lastCheck"
         private const val KEY_CACHED = "lastRelease"
         private const val KEY_BETA = "beta"
+        private const val DIFFERENT_KEY =
+            "La nuova versione è firmata con una chiave diversa: per passarci disinstalla TiVì e installala di nuovo (una volta sola)."
+
+        /** Solo se entrambe le firme sono note e diverse: una firma non letta non vuol dire "chiave diversa". */
+        internal fun differentKey(mine: Set<String>?, theirs: Set<String>?): Boolean =
+            !mine.isNullOrEmpty() && !theirs.isNullOrEmpty() && mine != theirs
         private const val AUTO_INTERVAL = 12 * 60 * 60 * 1000L
 
         /** La più recente fra stabili e beta, installabile (con l'APK allegato). */

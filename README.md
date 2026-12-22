@@ -71,12 +71,18 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.8b2 (beta, in prova)
+- Come la 0.7.2: gli aggiornamenti dall'app non si bloccano più con «chiave diversa» su Android 9, 10 e 13. **Se vedi quel messaggio non disinstallare TiVì**: installa questo APK sopra, i dati restano.
+
 ### 0.8b (beta, in prova)
 Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Informazioni.
 - **VPN CON NORDVPN**: serve l'app NordVPN installata sulla TV, con il tuo account. In ogni schermata (tranne durante la visione) c'è una **chiave**: solo sagoma se la VPN è spenta, piena e gialla se è attiva. OK la collega; se è già attiva si apre NordVPN, pronta su «Disconnetti». Poi TiVì torna davanti da sola.
 - **Avvio automatico** (Impostazioni › VPN, spento all'inizio): TiVì collega NordVPN quando la apri, e canali e film aspettano che sia attiva. Se non si collega puoi riprovare o continuare senza.
 - «Verifica» mostra da quale paese risulti collegato (usa un servizio di Cloudflare).
 - NordVPN vale per tutta la TV: per lasciare fuori le altre app usa il suo Split tunneling. Con l'avvio automatico acceso e la VPN spenta, le registrazioni programmate non partono.
+
+### 0.7.2
+- **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano. **Se vedi quel messaggio non disinstallare TiVì**: scarica questo APK e installalo sopra, i dati restano. Serve solo questa volta.
 
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
@@ -86,6 +92,9 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - **CANALE BETA**: in Impostazioni › Informazioni puoi scegliere di ricevere in anteprima le versioni di prova. È spento, e vale per la singola TV.
 - «Misura la connessione» non fallisce più quando l'ultimo film aggiunto è un file vuoto: prova con i successivi.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.0)</summary>
+
 ### 0.7.0
 - **🎯 NUOVA ORGANIZZAZIONE DELLE SEZIONI**
   - **PER TE È TUTTO TUO**: in cima c'è «Continua a guardare», con i film e gli episodi iniziati. Sotto trovi un titolo «Scelto per te» in base a ciò che guardi, la tua lista «Da guardare», «I tuoi canali» con il programma in onda, «Nuovi episodi delle tue serie» e «Perché hai guardato…».
@@ -94,9 +103,6 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - **🎄 TEMA DI NATALE**: verde scuro, rosso scuro e oro, con una leggera nevicata sulle schermate principali. Lo attivi da Impostazioni › Aspetto › Natale. La neve è pensata per il Chromecast: non rallenta la barra. Si ferma nella guida, durante la visione e sotto il salvaschermo.
 - **Mini tutorial delle novità**: tre schede che raccontano le sezioni e il tema di Natale. Compare una volta dopo l'aggiornamento e si rivede da Impostazioni › Tutorial, accanto al tutorial completo.
 - Le trame non mostrano più le entità HTML (come `&quot;`) al posto delle virgolette.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.6.1)</summary>
 
 ### 0.6.1
 - **Barra in alto più fluida**: la capsula scorre più lenta e morbida, senza scatti, e parte davvero dalla voce di prima; nome e colori cambiano allo stesso passo. Si anima anche se nelle opzioni sviluppatore le animazioni di sistema sono spente.
