@@ -16,6 +16,8 @@ object PlayKind {
     const val EPISODE = 3
     /** Registrazione sulla share. */
     const val RECORDING = 5
+    /** Non è una visione: segna un titolo tolto da "Continua a guardare" (vedi [ContinueRemoval]). */
+    const val REMOVED = 9
 }
 
 /** Punto di visione di un film o di un episodio (sincronizzato sulla share). */
@@ -34,6 +36,29 @@ data class ProgressEntity(
     val finished: Boolean,
 ) {
     val fraction: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+}
+
+/**
+ * Titoli tolti da "Continua a guardare". Punti di visione ed episodi visti restano: si aggiunge solo una
+ * riga segnaposto con il momento della rimozione, che si sincronizza fra le TV come le altre. Il titolo
+ * ricompare da solo appena lo si guarda di nuovo.
+ */
+object ContinueRemoval {
+    /** Una card per film o per serie intera (non per episodio). */
+    fun keyOf(p: ProgressEntity) = p.parentId ?: p.itemId
+    private fun markerId(key: String) = "removed:$key"
+
+    fun marker(p: ProgressEntity, now: Long = System.currentTimeMillis()) = ProgressEntity(
+        itemId = markerId(keyOf(p)), kind = PlayKind.REMOVED, title = p.title, subtitle = null, image = null, parentId = null,
+        // Mai prima della visione che nasconde, anche se l'orologio di un'altra TV è avanti.
+        positionMs = 0, durationMs = 0, updatedAt = maxOf(now, p.updatedAt), finished = false,
+    )
+
+    /** L'ultima visione di ogni film o serie ([all] dalla più recente), senza i titoli tolti dopo averla fatta. */
+    fun visible(all: List<ProgressEntity>, markers: List<ProgressEntity>): List<ProgressEntity> {
+        val removedAt = markers.associate { it.itemId to it.updatedAt }
+        return all.distinctBy(::keyOf).filter { it.updatedAt > (removedAt[markerId(keyOf(it))] ?: Long.MIN_VALUE) }
+    }
 }
 
 @Entity(tableName = "channel_history")
@@ -57,6 +82,9 @@ interface UserDao {
      */
     @Query("SELECT * FROM progress WHERE (positionMs > 0 OR finished = 1) AND kind IN (:kinds) ORDER BY updatedAt DESC LIMIT :limit")
     fun continueWatching(kinds: List<Int>, limit: Int): Flow<List<ProgressEntity>>
+
+    /** Segnaposti dei titoli tolti da "Continua a guardare" ([ContinueRemoval]). */
+    @Query("SELECT * FROM progress WHERE kind = 9") fun continueRemoved(): Flow<List<ProgressEntity>>
 
     /**
      * Azzera la cronologia senza cancellare le righe: con la data di modifica aggiornata l'azzeramento

@@ -63,6 +63,16 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.foundation.relocation.bringIntoViewResponder
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import com.iptvapp.tv.data.user.ContinueRemoval
+import com.iptvapp.tv.ui.components.CardAction
 import com.iptvapp.tv.data.user.HistoryEntity
 import com.iptvapp.tv.data.user.PlayKind
 import com.iptvapp.tv.data.user.ProgressEntity
@@ -305,8 +315,8 @@ private val emptyText = listOf(
 /** Bersaglio del menu "tieni premuto OK". */
 private sealed interface MenuTarget {
     class Channel(val ch: ChannelEntity) : MenuTarget
-    /** [focusNeighbour]: mette a fuoco la card accanto nella riga (false se non ce n'è). */
-    class Progress(val p: ProgressEntity, val focusNeighbour: suspend () -> Boolean = { false }) : MenuTarget
+    /** [remove]: toglie la card, con "Annulla". [focusNeighbour]: mette a fuoco la card accanto nella riga (false se non ce n'è). */
+    class Progress(val c: ContinueCard, val remove: () -> Unit, val focusNeighbour: suspend () -> Boolean) : MenuTarget
     class Recent(val h: HistoryEntity) : MenuTarget
     /** Film o serie: "Da guardare" e nascondi categoria. [focusNeighbour] come per [Progress]. */
     class Vod(val v: VodEntity, val focusNeighbour: (suspend () -> Boolean)? = null) : MenuTarget
@@ -321,6 +331,8 @@ fun SectionContent(
     onOpenItem: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
     onPlay: (String) -> Unit,
+    /** Film o episodio dall'inizio, ignorando il punto salvato. */
+    onRestart: (String) -> Unit,
     onImmersive: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -383,9 +395,12 @@ fun SectionContent(
         remove()
         if (!moved) { delay(250); runCatching { contentFocus.requestFocus() }; return }
         if (anchor != null) {
-            kotlinx.coroutines.android.awaitFrame(); kotlinx.coroutines.android.awaitFrame()
-            if (listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == anchor.index }?.offset != anchor.offset)
-                listState.scrollToItem(anchor.index, -anchor.offset)
+            // Se la riga ha altre card resta, e non c'è nulla da rimettere a posto.
+            val gone = kotlinx.coroutines.withTimeoutOrNull(1_000) {
+                androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.none { it.key == rowKey } }.first { it }
+            } != null
+            // Tolta la riga, quelle sotto scalano di un posto.
+            if (gone) listState.scrollToItem(anchor.index - 1, -anchor.offset)
         }
     }
 
@@ -400,10 +415,14 @@ fun SectionContent(
         ) {
             val dao2 = app.userDb.user()
             // Azzeramento immediato, senza conferma; la riga sparisce e il fuoco torna nella pagina.
-            fun clear(kinds: List<Int>?) = hide { if (kinds != null) dao2.clearProgress(kinds) else dao2.clearHistory() }
+            fun clearRecent() = hide { dao2.clearHistory() }
             fun continueItem(compact: Boolean) {
                 if (!continueCards.isNullOrEmpty()) item(key = "continue") {
-                    ContinueRow(prefix, continueCards.orEmpty(), continueRequesters, compact, onPlay, onClear = { clear(continueKinds) }) { p, next -> menu = MenuTarget.Progress(p, next) }
+                    ContinueRow(
+                        prefix, continueCards.orEmpty(), continueRequesters, compact, onPlay, onRestart, onInfo = onOpenItem,
+                        onRemoved = { c, next -> scope.launch { removeFromRow("continue", next) { dao2.upsertProgress(ContinueRemoval.marker(c.p)) } } },
+                        onMenu = { menu = it },
+                    )
                 }
             }
             if (continueOnTop) {
@@ -442,7 +461,7 @@ fun SectionContent(
             if (watchlist.isNotEmpty()) item(key = "watchlist") { WatchlistRow(prefix, watchlist, onOpenItem) { v, next -> menu = MenuTarget.Vod(v, next) } }
             when (index) {
                 SectionIndex.LIVE -> item(key = "recent") {
-                    RecentChannelsRow(prefix, onOpenChannel, onClear = { clear(null) }) { menu = MenuTarget.Recent(it) }
+                    RecentChannelsRow(prefix, onOpenChannel, onClear = { clearRecent() }) { menu = MenuTarget.Recent(it) }
                 }
             }
             if (rows != null && rows.isEmpty()) {
@@ -467,12 +486,21 @@ fun SectionContent(
             onDismiss = { menu = null },
         )
         is MenuTarget.Progress -> ActionDialog(
-            m.p.title, m.p.subtitle,
-            listOf(
-                // Il fuoco resta nella riga, sulla card accanto: tornando sul banner un OK in più farebbe partire un altro titolo.
-                DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.Close) {
-                    scope.launch { removeFromRow("continue", m.focusNeighbour) { app.userDb.user().clearProgressItem(m.p.itemId) } }
+            m.c.title, m.c.subtitle,
+            listOfNotNull(
+                if (m.c.progress != null) DialogAction("Guarda dall'inizio", Icons.Rounded.Replay) { onRestart(m.c.playId) } else null,
+                DialogAction("Dettagli", Icons.Rounded.Info) { onOpenItem(m.c.key) },
+                DialogAction(if (m.c.p.parentId != null) "Segna l'episodio come visto" else "Segna come visto", Icons.Rounded.Check) {
+                    scope.launch {
+                        val user = app.userDb.user()
+                        val seen = suspend { user.upsertProgress(m.c.watched()) }
+                        // Serie con altri episodi: la card resta e passa al successivo. Altrimenti sparisce.
+                        val eps = m.c.p.parentId?.let { dao.episodes(it) }.orEmpty()
+                        val i = eps.indexOfFirst { it.id == m.c.playId }
+                        if (i >= 0 && i < eps.lastIndex) seen() else removeFromRow("continue", m.focusNeighbour, seen)
+                    }
                 },
+                DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.DeleteOutline) { m.remove() },
                 DialogAction("Annulla", null) {},
             ),
             onDismiss = { menu = null },
@@ -601,64 +629,141 @@ private fun WatchlistRow(prefix: String, list: List<VodEntity>, onOpen: (String)
 }
 
 /**
- * "Continua a guardare": film ed episodi iniziati, il più recente per primo; di una serie solo
- * l'ultimo episodio visto. Se quell'episodio è finito si propone il successivo (se c'è).
+ * "Continua a guardare": OK riprende. Sotto la card a fuoco compaiono i suoi pulsanti (▼ per arrivarci):
+ * dall'inizio, dettagli, rimuovi. Rimuovendo, la card resta qualche secondo con "Annulla"; poi, o appena
+ * il fuoco va altrove, sparisce davvero ([onRemoved]).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContinueRow(
     prefix: String, list: List<ContinueCard>, requesters: HashMap<String, FocusRequester>, compact: Boolean,
-    onPlay: (String) -> Unit, onClear: () -> Unit, onMenu: (ProgressEntity, suspend () -> Boolean) -> Unit,
+    onPlay: (String) -> Unit, onRestart: (String) -> Unit, onInfo: (String) -> Unit,
+    onRemoved: (ContinueCard, focusNeighbour: suspend () -> Boolean) -> Unit, onMenu: (MenuTarget.Progress) -> Unit,
 ) {
+    val app = LocalContext.current.app
     val window = androidx.compose.ui.platform.LocalWindowInfo.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     if (list.isEmpty()) return
-    // Riga in cima alla pagina: il cestino accanto al titolo si raggiunge solo da dentro la riga (▲ da
-    // una card). Scendendo dalla barra sarebbe il più vicino, e lì un OK azzera tutto senza chiedere.
-    var inRow by remember { mutableStateOf(false) }
-    ContentRow(
-        "Continua a guardare", compact = compact,
-        modifier = Modifier.onFocusChanged { inRow = it.hasFocus },
-        action = { ClearButton(onClear, Modifier.focusProperties { canFocus = !compact || inRow }) },
-    ) {
-        items(list, key = { it.p.itemId }) { c ->
-            val p = c.p
-            WideCard(
-                title = c.title, subtitle = c.subtitle,
-                image = c.image, progress = c.progress, focusKey = "$prefix/continue/${p.itemId}", onClick = { onPlay(c.playId) },
-                focusRequester = requesters.getOrPut(p.itemId) { FocusRequester() }, small = compact,
-                onLongClick = {
-                    // La card accanto (la successiva, o la precedente se era l'ultima) per dopo la rimozione.
-                    val i = list.indexOf(c)
-                    val neighbour = (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.p?.itemId
-                    onMenu(p) {
-                        // Il menu è una finestra a parte: si aspetta che la pagina riabbia il fuoco, poi lo si sposta.
-                        androidx.compose.runtime.snapshotFlow { window.isWindowFocused }.first { it }
-                        kotlinx.coroutines.android.awaitFrame()
-                        // Era l'ultima: la riga sparisce, il fuoco scende alla riga sotto (non sul banner).
-                        val target = neighbour?.let { requesters[it] } ?: return@onMenu focusManager.moveFocus(FocusDirection.Down)
-                        runCatching { target.requestFocus() }.getOrDefault(false)
-                    }
+    fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
+    /** Card (o suoi pulsanti) con il fuoco, e l'ultima che l'ha avuto: rientrando nella riga si torna lì. */
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    var lastKey by remember { mutableStateOf<String?>(null) }
+    /** Card in attesa di "Annulla". */
+    var pending by remember { mutableStateOf<ContinueCard?>(null) }
+    val current by androidx.compose.runtime.rememberUpdatedState(list)
+
+    // La card accanto (la successiva, o la precedente se era l'ultima) per dopo la rimozione.
+    fun neighbourOf(c: ContinueCard): suspend () -> Boolean = {
+        // Dopo un menu (finestra a parte) si aspetta che la pagina riabbia il fuoco, poi lo si sposta.
+        androidx.compose.runtime.snapshotFlow { window.isWindowFocused }.first { it }
+        kotlinx.coroutines.android.awaitFrame()
+        val i = current.indexOfFirst { it.key == c.key }
+        val target = (current.getOrNull(i + 1) ?: current.getOrNull(i - 1))?.let { requesters[it.key] }
+        // Era l'ultima: la riga sparisce, il fuoco scende alla riga sotto (non sul banner).
+        if (target == null) focusManager.moveFocus(FocusDirection.Down) else runCatching { target.requestFocus() }.getOrDefault(false)
+    }
+    LaunchedEffect(pending) {
+        val c = pending ?: return@LaunchedEffect
+        val until = System.currentTimeMillis() + UNDO_MS
+        while (focusedKey == c.key && System.currentTimeMillis() < until) delay(100)
+        onRemoved(c, if (focusedKey == c.key) neighbourOf(c) else ({ true }))
+        // Resta "Rimosso" finché la card non esce dalla lista.
+        androidx.compose.runtime.snapshotFlow { current }.first { l -> l.none { it.key == c.key } }
+        pending = null
+    }
+    // Uscendo dalla pagina con "Annulla" ancora in vista: la rimozione vale.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { pending?.let { c -> app.appScope.launch { app.userDb.user().upsertProgress(ContinueRemoval.marker(c.p)) } } }
+    }
+
+    ContentRow("Continua a guardare", compact = compact, firstFocus = requester((list.firstOrNull { it.key == lastKey } ?: list.first()).key)) {
+        items(list, key = { it.key }) { c ->
+            val cardFocus = requester(c.key)
+            val actionFocus = remember { FocusRequester() }
+            val removing = pending?.key == c.key
+            val active = focusedKey == c.key
+            val remove = { pending = c }
+            var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+            // I pulsanti "contano" come la card: raggiungerli non fa scorrere né la riga né la pagina.
+            val asCard = remember {
+                object : androidx.compose.foundation.relocation.BringIntoViewResponder {
+                    override fun calculateRectForParent(localRect: androidx.compose.ui.geometry.Rect) =
+                        androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height.toFloat())
+                    override suspend fun bringChildIntoView(localRect: () -> androidx.compose.ui.geometry.Rect?) = Unit
+                }
+            }
+            Column(
+                Modifier.bringIntoViewResponder(asCard).onFocusChanged {
+                    if (it.hasFocus) { focusedKey = c.key; lastKey = c.key } else if (focusedKey == c.key) focusedKey = null
                 },
-            )
+            ) {
+                WideCard(
+                    title = c.title, subtitle = if (removing) "Rimosso" else c.subtitle,
+                    image = c.image, progress = c.progress, focusKey = "$prefix/continue/${c.key}",
+                    onClick = { if (removing) pending = null else onPlay(c.playId) },
+                    focusRequester = cardFocus, small = compact,
+                    modifier = Modifier.onSizeChanged { size = it }
+                        .graphicsLayer { alpha = if (removing) 0.5f else 1f }
+                        .focusProperties { if (active) down = actionFocus },
+                    onLongClick = { if (!removing) onMenu(MenuTarget.Progress(c, remove, neighbourOf(c))) },
+                )
+                // Lo spazio c'è sempre, così la pagina non salta; i pulsanti solo sotto la card a fuoco.
+                androidx.compose.foundation.layout.Row(
+                    Modifier.padding(top = 6.dp).height(CardSize.ActionH).focusProperties { up = cardFocus },
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (active || removing) {
+                        val hasRestart = !removing && c.progress != null
+                        if (hasRestart) CardAction(Icons.Rounded.Replay, "Dall'inizio", { onRestart(c.playId) }, Modifier.focusRequester(actionFocus))
+                        if (!removing) CardAction(Icons.Rounded.Info, "Dettagli", { onInfo(c.key) }, if (hasRestart) Modifier else Modifier.focusRequester(actionFocus))
+                        // Lo stesso pulsante diventa "Annulla": il fuoco non si sposta.
+                        CardAction(
+                            if (removing) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.DeleteOutline, if (removing) "Annulla" else "Rimuovi",
+                            onClick = { if (removing) pending = null else remove() },
+                            modifier = if (removing) Modifier.focusRequester(actionFocus) else Modifier, alwaysLabel = removing,
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/** Una card di "Continua a guardare": [p] è il punto salvato, [playId] ciò che parte con OK. */
-private class ContinueCard(val p: ProgressEntity, val playId: String, val title: String, val subtitle: String?, val image: String?, val progress: Float?)
+/** Quanto resta "Annulla" dopo aver tolto una card. */
+private const val UNDO_MS = 10_000L
+
+/** Una card di "Continua a guardare": [p] è l'ultimo punto salvato, [playId] ciò che parte con OK. */
+private class ContinueCard(
+    val p: ProgressEntity, val playId: String, val title: String, val subtitle: String?, val image: String?, val progress: Float?,
+    /** Nome dell'episodio proposto, quando non è quello di [p]. */
+    val nextLabel: String? = null,
+) {
+    /** Id del film o della serie: resta lo stesso passando all'episodio dopo. */
+    val key = ContinueRemoval.keyOf(p)
+
+    /** Il punto da salvare per segnare come visto ciò che la card propone. */
+    fun watched(): ProgressEntity {
+        val now = maxOf(System.currentTimeMillis(), p.updatedAt + 1)
+        return if (playId == p.itemId) p.copy(positionMs = p.durationMs, finished = true, updatedAt = now)
+        else p.copy(itemId = playId, title = title, subtitle = nextLabel, image = image, positionMs = 0, durationMs = 0, finished = true, updatedAt = now)
+    }
+}
 
 /** Le card di "Continua a guardare" per [kinds]; null finché non sono state calcolate la prima volta. */
 @Composable
 private fun rememberContinueCards(kinds: List<Int>): List<ContinueCard>? {
     val app = LocalContext.current.app
-    val flow = remember(kinds) { app.userDb.user().continueWatching(kinds, 80) }
+    val flow = remember(kinds) {
+        val user = app.userDb.user()
+        kotlinx.coroutines.flow.combine(user.continueWatching(kinds, 400), user.continueRemoved(), ContinueRemoval::visible)
+    }
     val all by flow.collectAsState(initial = null)
     return produceState<List<ContinueCard>?>(null, all) { all?.let { value = continueCards(app, it) } }.value
 }
 
 private suspend fun continueCards(app: com.iptvapp.tv.IptvApp, all: List<ProgressEntity>): List<ContinueCard> {
     val dao = app.db.content()
-    return all.distinctBy { it.parentId ?: it.itemId }.mapNotNull { p ->
+    return all.take(60).mapNotNull { p ->
         when {
             !p.finished -> ContinueCard(
                 p, p.itemId, p.title, p.subtitle ?: "Restano ${((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)} min", p.image, p.fraction,
@@ -669,7 +774,8 @@ private suspend fun continueCards(app: com.iptvapp.tv.IptvApp, all: List<Progres
                 val eps = dao.episodes(series.id)
                 val i = eps.indexOfFirst { it.id == p.itemId }
                 val e = eps.getOrNull(i + 1)?.takeIf { i >= 0 } ?: return@mapNotNull null
-                ContinueCard(p, e.id, series.name, "Prossimo: ${com.iptvapp.tv.player.VodItems.episodeLabel(e, series)}", e.poster ?: series.poster ?: p.image, null)
+                val label = com.iptvapp.tv.player.VodItems.episodeLabel(e, series)
+                ContinueCard(p, e.id, series.name, "Prossimo: $label", e.poster ?: series.poster ?: p.image, null, label)
             }
             else -> null // film finito
         }

@@ -1,6 +1,7 @@
 package com.iptvapp.tv.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.InstallMobile
@@ -23,7 +26,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +47,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 
 /** Versione installata e aggiornamento dall'app. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun InfoPanel(focusAction: Boolean = false) {
     val context = LocalContext.current
@@ -54,7 +60,10 @@ fun InfoPanel(focusAction: Boolean = false) {
     val canInstall = remember(resumed, st) { updater.canInstall() }
     LaunchedEffect(resumed, canInstall) { if (st is State.Ready && canInstall) updater.install() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val beta by updater.beta.collectAsState()
+    val action = remember { FocusRequester() }
+    // Si entra sempre dal pulsante principale: per geometria toccherebbe all'interruttore delle beta.
+    Column(Modifier.focusProperties { enter = { action } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Informazioni", style = MaterialTheme.typography.headlineMedium)
         Text("TiVì versione ${updater.installedVersion}", style = MaterialTheme.typography.titleLarge)
         val line: String = when (val s = st) {
@@ -82,7 +91,6 @@ fun InfoPanel(focusAction: Boolean = false) {
         }
 
         // Aperto dall'avviso di aggiornamento: il fuoco va subito sull'azione principale.
-        val action = remember { FocusRequester() }
         // Se il fuoco era qui, segue il pulsante che cambia (download, installazione): non deve finire sulle categorie.
         var panelFocused by remember { mutableStateOf(false) }
         val hasAction = st !is State.Idle && st !is State.UpToDate && st !is State.Checking && !(st is State.Error && (st as State.Error).info == null)
@@ -122,6 +130,14 @@ fun InfoPanel(focusAction: Boolean = false) {
             Text(plainNotes(notes), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                 maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.heightIn(max = 220.dp))
         }
+
+        SwitchRow(
+            "Ricevi le versioni beta", "Funzioni nuove in anteprima, ancora in prova: potrebbero avere difetti", beta, null, Modifier.padding(top = 8.dp),
+        ) { scope.launch { updater.setBeta(!beta) } }
+        Text(
+            if (beta) "Vale solo per questa TV. Se la spegni, la beta installata resta fino alla prossima versione stabile." else "Vale solo per questa TV.",
+            style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
+        )
     }
 }
 

@@ -49,7 +49,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 Oppure `scripts/deploy.sh <IP-TV>:<PORTA>`, che installa e precompila l'app.
 
-**Aggiornamenti**: dalla 0.2.3 l'app controlla da sola le nuove versioni su GitHub. Quando ce n'è una compare un avviso e una freccia in alto a destra; in **Impostazioni › Informazioni** si scarica e si installa (la prima volta Android chiede di consentire a TiVì l'installazione di app).
+**Aggiornamenti**: dalla 0.2.3 l'app controlla da sola le nuove versioni su GitHub. Quando ce n'è una compare un avviso e una freccia in alto a destra; in **Impostazioni › Informazioni** si scarica e si installa (la prima volta Android chiede di consentire a TiVì l'installazione di app). Lì si può anche scegliere di ricevere le **versioni beta**, con le funzioni ancora in prova.
 
 Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.dir=…`).
 
@@ -71,6 +71,14 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.7.1
+- **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
+- Tenendo premuto OK sulla card c'è anche **«Segna come visto»**: di una serie passa all'episodio dopo.
+- «Azzera tutto» si è spostato in Impostazioni › Riproduzione, con una conferma.
+- In Per te il titolo «Scelto per te» è più compatto: si vede già l'inizio della riga sotto.
+- **CANALE BETA**: in Impostazioni › Informazioni puoi scegliere di ricevere in anteprima le versioni di prova. È spento, e vale per la singola TV.
+- «Misura la connessione» non fallisce più quando l'ultimo film aggiunto è un file vuoto: prova con i successivi.
+
 ### 0.7.0
 - **🎯 NUOVA ORGANIZZAZIONE DELLE SEZIONI**
   - **PER TE È TUTTO TUO**: in cima c'è «Continua a guardare», con i film e gli episodi iniziati. Sotto trovi un titolo «Scelto per te» in base a ciò che guardi, la tua lista «Da guardare», «I tuoi canali» con il programma in onda, «Nuovi episodi delle tue serie» e «Perché hai guardato…».
@@ -80,14 +88,14 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **Mini tutorial delle novità**: tre schede che raccontano le sezioni e il tema di Natale. Compare una volta dopo l'aggiornamento e si rivede da Impostazioni › Tutorial, accanto al tutorial completo.
 - Le trame non mostrano più le entità HTML (come `&quot;`) al posto delle virgolette.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.6.1)</summary>
+
 ### 0.6.1
 - **Barra in alto più fluida**: la capsula scorre più lenta e morbida, senza scatti, e parte davvero dalla voce di prima; nome e colori cambiano allo stesso passo. Si anima anche se nelle opzioni sviluppatore le animazioni di sistema sono spente.
 - **Meno lavoro per la GPU**: lo sfondo del tema Vetro si disegna una volta sola e l'ombra della capsula è più leggera. Su un Chromecast ogni fotogramma passa da circa 90 a 16 ms, e ne beneficiano anche le altre schermate col tema Vetro.
 - Il contenuto della sezione cambia appena la capsula si è fermata, così non la interrompe.
 - Sugli Android più vecchi di 10 la barra non si anima: le voci si spostano subito.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.6.0)</summary>
 
 ### 0.6.0
 - **Nuova barra in alto**: ogni sezione ha la sua icona. Una capsula con ombra scorre con un'animazione morbida sotto la voce selezionata, che si allarga e mostra il nome; quando scendi nei contenuti resta, più tenue, sulla sezione attiva. Lo stesso vale per Cerca e Impostazioni.

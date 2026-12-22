@@ -101,6 +101,7 @@ fun AppNavHost() {
                 onOpenItem = { nav.navigate(DetailRoute(it)) },
                 onOpenChannel = { nav.navigate(PlayerRoute(live = true, id = it)) },
                 onPlay = { nav.navigate(PlayerRoute(live = false, id = it)) },
+                onRestart = { nav.navigate(PlayerRoute(live = false, id = it, startMs = 0)) },
                 onSearch = { nav.navigate(SearchRoute) },
                 onSettings = { nav.navigate(SettingsRoute()) },
                 onShare = { nav.navigate(SettingsRoute(category = 5)) },

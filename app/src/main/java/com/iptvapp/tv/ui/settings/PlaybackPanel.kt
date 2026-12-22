@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +41,9 @@ import com.iptvapp.tv.data.net.NetGrade
 import com.iptvapp.tv.data.net.NetResult
 import com.iptvapp.tv.data.net.NetTester
 import com.iptvapp.tv.player.BufferProfile
+import com.iptvapp.tv.data.user.PlayKind
+import com.iptvapp.tv.ui.components.ActionDialog
+import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.theme.AppColors
@@ -65,6 +69,7 @@ fun PlaybackPanel() {
     var job by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableStateOf<NetTester.Progress?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
 
     Column(
         Modifier.focusProperties { enter = { first } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp),
@@ -120,7 +125,22 @@ fun PlaybackPanel() {
             scope.launch { app.settings.setSubtitles(SUBS[(i + 1) % SUBS.size].first) }
         }
         Text("Valgono dal prossimo film o canale.", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+
+        // Cronologia
+        Section("Continua a guardare", "Per togliere un solo titolo scendi sotto la sua card e scegli «Rimuovi». Qui si azzera tutto.")
+        PillButton("Azzera tutto", Icons.Rounded.DeleteSweep, onClick = { confirmClear = true })
     }
+    if (confirmClear) ActionDialog(
+        "Azzerare «Continua a guardare»?",
+        "Si perdono i punti di visione di film e serie e gli episodi segnati come visti, anche sulle altre TV collegate alla share. Non si può annullare.",
+        listOf(
+            DialogAction("Annulla", null) {},
+            DialogAction("Azzera tutto", Icons.Rounded.DeleteSweep) {
+                app.appScope.launch { app.userDb.user().clearProgress(listOf(PlayKind.MOVIE, PlayKind.EPISODE)) }
+            },
+        ),
+        onDismiss = { confirmClear = false },
+    )
 }
 
 private fun gradeColor(g: String) = when (g) {

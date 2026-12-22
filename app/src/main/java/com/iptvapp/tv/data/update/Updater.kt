@@ -60,6 +60,17 @@ class Updater(private val app: IptvApp) {
 
     val installedVersion: String get() = BuildConfig.VERSION_NAME
 
+    private val _beta = MutableStateFlow(prefs.getBoolean(KEY_BETA, false))
+    /** Riceve anche le versioni di prova. Vale per questa TV: non si sincronizza con le altre. */
+    val beta: StateFlow<Boolean> = _beta
+
+    /** Cambia canale e ricontrolla subito. Spegnendolo la beta installata resta, fino alla stabile successiva. */
+    suspend fun setBeta(on: Boolean) {
+        prefs.edit().putBoolean(KEY_BETA, on).remove(KEY_CACHED).apply()
+        _beta.value = on
+        check()
+    }
+
     /** [auto]: controllo all'avvio, al massimo una volta ogni [AUTO_INTERVAL]. */
     suspend fun check(auto: Boolean = false) = mutex.withLock {
         if (auto && System.currentTimeMillis() - prefs.getLong(KEY_LAST, 0) < AUTO_INTERVAL) {
@@ -70,16 +81,21 @@ class Updater(private val app: IptvApp) {
         if (_state.value is State.Downloading || _state.value is State.Installing) return@withLock
         _state.value = State.Checking
         runCatching {
+            val wanted = _beta.value
             val body = withContext(Dispatchers.IO) {
-                val req = Request.Builder().url(BuildConfig.UPDATE_API)
+                // "latest" di GitHub non comprende mai le versioni di prova: per quelle serve l'elenco.
+                val url = if (wanted) BuildConfig.UPDATE_API.removeSuffix("/latest") + "?per_page=20" else BuildConfig.UPDATE_API
+                val req = Request.Builder().url(url)
                     .header("Accept", "application/vnd.github+json").header("User-Agent", "TiVi/${BuildConfig.VERSION_NAME}").build()
                 app.http.newCall(req).execute().use { r ->
                     if (!r.isSuccessful) throw IOException(if (r.code == 404) "Nessuna versione pubblicata" else "GitHub ha risposto ${r.code}")
                     r.body.string()
                 }
             }
-            prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).putString(KEY_CACHED, body).apply()
-            decide(json.decodeFromString<Release>(body))
+            val release = if (wanted) newest(json.decodeFromString<List<Release>>(body)) ?: throw IOException("Nessuna versione pubblicata")
+                else json.decodeFromString<Release>(body)
+            prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).putString(KEY_CACHED, json.encodeToString(Release.serializer(), release)).apply()
+            decide(release)
         }.onFailure { e ->
             Log.w(TAG, "Controllo aggiornamenti non riuscito: ${e.message}")
             _state.value = if (auto) State.Idle else State.Error(e.message ?: "Controllo non riuscito")
@@ -246,26 +262,40 @@ class Updater(private val app: IptvApp) {
     }
 
     @Serializable
-    private data class Release(@SerialName("tag_name") val tagName: String, val body: String? = null, val assets: List<Asset> = emptyList())
+    internal data class Release(
+        @SerialName("tag_name") val tagName: String, val body: String? = null, val assets: List<Asset> = emptyList(), val draft: Boolean = false,
+    )
 
     @Serializable
-    private data class Asset(val name: String, val size: Long, @SerialName("browser_download_url") val url: String, val digest: String? = null)
+    internal data class Asset(val name: String, val size: Long, @SerialName("browser_download_url") val url: String, val digest: String? = null)
 
     companion object {
         private const val TAG = "IptvUpdate"
         private const val KEY_LAST = "lastCheck"
         private const val KEY_CACHED = "lastRelease"
+        private const val KEY_BETA = "beta"
         private const val AUTO_INTERVAL = 12 * 60 * 60 * 1000L
 
-        /** Confronto numerico "0.2.10" > "0.2.9"; le parti non numeriche valgono 0. */
+        /** La più recente fra stabili e beta, installabile (con l'APK allegato). */
+        internal fun newest(list: List<Release>): Release? =
+            list.filter { r -> !r.draft && r.assets.any { it.name.endsWith(".apk") } }
+                .maxWithOrNull { a, b -> compareVersions(a.tagName.removePrefix("v"), b.tagName.removePrefix("v")) }
+
+        /** "0.8b", "0.8b2" (anche "0.8-beta.2"): numeri della versione e numero della beta. */
+        private val BETA = Regex("""(?<=\d)-?b(?:eta)?\.?(\d*)$""")
+        /** Numero della beta; una versione definitiva viene dopo tutte le sue beta. */
+        private fun betaOf(v: String): Int = BETA.find(v)?.let { it.groupValues[1].toIntOrNull() ?: 1 } ?: Int.MAX_VALUE
+        private fun numbers(v: String) = v.replace(BETA, "").substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+
+        /** Confronto numerico: "0.2.10" > "0.2.9", "0.8" > "0.8b2" > "0.8b" > "0.7.1". Altri suffissi non contano. */
         fun compareVersions(a: String, b: String): Int {
-            val x = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
-            val y = b.split('.', '-').map { it.toIntOrNull() ?: 0 }
+            val x = numbers(a)
+            val y = numbers(b)
             for (i in 0 until maxOf(x.size, y.size)) {
                 val c = (x.getOrElse(i) { 0 }).compareTo(y.getOrElse(i) { 0 })
                 if (c != 0) return c
             }
-            return 0
+            return betaOf(a).compareTo(betaOf(b))
         }
     }
 }

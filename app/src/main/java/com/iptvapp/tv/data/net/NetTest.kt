@@ -77,10 +77,12 @@ class NetTester(private val app: IptvApp) {
             val busy = app.recordings.state.value.items.count { it.status == RecStatus.RECORDING }
             if (busy >= s.recConnections) throw IOException("Registrazione in corso: il test userebbe un'altra connessione col server e l'abbonamento non lo permette")
             val dao = app.db.content()
-            val movie = dao.recentVod(src.id, ContentKind.MOVIE, 1).firstOrNull()?.url
-            val channel = movie ?: (app.userDb.user().history(10).firstNotNullOfOrNull { h -> dao.channel(h.channelId)?.takeIf { it.sourceId == src.id } }
-                ?: dao.firstChannels(src.id, 1).firstOrNull())?.url
-            val url = (movie ?: channel)?.toHttpUrlOrNull() ?: throw IOException("Nessun contenuto da usare per la misura: aggiorna la sorgente")
+            // Qualche film di riserva: sul server gli ultimi aggiunti a volte sono file vuoti o segnaposto.
+            val movies = dao.recentVod(src.id, ContentKind.MOVIE, 5).mapNotNull { it.url?.toHttpUrlOrNull() }
+            val channel = if (movies.isNotEmpty()) null else (app.userDb.user().history(10).firstNotNullOfOrNull { h -> dao.channel(h.channelId)?.takeIf { it.sourceId == src.id } }
+                ?: dao.firstChannels(src.id, 1).firstOrNull())?.url?.toHttpUrlOrNull()
+            val urls = movies.ifEmpty { listOfNotNull(channel) }
+            val url = urls.firstOrNull() ?: throw IOException("Nessun contenuto da usare per la misura: aggiorna la sorgente")
 
             onProgress(Progress("Misuro il tempo di risposta del server…", 0.05f))
             val addr = InetAddress.getByName(url.host)
@@ -96,48 +98,55 @@ class NetTester(private val app: IptvApp) {
 
             onProgress(Progress("Misuro la velocità di scaricamento…", 0.15f))
             val client = app.http.newBuilder().readTimeout(8, TimeUnit.SECONDS).build()
-            val req = Request.Builder().url(url).apply { src.userAgent.takeIf { it.isNotBlank() }?.let { header("User-Agent", it) } }.build()
             val buckets = mutableListOf<Long>()
-            var total = 0L
             var measured = 0L
-            val start = SystemClock.elapsedRealtime()
-            client.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) throw IOException(when (r.code) {
-                    401, 403 -> "Il server rifiuta la connessione (${r.code}): forse stai già usando tutte quelle permesse"
-                    else -> "Il server ha risposto ${r.code}"
-                })
-                val input = r.body.byteStream()
-                val buf = ByteArray(64 * 1024)
-                var bucketStart = start
-                var bucketBytes = 0L
-                while (true) {
-                    coroutineContext.ensureActive()
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    total += n
-                    val now = SystemClock.elapsedRealtime()
-                    // Il primo secondo serve alla connessione per prendere velocità: non si conta.
-                    if (now - start >= WARMUP_MS) { measured += n; bucketBytes += n }
-                    if (now - bucketStart >= BUCKET_MS) {
-                        if (now - start >= WARMUP_MS + BUCKET_MS) buckets += bucketBytes * 1000 / (now - bucketStart)
-                        bucketStart = now; bucketBytes = 0
-                        onProgress(Progress("Misuro la velocità di scaricamento…", 0.15f + 0.85f * ((now - start).toFloat() / DURATION_MS).coerceAtMost(1f)))
+            var elapsed = 1L
+            for (u in urls) {
+                val req = Request.Builder().url(u).apply { src.userAgent.takeIf { it.isNotBlank() }?.let { header("User-Agent", it) } }.build()
+                buckets.clear()
+                var total = 0L
+                measured = 0L
+                val start = SystemClock.elapsedRealtime()
+                client.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) throw IOException(when (r.code) {
+                        401, 403 -> "Il server rifiuta la connessione (${r.code}): forse stai già usando tutte quelle permesse"
+                        else -> "Il server ha risposto ${r.code}"
+                    })
+                    val input = r.body.byteStream()
+                    val buf = ByteArray(64 * 1024)
+                    var bucketStart = start
+                    var bucketBytes = 0L
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        val now = SystemClock.elapsedRealtime()
+                        // Il primo secondo serve alla connessione per prendere velocità: non si conta.
+                        if (now - start >= WARMUP_MS) { measured += n; bucketBytes += n }
+                        if (now - bucketStart >= BUCKET_MS) {
+                            if (now - start >= WARMUP_MS + BUCKET_MS) buckets += bucketBytes * 1000 / (now - bucketStart)
+                            bucketStart = now; bucketBytes = 0
+                            onProgress(Progress("Misuro la velocità di scaricamento…", 0.15f + 0.85f * ((now - start).toFloat() / DURATION_MS).coerceAtMost(1f)))
+                        }
+                        if (now - start >= DURATION_MS || total >= MAX_BYTES) break
                     }
-                    if (now - start >= DURATION_MS || total >= MAX_BYTES) break
                 }
+                elapsed = (SystemClock.elapsedRealtime() - start - WARMUP_MS).coerceAtLeast(1)
+                if (measured >= MIN_BYTES) break
             }
-            val elapsed = (SystemClock.elapsedRealtime() - start - WARMUP_MS).coerceAtLeast(1)
-            if (measured < 256 * 1024) throw IOException("Il server ha inviato troppo pochi dati per una misura")
+            if (measured < MIN_BYTES) throw IOException("Il server ha inviato troppo pochi dati per una misura")
             val down = measured * 8.0 / elapsed / 1000.0
             val low = buckets.sorted().let { if (it.isEmpty()) down else it[(it.size * 0.1).toInt()] * 8.0 / 1_000_000 }
             NetResult(
                 at = System.currentTimeMillis(), downMbps = down, lowMbps = low.coerceAtMost(down),
-                latencyMs = latency, jitterMs = jitter, grade = NetGrade.of(down, low.coerceAtMost(down), latency), onLive = movie == null,
+                latencyMs = latency, jitterMs = jitter, grade = NetGrade.of(down, low.coerceAtMost(down), latency), onLive = movies.isEmpty(),
             ).also { app.settings.setNetResult(it) }
         }
     }
 
     companion object {
+        private const val MIN_BYTES = 256 * 1024L
         private const val WARMUP_MS = 1_000L
         private const val BUCKET_MS = 500L
         private const val DURATION_MS = 9_000L

@@ -45,6 +45,8 @@ object CardSize {
     /** Card 16:9 più bassa, per "Continua a guardare" sopra il banner. */
     val SmallWideW = 176.dp
     val SmallWideH = 99.dp
+    /** Pulsantini sotto la card a fuoco ([CardAction]). */
+    val ActionH = 32.dp
     val ChannelW = 196.dp
     val ChannelH = 110.dp
     val CardRadius = 16.dp
@@ -132,6 +134,28 @@ fun PosterCard(
         }
         Spacer(Modifier.height(8.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = AppColors.TextSecondary)
+    }
+}
+
+/** Pulsantino sotto una card: solo icona, a fuoco si allarga e mostra il nome. */
+@Composable
+fun CardAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    /** Nome visibile anche senza fuoco. */
+    alwaysLabel: Boolean = false,
+) {
+    FocusSurface(onClick = onClick, modifier = modifier.height(CardSize.ActionH), shape = AppShapes.Pill, focusedScale = 1f, ringWidth = 0.dp) { focused ->
+        val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxHeight().background(if (focused) AppColors.FocusFill else AppColors.tint(0.12f), AppShapes.Pill).padding(horizontal = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.tv.material3.Icon(icon, label, tint = fg, modifier = Modifier.size(18.dp))
+            if (focused || alwaysLabel) Text(
+                label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(start = 6.dp, end = 5.dp),
+            )
+        }
     }
 }
 

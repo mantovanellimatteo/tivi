@@ -89,6 +89,7 @@ fun MainScreen(
     onOpenItem: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
     onPlay: (String) -> Unit,
+    onRestart: (String) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onUpdate: () -> Unit = {},
@@ -168,6 +169,7 @@ fun MainScreen(
                         onOpenItem = onOpenItem,
                         onOpenChannel = onOpenChannel,
                         onPlay = onPlay,
+                        onRestart = onRestart,
                         onImmersive = { if (i == shown) immersive = it }, // le sezioni preparate in anticipo non toccano la barra
                         modifier = Modifier.focusRequester(contentRequesters[i]).focusRestorer(),
                     )

@@ -104,16 +104,16 @@ fun FeaturedHero(
     onInfo: () -> Unit,
     focusKeyPrefix: String,
     modifier: Modifier = Modifier,
-    /** Versione bassa, sotto "Continua a guardare": titolo più piccolo, trama su una riga, locandina ridotta. */
+    /** Versione bassa, sotto "Continua a guardare": titolo più piccolo, senza trama, locandina ridotta. */
     compact: Boolean = false,
     // Compatto: lascia spuntare la riga sotto, così ▼ dal banner ci arriva (la lista carica solo ciò che si vede).
-    height: Dp = if (compact) 200.dp else 400.dp,
+    height: Dp = if (compact) 172.dp else 400.dp,
     onFocus: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxWidth().height(height)) {
         Backdrop(info.image, info.title, Modifier.fillMaxSize(), fadeTop = compact)
         if (!info.image.isNullOrBlank()) {
-            val (pw, ph) = if (compact) 116.dp to 174.dp else 180.dp to 270.dp
+            val (pw, ph) = if (compact) 100.dp to 150.dp else 180.dp to 270.dp
             RemoteImage(
                 info.image, pw, ph,
                 Modifier.align(Alignment.BottomEnd).padding(end = Spacing.ScreenH + 24.dp, bottom = if (compact) 10.dp else 16.dp).size(pw, ph),
@@ -134,9 +134,9 @@ fun FeaturedHero(
             )
             Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
             MetaLine(info.rating, info.meta)
-            if (!info.plot.isNullOrBlank()) {
-                Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
-                Text(plainText(info.plot), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+            if (!compact && !info.plot.isNullOrBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(plainText(info.plot), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
