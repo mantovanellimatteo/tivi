@@ -82,7 +82,13 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - NordVPN vale per tutta la TV: per lasciare fuori le altre app usa il suo Split tunneling. Con l'avvio automatico acceso e la VPN spenta, le registrazioni programmate non partono.
 
 ### 0.7.2
-- **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano. **Se vedi quel messaggio non disinstallare TiVì**: scarica questo APK e installalo sopra, i dati restano. Serve solo questa volta.
+# ⚠️ NON DISINSTALLARE TIVÌ
+**SE LEGGI «LA NUOVA VERSIONE È FIRMATA CON UNA CHIAVE DIVERSA», IL MESSAGGIO È SBAGLIATO.**
+1. Scarica **TiVi-0.7.2.apk** da [GitHub](https://github.com/mantovanellimatteo/tivi/releases/tag/v0.7.2).
+2. **INSTALLALO SOPRA** la versione che hai: playlist, preferiti e impostazioni restano.
+3. Serve **solo questa volta**: poi TiVì si aggiorna da sola dall'app.
+
+- **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano.
 
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
