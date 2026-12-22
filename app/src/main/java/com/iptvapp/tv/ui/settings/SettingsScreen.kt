@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.ui.components.FocusSurface
+import com.iptvapp.tv.ui.components.VpnKey
 import com.iptvapp.tv.ui.sources.SourcesPanel
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
@@ -62,6 +64,7 @@ private val categories = listOf(
     Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
     Category("Avvio e spegnimento", Icons.Rounded.PowerSettingsNew, "Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento."),
     Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e aggiornamenti."),
+    Category("VPN", Icons.Rounded.VpnKey, "Avvia NordVPN quando apri TiVì."),
     Category("Tutorial", Icons.Rounded.School, "Rivedi la guida a fumetti su come si usa TiVì."),
 )
 
@@ -81,8 +84,11 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
                 .background(AppColors.Surface)
                 .padding(start = Spacing.ScreenH, end = 20.dp, top = Spacing.ScreenV),
         ) {
-            Text("Impostazioni", style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Impostazioni", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                VpnKey() // qui, e non a destra: là scorrono i pannelli
+            }
+            Spacer(Modifier.height(14.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(categories) { i, c ->
                     SettingsEntry(c, selected = i == current, onFocus = { current = i }, requester = if (i == current) first else null)
@@ -100,6 +106,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
                 6 -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) { AppearancePanel() }
                 7 -> StartupPanel()
                 8 -> InfoPanel(focusAction = initialCategory == 8)
+                9 -> VpnPanel()
                 else -> TutorialPanel(onTutorial)
             }
         }

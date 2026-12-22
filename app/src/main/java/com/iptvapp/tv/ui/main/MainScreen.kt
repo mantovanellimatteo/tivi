@@ -62,6 +62,7 @@ import com.iptvapp.tv.ui.components.PosterCard
 import com.iptvapp.tv.ui.components.Snowfall
 import com.iptvapp.tv.ui.components.TopNav
 import com.iptvapp.tv.ui.components.WideCard
+import com.iptvapp.tv.ui.components.rememberVpnKey
 import com.iptvapp.tv.ui.components.rememberVerticalPivot
 import com.iptvapp.tv.ui.theme.Spacing
 import com.iptvapp.tv.app
@@ -187,6 +188,7 @@ fun MainScreen(
                     .graphicsLayer { alpha = navAlpha }
                     .background(topScrim()),
             )
+            val vpn = rememberVpnKey()
             TopNav(
                 sections = Sections,
                 icons = SectionIcons,
@@ -197,6 +199,8 @@ fun MainScreen(
                 onSettings = onSettings,
                 contentRequester = contentRequesters[shown],
                 onUpdate = onUpdate.takeIf { updateShown() },
+                vpnOn = vpn?.on,
+                onVpn = { vpn?.toggle() },
                 modifier = Modifier
                     .graphicsLayer { alpha = navAlpha }
                     .onFocusChanged { navHasFocus = it.hasFocus },

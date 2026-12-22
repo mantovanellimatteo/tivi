@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Per sapere se NordVPN è installata e aprirla (Impostazioni › VPN). -->
+    <queries>
+        <package android:name="com.nordvpn.android" />
+        <package android:name="com.nordvpn.android.tv" />
+    </queries>
+
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -36,6 +42,11 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".data.vpn.NordLaunchActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver android:name=".data.update.InstallReceiver" android:exported="false" />
         <receiver android:name=".data.rec.RecAlarmReceiver" android:exported="false">

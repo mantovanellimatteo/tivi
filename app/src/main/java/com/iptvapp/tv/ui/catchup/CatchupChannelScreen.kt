@@ -94,10 +94,11 @@ fun CatchupChannelScreen(channelId: String) {
                 RemoteImage(c.logo, 84.dp, 50.dp, Modifier.size(84.dp, 50.dp), contentScale = ContentScale.Fit)
             }
             Spacer(Modifier.width(18.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(c.name, style = MaterialTheme.typography.headlineMedium)
                 Text("Catchup · ultimi ${c.catchupDays} giorni", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
             }
+            com.iptvapp.tv.ui.components.VpnKey()
         }
         Spacer(Modifier.height(18.dp))
         LazyRow(

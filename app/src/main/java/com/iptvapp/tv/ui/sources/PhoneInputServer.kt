@@ -100,7 +100,7 @@ ${fieldsHtml ?: sourceFields}
 
     private fun localIp(): String? = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !it.isLoopback }
+            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint } // non l'indirizzo della VPN
             .flatMap { it.inetAddresses.toList() }
             .filterIsInstance<Inet4Address>()
             .firstOrNull { it.isSiteLocalAddress }?.hostAddress

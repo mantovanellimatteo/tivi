@@ -71,6 +71,13 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.8b (beta, in prova)
+Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Informazioni.
+- **VPN CON NORDVPN**: serve l'app NordVPN installata sulla TV, con il tuo account. In ogni schermata (tranne durante la visione) c'è una **chiave**: solo sagoma se la VPN è spenta, piena e gialla se è attiva. OK la collega; se è già attiva si apre NordVPN, pronta su «Disconnetti». Poi TiVì torna davanti da sola.
+- **Avvio automatico** (Impostazioni › VPN, spento all'inizio): TiVì collega NordVPN quando la apri, e canali e film aspettano che sia attiva. Se non si collega puoi riprovare o continuare senza.
+- «Verifica» mostra da quale paese risulti collegato (usa un servizio di Cloudflare).
+- NordVPN vale per tutta la TV: per lasciare fuori le altre app usa il suo Split tunneling. Con l'avvio automatico acceso e la VPN spenta, le registrazioni programmate non partono.
+
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
 - Tenendo premuto OK sulla card c'è anche **«Segna come visto»**: di una serie passa all'episodio dopo.

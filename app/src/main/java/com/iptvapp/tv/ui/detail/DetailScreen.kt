@@ -124,7 +124,12 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
         if (m?.backdrop != null) WideBackdrop(m.backdrop, Modifier.fillMaxSize())
         else Backdrop(m?.poster ?: v.poster, v.name, Modifier.fillMaxWidth().height(440.dp))
         LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(Spacing.RowGap)) {
-            item { Header(v, m, playFocus, playLabel(v, episodes, progress), progress[v.id], onPlay, onHeaderFocus = ::toTop) }
+            item {
+                Box {
+                    Header(v, m, playFocus, playLabel(v, episodes, progress), progress[v.id], onPlay, onHeaderFocus = ::toTop)
+                    com.iptvapp.tv.ui.components.VpnKey(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = Spacing.ScreenH), onFocus = ::toTop)
+                }
+            }
             val eps = episodes
             if (v.kind == ContentKind.SERIES) {
                 if (eps == null) {

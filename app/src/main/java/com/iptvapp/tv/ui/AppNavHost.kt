@@ -162,6 +162,7 @@ fun AppNavHost() {
     }
     ScreensaverHost(video)
     SleepWarning()
+    com.iptvapp.tv.ui.vpn.NordHost()
     com.iptvapp.tv.ui.reminder.ReminderHost(onOpenChannel = { id ->
         val top = nav.currentBackStackEntry?.destination
         if (top?.hasRoute<PlayerRoute>() == true || top?.hasRoute<CatchupRoute>() == true) replaceTop(PlayerRoute(live = true, id = id))

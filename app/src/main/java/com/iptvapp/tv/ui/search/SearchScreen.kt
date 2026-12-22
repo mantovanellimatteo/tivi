@@ -1,5 +1,7 @@
 package com.iptvapp.tv.ui.search
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import com.iptvapp.tv.data.meta.TitleCleaner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -99,11 +101,14 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
         verticalArrangement = Arrangement.spacedBy(Spacing.RowGap),
     ) {
         item {
-            TvTextField(
-                "Cerca", query, placeholder = "Canali, programmi, film, serie…", focusRequester = focus,
-                startEditing = autoKeyboard, onSearch = { saveQuery() },
-                modifier = Modifier.padding(horizontal = Spacing.ScreenH),
-            )
+            Row(Modifier.padding(horizontal = Spacing.ScreenH), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                TvTextField(
+                    "Cerca", query, placeholder = "Canali, programmi, film, serie…", focusRequester = focus,
+                    startEditing = autoKeyboard, onSearch = { saveQuery() },
+                    modifier = Modifier.weight(1f),
+                )
+                com.iptvapp.tv.ui.components.VpnKey()
+            }
             notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Primary, modifier = Modifier.padding(horizontal = Spacing.ScreenH, vertical = 6.dp)) }
         }
         when {

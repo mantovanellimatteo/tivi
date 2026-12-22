@@ -17,13 +17,16 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.iptvapp.tv.ui.player.LocalTouchUi
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.settings.SourceKind
+import com.iptvapp.tv.data.vpn.VpnStatus
 import com.iptvapp.tv.data.work.Refresh
 import com.iptvapp.tv.ui.AppNavHost
 import com.iptvapp.tv.ui.theme.AppTheme
@@ -34,6 +37,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleDevIntent(intent)
+        // Registrato per primo: vale solo quando nessuna schermata usa Indietro, cioè per uscire dall'app.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (app.nord.behind) { goHome(); return }
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
         val tv = isTv()
         if (!tv) hideSystemBars()
         setContent {
@@ -46,7 +58,15 @@ class MainActivity : ComponentActivity() {
         }
         // Timer di spegnimento scaduto senza permesso di standby: si chiude l'app, così il video si ferma
         // e Google TV va in standby da sola con i suoi tempi.
-        lifecycleScope.launch { app.sleepTimer.closeApp.collect { finishAndRemoveTask() } }
+        lifecycleScope.launch { app.sleepTimer.closeApp.collect { if (app.nord.behind) goHome(); finishAndRemoveTask() } }
+        // VPN collegata o scollegata mentre davanti c'è NordVPN, aperta da qui: si torna su TiVì.
+        lifecycleScope.launch {
+            app.nord.connected.drop(1).collect {
+                if (app.nord.takeReturn() && !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                }
+            }
+        }
         // Nuova versione su GitHub? (al massimo un controllo ogni 12 ore)
         app.appScope.launch { app.updater.check(auto = true) }
         // Finché l'app è in primo piano: sincronizza con la share all'apertura e poi ogni 5 minuti.
@@ -58,6 +78,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun goHome() {
+        app.nord.behind = false
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** Google TV / Android TV; altrimenti telefono o tablet (comandi a tocco, interfaccia in scala). */
@@ -110,10 +135,15 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.idle.reset()
+        if (app.nord.onOpen()) lifecycleScope.launch {
+            delay(1_000) // se NordVPN si sta già collegando da sola, non serve aprirla
+            if (app.nord.status.value == VpnStatus.WAITING && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) app.nord.launch(this@MainActivity)
+        }
     }
 
     override fun onStop() {
         super.onStop()
+        app.nord.onClose()
         // Uscendo dall'app si pubblica subito il punto di visione, così l'altra TV lo trova.
         app.appScope.launch { app.sync.push() }
     }

@@ -88,13 +88,17 @@ fun TopNav(
     onSettings: () -> Unit,
     contentRequester: FocusRequester,
     onUpdate: (() -> Unit)? = null,
+    /** Chiave della VPN in fondo a destra: collegata o no; null = nascosta. */
+    vpnOn: Boolean? = null,
+    onVpn: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // La barra è sovrapposta al contenuto: la ricerca geometrica del focus non sa "scendere"
     // dentro una lista che le sta sotto, quindi il ▼ è esplicito.
     val down = Modifier.focusProperties { this.down = contentRequester }
-    // Voci: 0 = Cerca, 1..n = sezioni, n+1 = Impostazioni.
+    // Voci: 0 = Cerca, 1..n = sezioni, n+1 = Impostazioni, n+2 = VPN.
     val settingsIndex = sections.size + 1
+    val vpnIndex = sections.size + 2
     var focusedItem by remember { mutableIntStateOf(-1) }
     val barFocused = focusedItem >= 0
     val highlighted = if (barFocused) focusedItem else selected + 1
@@ -145,6 +149,12 @@ fun TopNav(
                 Icons.Rounded.Settings, "Impostazioni", expanded = highlighted == settingsIndex, onCapsule = highlighted == settingsIndex && barFocused, selected = false,
                 onFocusChange = { f -> focusedItem = if (f) settingsIndex else if (focusedItem == settingsIndex) -1 else focusedItem },
                 onClick = onSettings, modifier = down.then(item(settingsIndex)),
+            )
+            if (vpnOn != null) NavItem(
+                vpnIcon(vpnOn), vpnLabel(vpnOn), expanded = highlighted == vpnIndex, onCapsule = highlighted == vpnIndex && barFocused, selected = false,
+                onFocusChange = { f -> focusedItem = if (f) vpnIndex else if (focusedItem == vpnIndex) -1 else focusedItem },
+                onClick = onVpn, modifier = down.then(item(vpnIndex)),
+                iconTint = if (vpnOn) vpnYellow(focused = highlighted == vpnIndex && barFocused) else null,
             )
         }
     }
@@ -243,6 +253,7 @@ private fun NavItem(
     onFocusChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier,
+    iconTint: Color? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -265,7 +276,7 @@ private fun NavItem(
         val painter = rememberVectorPainter(icon)
         Box(
             Modifier.size(24.dp).semantics { contentDescription = label }
-                .drawBehind { with(painter) { draw(size, colorFilter = ColorFilter.tint(fg.value)) } },
+                .drawBehind { with(painter) { draw(size, colorFilter = ColorFilter.tint(iconTint ?: fg.value)) } },
         )
         // Il nome si apre e si chiude con lo stesso passo della capsula; il testo compare a metà corsa.
         // Larghezza, trasparenza e colore si leggono solo in layout e disegno: nessuna ricomposizione per fotogramma.

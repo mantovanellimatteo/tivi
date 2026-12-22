@@ -41,12 +41,15 @@ import java.util.concurrent.TimeUnit
 class IptvApp : Application(), SingletonImageLoader.Factory {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    val nord: com.iptvapp.tv.data.vpn.NordVpn by lazy { com.iptvapp.tv.data.vpn.NordVpn(this) }
+
     val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
+            .addInterceptor(nord.gate) // con «Avvia NordVPN» acceso, nulla parte prima della VPN
             .build()
     }
     val db: AppDatabase by lazy { AppDatabase.create(this) }

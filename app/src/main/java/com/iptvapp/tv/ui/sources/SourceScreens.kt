@@ -160,7 +160,10 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
                 .padding(start = if (embedded) 0.dp else Spacing.ScreenH, end = 32.dp, top = if (embedded) 4.dp else Spacing.ScreenV, bottom = Spacing.ScreenV),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!embedded) Text(if (existing == null) "Aggiungi sorgente" else "Modifica sorgente", style = MaterialTheme.typography.headlineMedium)
+            if (!embedded) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (existing == null) "Aggiungi sorgente" else "Modifica sorgente", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                com.iptvapp.tv.ui.components.VpnKey()
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KindPill("Link M3U", kind == SourceKind.M3U, firstField) { kind = SourceKind.M3U }
                 KindPill("Xtream Codes", kind == SourceKind.XTREAM, null) { kind = SourceKind.XTREAM }

@@ -107,6 +107,7 @@ private fun StatusPanel(title: String, message: String, showActions: Boolean, on
     val focus = remember { FocusRequester() }
     LaunchedEffect(showActions) { if (showActions) { awaitFrame(); focus.requestFocus() } }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+        com.iptvapp.tv.ui.components.VpnKey(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = com.iptvapp.tv.ui.theme.Spacing.ScreenH))
         Column(Modifier.padding(start = 96.dp).width(620.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(10.dp))
