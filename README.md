@@ -71,6 +71,9 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.7.2
+- **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano. **Se vedi quel messaggio non disinstallare TiVì**: scarica questo APK e installalo sopra, i dati restano. Serve solo questa volta.
+
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
 - Tenendo premuto OK sulla card c'è anche **«Segna come visto»**: di una serie passa all'episodio dopo.
@@ -78,6 +81,9 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - In Per te il titolo «Scelto per te» è più compatto: si vede già l'inizio della riga sotto.
 - **CANALE BETA**: in Impostazioni › Informazioni puoi scegliere di ricevere in anteprima le versioni di prova. È spento, e vale per la singola TV.
 - «Misura la connessione» non fallisce più quando l'ultimo film aggiunto è un file vuoto: prova con i successivi.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.0)</summary>
 
 ### 0.7.0
 - **🎯 NUOVA ORGANIZZAZIONE DELLE SEZIONI**
@@ -87,9 +93,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **🎄 TEMA DI NATALE**: verde scuro, rosso scuro e oro, con una leggera nevicata sulle schermate principali. Lo attivi da Impostazioni › Aspetto › Natale. La neve è pensata per il Chromecast: non rallenta la barra. Si ferma nella guida, durante la visione e sotto il salvaschermo.
 - **Mini tutorial delle novità**: tre schede che raccontano le sezioni e il tema di Natale. Compare una volta dopo l'aggiornamento e si rivede da Impostazioni › Tutorial, accanto al tutorial completo.
 - Le trame non mostrano più le entità HTML (come `&quot;`) al posto delle virgolette.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.6.1)</summary>
 
 ### 0.6.1
 - **Barra in alto più fluida**: la capsula scorre più lenta e morbida, senza scatti, e parte davvero dalla voce di prima; nome e colori cambiano allo stesso passo. Si anima anche se nelle opzioni sviluppatore le animazioni di sistema sono spente.
