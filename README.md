@@ -72,7 +72,13 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
 ### 0.8b2 (beta, in prova)
-- Come la 0.7.2: gli aggiornamenti dall'app non si bloccano più con «chiave diversa» su Android 9, 10 e 13. **Se vedi quel messaggio non disinstallare TiVì**: installa questo APK sopra, i dati restano.
+# ⚠️ NON DISINSTALLARE TIVÌ
+**SE LEGGI «LA NUOVA VERSIONE È FIRMATA CON UNA CHIAVE DIVERSA», IL MESSAGGIO È SBAGLIATO.**
+1. Scarica **TiVi-0.8b2.apk** da [GitHub](https://github.com/mantovanellimatteo/tivi/releases/tag/v0.8b2).
+2. **INSTALLALO SOPRA** la versione che hai: playlist, preferiti e impostazioni restano.
+3. Serve **solo questa volta**: poi TiVì si aggiorna da sola dall'app.
+
+- Come la 0.7.2: gli aggiornamenti dall'app non si bloccano più con «chiave diversa» su Android 9, 10 e 13.
 
 ### 0.8b (beta, in prova)
 Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Informazioni.
