@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -70,6 +71,7 @@ import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -111,7 +113,10 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
     var digitsMiss by remember { mutableStateOf(false) }
     var aspect by remember { mutableStateOf(AspectMode.Fit) }
     var firstPlay by remember { mutableStateOf(true) }
+    /** Canale davvero avviato: se nel frattempo se n'è scelto un altro, al ritorno parte solo quello nuovo. */
+    var playedId by remember { mutableStateOf<String?>(null) }
     val rootFocus = remember { FocusRequester() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     // Elenco per lo zapping: il gruppo del canale corrente, nell'ordine scelto.
     LaunchedEffect(current.groupName) {
@@ -129,7 +134,10 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
     // Il flusso parte 300 ms dopo l'ultimo tasto: si può scorrere veloce senza aprire ogni canale.
     LaunchedEffect(current.id) {
         if (!firstPlay) delay(300)
+        // Mai avviare un canale con l'app in background (Home premuto subito dopo un cambio canale).
+        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
         firstPlay = false
+        playedId = current.id
         session.play(MediaItem.fromUri(current.url))
         val ch = current
         app.userDb.user().upsertHistory(HistoryEntity(ch.id, ch.name, ch.number, ch.logo, System.currentTimeMillis()))
@@ -151,8 +159,8 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
         if (overlay == LiveOverlay.None || overlay == LiveOverlay.Banner) { awaitFrame(); runCatching { rootFocus.requestFocus() } }
     }
     // App in background: si ferma il flusso (non occupa banda né una connessione del provider); al ritorno riparte.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.player.stop() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (!firstPlay) session.retry() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.stop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (playedId == current.id) session.retry() }
 
     BackHandler(enabled = overlay != LiveOverlay.None || digits.isNotEmpty()) {
         digits = ""

@@ -148,7 +148,7 @@ class PlaybackSession(
         mediaItem.localConfiguration?.uri?.let { u -> Log.i(TAG, "Avvio ${u.scheme}://${u.host}:${u.port}/…/${u.lastPathSegment} da ${startMs / 1000}s") }
         if (startMs > 0) player.setMediaItem(mediaItem, startMs) else player.setMediaItem(mediaItem)
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = !background
     }
 
     /** Dopo un errore definitivo: l'utente preme "Riprova". */
@@ -158,6 +158,24 @@ class PlaybackSession(
         resumeFactory?.invoke(pos)?.let { play(it); return }
         play(i, pos)
     }
+
+    /** App in background: si ferma il flusso e anche la riconnessione in attesa, che se no lo riaprirebbe. */
+    fun stop() {
+        reconnectJob?.cancel()
+        stallJob?.cancel()
+        player.stop()
+    }
+
+    private var background = false
+
+    /** Film e catchup con l'app in background: in pausa, e nulla di ciò che era in attesa può far ripartire l'audio. */
+    fun pauseInBackground() {
+        background = true
+        player.pause()
+    }
+
+    /** App di nuovo visibile: resta in pausa finché non si preme play. */
+    fun foreground() { background = false }
 
     private fun reconnect(reason: String) {
         val i = item ?: return
@@ -177,8 +195,8 @@ class PlaybackSession(
             Log.i(TAG, "Riconnessione #$attempts ($reason)")
             firstFrameSeen = true // non conta come avvio
             if (resumeAt > 0) player.setMediaItem(target, resumeAt) else player.setMediaItem(target)
+            // Senza toccare playWhenReady: ciò che era in pausa resta in pausa anche dopo la riconnessione.
             player.prepare()
-            player.playWhenReady = true
         }
     }
 

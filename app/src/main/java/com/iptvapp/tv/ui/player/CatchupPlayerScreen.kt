@@ -169,7 +169,8 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
     }
     LaunchedEffect(session.status) { if (session.status == PlayStatus.Ended) onExit() }
     LaunchedEffect(options) { if (!options) { awaitFrame(); runCatching { rootFocus.requestFocus() } } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause(); controls = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.pauseInBackground(); controls = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { session.foreground() }
 
     BackHandler(enabled = options || (controls && playing)) {
         if (options) options = false else controls = false

@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
@@ -232,13 +235,17 @@ fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit)
 @Composable
 fun VideoTheme(content: @Composable () -> Unit) {
     val p = LocalPalette.current
+    // Un contenuto solo per tutti i rami: cambiando tema il lettore si sposta, non si ricrea (se no il canale
+    // ripartirebbe da capo, anche con l'app in background: il tema può cambiare dal launcher o dalla share).
+    val current by rememberUpdatedState(content)
+    val body = remember { movableContentOf { current() } }
     // Sopra il video il vetro trasparente non si leggerebbe: vetro fumé, quasi opaco.
     if (p.glass) {
         val smoke = remember(p) { p.copy(surface = Color(0xD9101322), surfaceHigh = Color(0xE61A1E30), surfaceHighest = Color(0xF0262B40)) }
-        CompositionLocalProvider(LocalPalette provides smoke) { content() }
+        CompositionLocalProvider(LocalPalette provides smoke) { body() }
         return
     }
-    if (!p.isLight) content() else AppTheme(Palettes.Viola.copy(primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF00213F), accent = p.accent), content)
+    if (!p.isLight) body() else AppTheme(Palettes.Viola.copy(primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF00213F), accent = p.accent), body)
 }
 
 /**
