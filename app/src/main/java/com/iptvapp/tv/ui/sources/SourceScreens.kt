@@ -230,5 +230,5 @@ private fun Hint(text: String) {
 
 @Composable
 private fun KindPill(text: String, selected: Boolean, requester: FocusRequester?, onClick: () -> Unit) {
-    PillButton(if (selected) "● $text" else text, null, onClick, focusRequester = requester)
+    PillButton(text, null, onClick, focusRequester = requester, selected = selected)
 }

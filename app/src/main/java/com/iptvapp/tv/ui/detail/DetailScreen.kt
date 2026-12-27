@@ -3,6 +3,7 @@ package com.iptvapp.tv.ui.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -141,7 +142,7 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 items(seasons) { s ->
-                                    PillButton(if (s == current) "● Stagione $s" else "Stagione $s", null, onClick = { season = s }, onFocus = { season = s })
+                                    PillButton("Stagione $s", null, selected = s == current, onClick = { season = s }, onFocus = { season = s })
                                 }
                             }
                         }
@@ -196,7 +197,8 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
     val context = LocalContext.current
     val series = v.kind == ContentKind.SERIES
     Row(Modifier.padding(start = Spacing.ScreenH, top = 96.dp, end = Spacing.ScreenH), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.width(720.dp)) {
+        // Testo e locandina devono stare insieme nella riga: se no la locandina si stringe e perde lati e angoli.
+        Column(Modifier.weight(1f).padding(end = 24.dp)) {
             Text(m?.title ?: TitleCleaner.clean(v.name).title, style = MaterialTheme.typography.displayMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             m?.tagline?.let {
                 Spacer(Modifier.height(4.dp))
@@ -221,7 +223,8 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
                 Text((if (series) "Ideata da " else "Regia di ") + it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Con tutti i pulsanti e un tempo lungo la riga può non bastare: l'ultimo va a capo.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val resume = movieProgress?.takeIf { !it.finished && it.positionMs > 30_000 }
                 // Serie: il player sceglie l'episodio (ultimo iniziato o successivo). Film: riprende dal punto salvato.
                 PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (series || resume != null) -1 else 0) }, focusRequester = playFocus, onFocus = onHeaderFocus)
@@ -247,11 +250,10 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
         val poster = m?.poster ?: v.poster
-        Box(Modifier.size(180.dp, 270.dp)) {
+        Box(Modifier.size(160.dp, 240.dp)) {
             ArtPlaceholder(v.name.hashCode(), TitleCleaner.clean(v.name).title, Modifier.fillMaxSize(), shape = AppShapes.CardLarge)
-            RemoteImage(poster, 180.dp, 270.dp, Modifier.fillMaxSize(), radius = 18.dp)
+            RemoteImage(poster, 160.dp, 240.dp, Modifier.fillMaxSize(), radius = 18.dp)
         }
     }
 }

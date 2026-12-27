@@ -30,6 +30,8 @@ fun PillButton(
     focusKey: String? = null,
     focusRequester: FocusRequester? = null,
     onFocus: (() -> Unit)? = null,
+    /** Voce scelta in un gruppo (stagione, giorno, scheda): resta colorata anche senza fuoco. */
+    selected: Boolean = false,
 ) {
     FocusSurface(
         onClick = onClick,
@@ -41,10 +43,10 @@ fun PillButton(
         focusKey = focusKey,
         focusRequester = focusRequester,
     ) { focused ->
-        val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
+        val fg = when { focused -> AppColors.OnFocusFill; selected -> AppColors.OnSelectedFill; else -> AppColors.TextPrimary }
         Row(
             Modifier
-                .background(if (focused) AppColors.FocusFill else AppColors.tint(0.14f), AppShapes.Pill)
+                .background(when { focused -> AppColors.FocusFill; selected -> AppColors.SelectedFill; else -> AppColors.tint(0.14f) }, AppShapes.Pill)
                 .padding(horizontal = 22.dp)
                 .height(44.dp),
             verticalAlignment = Alignment.CenterVertically,

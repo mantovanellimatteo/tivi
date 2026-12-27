@@ -143,9 +143,9 @@ fun GroupBar(options: List<String?>, selected: String?, current: FocusRequester,
             ) { focused ->
                 Text(
                     groupLabel(g), style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                    color = when { focused -> AppColors.OnFocusFill; on -> AppColors.OnPrimary; else -> AppColors.TextSecondary },
+                    color = when { focused -> AppColors.OnFocusFill; on -> AppColors.OnSelectedFill; else -> AppColors.TextSecondary },
                     modifier = Modifier
-                        .background(when { focused -> AppColors.FocusFill; on -> AppColors.Primary; else -> AppColors.tint(0.08f) }, AppShapes.Pill)
+                        .background(when { focused -> AppColors.FocusFill; on -> AppColors.SelectedFill; else -> AppColors.tint(0.08f) }, AppShapes.Pill)
                         .padding(horizontal = 16.dp, vertical = 7.dp),
                 )
             }
