@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -79,6 +80,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.NotificationsActive
 import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.components.FocusSurface
+import com.iptvapp.tv.ui.components.LocalFocusMemory
 import com.iptvapp.tv.ui.components.RemoteImage
 import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.main.ContentContext
@@ -101,6 +103,9 @@ private val RowHeight = 54.dp
 private val RowGap = 4.dp
 private val ChannelColumn = 230.dp
 
+/** Chiave della griglia in [com.iptvapp.tv.ui.components.FocusMemory]. */
+private const val GRID_KEY = "guide/grid"
+
 /** Filtro speciale: solo i canali che hanno la guida. */
 private const val WITH_EPG = "\u0000epg"
 internal fun groupLabel(g: String?) = when (g) { null -> "Tutti i canali"; WITH_EPG -> "Solo con guida TV"; FAVORITES_GROUP -> "Preferiti"; else -> g }
@@ -116,14 +121,14 @@ private data class Cell(val start: Long, val stop: Long, val programme: ChannelP
  * centinaia di nodi focalizzabili ed è leggera sulla Chromecast.
  */
 @Composable
-fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersive: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersive: (Boolean) -> Unit, barRequester: FocusRequester, modifier: Modifier = Modifier) {
     val app = LocalContext.current.app
     val settings = rememberAppSettings()
     val dao = app.db.content()
     val epg = app.epgDb.epg()
 
     var group by rememberSaveable { mutableStateOf<String?>(null) } // null = tutti
-    val groups by produceState(emptyList<String>(), ctx, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
+    val groups by produceState<List<String>?>(null, ctx, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
         value = settings.sortGroups(ContentKind.LIVE, dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }) { it }
     }
     val channels by produceState<List<ChannelEntity>?>(null, ctx, group, settings) {
@@ -164,7 +169,8 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     var pendingSet by remember { mutableStateOf(false) }
     LaunchedEffect(pendingGroup, pendingSet) { if (pendingSet) { delay(350); group = pendingGroup; pendingSet = false } }
     val gridRequester = remember { FocusRequester() }
-    val barRequester = remember { FocusRequester() }
+    // Tornando da un canale il fuoco rientra nella griglia, sulla riga di prima.
+    val memory = LocalFocusMemory.current
     val catchupNav = LocalCatchupNav.current
     // Registrazioni in programma o in corso, per canale (pallino rosso nella griglia).
     val recState by app.recordings.state.collectAsState()
@@ -294,12 +300,21 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
             Column(Modifier.fillMaxSize()) {
                 // Dettaglio del programma a fuoco.
                 ProgrammeInfo(focusedChannel, focusedCell?.programme, now, notice, preview)
-                val options = listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + groups
-                GroupBar(
-                    options, if (pendingSet) pendingGroup else group, barRequester,
+                // Senza ancora le categorie la fila non si disegna: troppo corta, perderebbe lo scorrimento salvato.
+                val loaded = groups
+                if (loaded == null) Spacer(Modifier.height(GroupBarHeight))
+                else GroupBar(
+                    listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + loaded,
+                    if (pendingSet) pendingGroup else group, barRequester,
                     onFocusGroup = { g -> if (g != group || pendingSet) { pendingGroup = g; pendingSet = true } },
                     onPick = { g -> group = g; pendingSet = false; runCatching { gridRequester.requestFocus() } },
                 )
+                LaunchedEffect(Unit) {
+                    if (memory?.pending == GRID_KEY) {
+                        withFrameNanos { }
+                        if (gridRequester.requestFocus()) memory.pending = null
+                    }
+                }
                 TimeHeader(viewStart, spanMin, now, "${list.size} canali")
                 Box(
                     Modifier
@@ -316,7 +331,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                 },
                         )
                         .focusRequester(gridRequester)
-                        .onFocusChanged { gridFocused = it.isFocused }
+                        .onFocusChanged { gridFocused = it.isFocused; if (it.isFocused) memory?.last = GRID_KEY }
                         .onKeyEvent { ev ->
                             if (focusedChannel == null || focusedCell == null) return@onKeyEvent false
                             if (ev.key == Key.DirectionCenter || ev.key == Key.Enter || ev.key == Key.NumPadEnter) {

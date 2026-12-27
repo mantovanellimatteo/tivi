@@ -121,6 +121,11 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.7.3
+- **IL POSTO NON SI PERDE PIÙ**: in Film, Serie TV, Live TV e Catchup, aprendo un titolo lontano nella riga e tornando indietro ti ritrovi su quel titolo. Prima la riga ripartiva dall'inizio.
+- **Guida TV**: tornando da un canale rientri nella griglia, sul canale che stavi guardando, e scendendo dalla barra in alto ritrovi la categoria in cui eri. Prima finivi su un'altra, più a sinistra.
+- Se arrivi dalla 0.7.1 o da una versione precedente e leggi «chiave diversa», **non disinstallare TiVì**: scarica l'APK e installalo sopra, come spiegato qui sotto per la 0.7.2.
+
 ### 0.7.2
 # ⚠️ NON DISINSTALLARE TIVÌ
 **SE LEGGI «LA NUOVA VERSIONE È FIRMATA CON UNA CHIAVE DIVERSA», IL MESSAGGIO È SBAGLIATO.**
@@ -130,6 +135,9 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 
 - **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.1)</summary>
+
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
 - Tenendo premuto OK sulla card c'è anche **«Segna come visto»**: di una serie passa all'episodio dopo.
@@ -137,9 +145,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - In Per te il titolo «Scelto per te» è più compatto: si vede già l'inizio della riga sotto.
 - **CANALE BETA**: in Impostazioni › Informazioni puoi scegliere di ricevere in anteprima le versioni di prova. È spento, e vale per la singola TV.
 - «Misura la connessione» non fallisce più quando l'ultimo film aggiunto è un file vuoto: prova con i successivi.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.0)</summary>
 
 ### 0.7.0
 - **🎯 NUOVA ORGANIZZAZIONE DELLE SEZIONI**

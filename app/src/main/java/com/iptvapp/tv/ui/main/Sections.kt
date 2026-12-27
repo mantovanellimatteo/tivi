@@ -334,10 +334,12 @@ fun SectionContent(
     /** Film o episodio dall'inizio, ignorando il punto salvato. */
     onRestart: (String) -> Unit,
     onImmersive: (Boolean) -> Unit = {},
+    /** Guida: categoria attiva, dove entra il fuoco scendendo dalla barra in alto. */
+    guideEntry: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier,
 ) {
     if (index == SectionIndex.GUIDE) {
-        GuideContent(ctx, onOpenChannel, onImmersive, modifier)
+        GuideContent(ctx, onOpenChannel, onImmersive, guideEntry, modifier)
         return
     }
     LaunchedEffect(Unit) { onImmersive(false) }
@@ -365,7 +367,8 @@ fun SectionContent(
     // Film e Serie TV sono una vetrina: banner grande, e le cose iniziate sotto la prima riga.
     val continueOnTop = index == SectionIndex.HOME && hero != null && !continueCards.isNullOrEmpty()
     val continueRequesters = remember { HashMap<String, FocusRequester>() }
-    val watchlist = watchKinds(index)?.let { rememberWatchlist(it) }.orEmpty()
+    // null finché non è pronta: arrivando dopo sposterebbe di un posto la posizione salvata della pagina.
+    val watchlist = when (val kinds = watchKinds(index)) { null -> emptyList(); else -> rememberWatchlist(kinds) }
     val scope = rememberCoroutineScope()
     val prefix = "sec$index"
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
@@ -406,7 +409,7 @@ fun SectionContent(
 
     // La lista si disegna solo quando righe e banner sono pronti: altrimenti la posizione salvata
     // (tornando da un dettaglio) verrebbe scartata perché all'inizio la lista è quasi vuota.
-    if (rows != null && heroState.loaded && (continueKinds == null || continueCards != null)) CompositionLocalProvider(LocalBringIntoViewSpec provides rememberVerticalPivot()) {
+    if (rows != null && heroState.loaded && (continueKinds == null || continueCards != null) && watchlist != null) CompositionLocalProvider(LocalBringIntoViewSpec provides rememberVerticalPivot()) {
         LazyColumn(
             state = listState,
             modifier = modifier.focusRequester(contentFocus).fillMaxSize(),
@@ -551,9 +554,9 @@ private fun ChannelRow(spec: RowSpec.Channels, ctx: ContentContext, prefix: Stri
     }
     if (list != null && list.isEmpty()) return
     val t = remember(now) { System.currentTimeMillis() }
+    if (list == null) return SkeletonRow(spec.title, CardSize.ChannelW, CardSize.ChannelH)
     ContentRow(spec.title) {
-        if (list == null) skeleton(CardSize.ChannelW, CardSize.ChannelH)
-        else items(list, key = { it.id }) { ch ->
+        items(list, key = { it.id }) { ch ->
             val p = now[ch.id]
             ChannelCard(
                 name = ch.name, number = ch.number, logo = ch.logo,
@@ -572,9 +575,9 @@ private fun VodRow(spec: RowSpec.Vod, ctx: ContentContext, prefix: String, onOpe
     val items by produceState<List<VodEntity>?>(null, ctx, spec) { value = spec.load() }
     val list = items
     if (list != null && list.isEmpty()) return
+    if (list == null) return SkeletonRow(spec.title, CardSize.PosterW, CardSize.PosterH)
     ContentRow(spec.title) {
-        if (list == null) skeleton(CardSize.PosterW, CardSize.PosterH)
-        else items(list, key = { it.id }) { v ->
+        items(list, key = { it.id }) { v ->
             PosterCard(TitleCleaner.display(v.name), v.poster, "$prefix/${spec.key}/${v.id}", onClick = { onOpen(v.id) }, onLongClick = { onMenu(v) })
         }
     }
@@ -589,15 +592,15 @@ private fun watchKinds(index: Int): Set<Int>? = when (index) {
 
 /** "Da guardare": film e serie messi da parte, l'ultimo aggiunto per primo. Sincronizzata tra le TV. */
 @Composable
-private fun rememberWatchlist(kinds: Set<Int>): List<VodEntity> {
+private fun rememberWatchlist(kinds: Set<Int>): List<VodEntity>? {
     val app = LocalContext.current.app
     val ids = rememberAppSettings().watchlist
-    return produceState<List<VodEntity>>(emptyList(), ids, kinds) {
+    return produceState<List<VodEntity>?>(null, ids, kinds) {
         val order = ids.withIndex().associate { (i, id) -> id to i }
         // Contenuti di un'altra sorgente (o spariti dalla playlist) non ci sono: semplicemente non si vedono.
         val found = if (ids.isEmpty()) emptyList() else app.db.content().vodByIds(ids).filter { it.kind in kinds }.sortedByDescending { order[it.id] ?: -1 }
         // Lo stesso titolo aggiunto da due categorie diverse: una copertina sola.
-        value = found.fold(emptyList()) { acc, v -> if (acc.any { com.iptvapp.tv.data.watch.Watchlist.same(it, v) }) acc else acc + v }
+        value = found.fold(emptyList<VodEntity>()) { acc, v -> if (acc.any { com.iptvapp.tv.data.watch.Watchlist.same(it, v) }) acc else acc + v }
     }.value
 }
 
@@ -807,8 +810,13 @@ private fun ClearButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     com.iptvapp.tv.ui.components.IconPill(Icons.Rounded.DeleteSweep, "Azzera cronologia", onClick, modifier)
 }
 
-/** Sagome grigie mentre la riga si carica: l'altezza resta stabile, niente salti. */
-private fun LazyListScope.skeleton(w: Dp, h: Dp) {
+/**
+ * Sagome grigie mentre la riga si carica: l'altezza resta stabile, niente salti. È una riga a sé: se la
+ * riga vera partisse con sei sagome, tornando da un dettaglio la posizione salvata (per esempio la
+ * ventesima locandina) verrebbe scartata e la card da rimettere a fuoco non ci sarebbe.
+ */
+@Composable
+private fun SkeletonRow(title: String, w: Dp, h: Dp) = ContentRow(title) {
     items(6) {
         Column {
             Box(Modifier.size(w, h).background(AppColors.Surface, AppShapes.Card))
