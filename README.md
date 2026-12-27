@@ -41,6 +41,21 @@
 
 ---
 
+## <img src="docs/readme/i-launcher.webp" width="30" align="top" alt=""> Finalmente TiVì Launcher
+
+<a href="https://github.com/mantovanellimatteo/tivi-launcher"><img src="docs/readme/launcher.webp" width="100%" alt="TiVì e TiVì Launcher: due app, un'unica esperienza. La Home della TV con i tuoi canali, lo stesso tema e le stesse impostazioni"></a>
+
+**Due app, un'unica esperienza.** Con la **0.8b4**, in **versione beta**, è finalmente disponibile [**TiVì Launcher**](https://github.com/mantovanellimatteo/tivi-launcher), la schermata Home della TV che lavora **in simbiosi** con TiVì.
+
+- **I tuoi canali appena accendi**: nella Home ci sono i preferiti di TiVì con il programma in onda. **OK** e sei sul canale.
+- **Un tema solo**: lo cambi in una delle due app e l'altra la segue.
+- **Imposti una volta sola**: il launcher usa la share già collegata in TiVì, e le sue impostazioni arrivano su tutte le TV di casa. Le password restano in TiVì.
+- **Salvaschermo** con ora, meteo e le ultime aggiunte di TiVì.
+
+**Come averlo**: in **Impostazioni › Informazioni** accendi **Ricevi le versioni beta** e aggiorna TiVì. Nella stessa pagina compare **Installa TiVì Launcher**: si installa da lì e prende tutto da TiVì, senza niente da configurare. Serve Android 8 o successivo.
+
+---
+
 ## <img src="docs/readme/i-funzioni.webp" width="30" align="top" alt=""> E poi c'è tutto il resto
 
 | Funzione | Cosa fa |
