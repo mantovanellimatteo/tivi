@@ -15,6 +15,8 @@ class InstallReceiver : BroadcastReceiver() {
             val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
             confirm?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
-        context.app.updater.onInstallResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        if (intent.getBooleanExtra(LauncherInstaller.EXTRA, false)) context.app.launcherInstaller.onInstallResult(status, message)
+        else context.app.updater.onInstallResult(status, message)
     }
 }

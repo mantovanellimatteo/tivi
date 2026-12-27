@@ -28,4 +28,14 @@ class SyncTest {
         val s = AppSettings(refreshHours = 6, stamps = mapOf("refreshHours" to 200L))
         assertEquals(s, SyncManager.mergeSettings(s, s.copy(refreshHours = 1)))
     }
+
+    @Test fun impostazioniDelLauncherPerVoce() {
+        fun v(x: String?, at: Long) = com.iptvapp.tv.data.settings.LauncherValue(x, at)
+        val a = AppSettings(launcher = mapOf("wallpaper" to v("i:9", 10), "clock" to v("b:true", 5)))
+        val b = AppSettings(launcher = mapOf("wallpaper" to v("i:3", 20), "clock" to v("b:false", 5), "name" to v(null, 7)))
+        val m = SyncManager.mergeSettings(a, b)
+        // Vince la più recente; a parità resta quella locale; anche una voce tolta si replica.
+        assertEquals(mapOf("wallpaper" to v("i:3", 20), "clock" to v("b:true", 5), "name" to v(null, 7)), m.launcher)
+        assertEquals(m.launcher, SyncManager.mergeSettings(b, a).launcher + ("clock" to v("b:true", 5)))
+    }
 }

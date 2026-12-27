@@ -3,6 +3,7 @@ package com.iptvapp.tv.data.sync
 import android.util.Log
 import com.iptvapp.tv.IptvApp
 import com.iptvapp.tv.data.settings.AppSettings
+import com.iptvapp.tv.data.settings.mergeLauncher
 import com.iptvapp.tv.data.user.ProgressEntity
 import com.iptvapp.tv.data.work.Refresh
 import kotlinx.coroutines.FlowPreview
@@ -73,7 +74,7 @@ class SyncManager(private val app: IptvApp) {
     fun start() {
         // Impostazioni cambiate qui → si pubblicano dopo una breve pausa.
         app.appScope.launch {
-            app.settings.settings.map { it.stamps }.distinctUntilChanged().drop(1).debounce(2_000).collect { push(settings = true, progress = false) }
+            app.settings.settings.map { it.stamps to it.launcher }.distinctUntilChanged().drop(1).debounce(2_000).collect { push(settings = true, progress = false) }
         }
         // Punti di visione: al massimo una scrittura ogni 30 s mentre si guarda.
         app.appScope.launch {
@@ -297,7 +298,7 @@ class SyncManager(private val app: IptvApp) {
                 val l = local.stamps[field] ?: 0L
                 if (r > l) { out = copy(out, remote); stamps = stamps + (field to r) }
             }
-            return out.copy(stamps = stamps)
+            return out.copy(stamps = stamps, launcher = mergeLauncher(local.launcher, remote.launcher))
         }
 
         private fun ProgressEntity.toItem() = ProgressItem(itemId, kind, title, subtitle, image, parentId, positionMs, durationMs, updatedAt, finished)

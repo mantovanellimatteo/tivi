@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -27,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
@@ -36,9 +39,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.app
+import com.iptvapp.tv.data.update.LauncherInstaller
 import com.iptvapp.tv.data.update.Updater.State
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.theme.AppColors
@@ -115,6 +120,8 @@ fun InfoPanel(focusAction: Boolean = false) {
             if (st is State.Ready && !canInstall) PillButton("Installa", Icons.Rounded.InstallMobile, onClick = { scope.launch { updater.install() } })
         }
 
+        if (context.app.launcherInstaller.supported) LauncherCard(resumed, canInstall)
+
         SourcesStatus()
 
         val notes = when (val s = st) {
@@ -138,6 +145,55 @@ fun InfoPanel(focusAction: Boolean = false) {
             if (beta) "Vale solo per questa TV. Se la spegni, la beta installata resta fino alla prossima versione stabile." else "Vale solo per questa TV.",
             style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
         )
+    }
+}
+
+/** TiVì Launcher: si installa da qui e si trova già configurato, perché prende tutto da TiVì. */
+@Composable
+private fun LauncherCard(resumed: Int, canInstall: Boolean) {
+    val context = LocalContext.current
+    val launcher = context.app.launcherInstaller
+    val scope = context.app.appScope
+    val st by launcher.state.collectAsState()
+    val installed = remember(resumed, st) { launcher.installed() }
+    // Permesso concesso nelle impostazioni di sistema: si riprende da soli.
+    LaunchedEffect(resumed, canInstall) { if (st is LauncherInstaller.State.Ready && canInstall) launcher.install() }
+    Column(
+        Modifier.padding(vertical = 8.dp).fillMaxWidth().background(AppColors.SurfaceHigh, AppShapes.CardLarge).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.Home, null, tint = AppColors.Primary, modifier = Modifier.size(28.dp))
+            Text("TiVì Launcher", style = MaterialTheme.typography.headlineSmall)
+            if (!installed) Text(
+                "NOVITÀ", style = MaterialTheme.typography.labelMedium, color = AppColors.OnBright,
+                modifier = Modifier.background(AppColors.Bright, AppShapes.Pill).padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+        Text(
+            when (val s = st) {
+                is LauncherInstaller.State.Downloading -> "Download: ${(s.progress * 100).toInt()}%"
+                is LauncherInstaller.State.Ready -> if (canInstall) "Pronto: avvio dell'installazione…"
+                    else "Scaricato. Per installarlo consenti a TiVì di installare app, poi torna qui."
+                LauncherInstaller.State.Installing -> "Conferma l'installazione nella schermata di sistema."
+                is LauncherInstaller.State.Error -> s.message
+                LauncherInstaller.State.Idle -> if (installed) "Installato. Tema, canali preferiti e impostazioni condivise arrivano da TiVì."
+                    else "La schermata Home della TV fatta per TiVì: i tuoi canali preferiti con il programma in onda, lo stesso tema e le ultime aggiunte nel salvaschermo. " +
+                        "Niente da configurare: prende tutto da TiVì."
+            },
+            style = MaterialTheme.typography.bodyMedium, color = if (st is LauncherInstaller.State.Error) AppColors.Live else AppColors.TextSecondary,
+        )
+        // Un solo pulsante che cambia testo e azione: sostituirlo farebbe perdere il fuoco.
+        val (label, icon, action) = when {
+            st is LauncherInstaller.State.Downloading -> Triple("Download in corso…", Icons.Rounded.Download) {}
+            st is LauncherInstaller.State.Installing -> Triple("In attesa di conferma…", Icons.Rounded.InstallMobile) {}
+            st is LauncherInstaller.State.Ready -> if (canInstall) Triple("Installa", Icons.Rounded.InstallMobile) { scope.launch { launcher.install() }; Unit }
+                else Triple("Apri impostazioni", Icons.Rounded.Settings) { context.app.updater.openInstallPermission(context) }
+            installed -> Triple("Apri TiVì Launcher", Icons.Rounded.Home) { launcher.open(context); Unit }
+            st is LauncherInstaller.State.Error -> Triple("Riprova", Icons.Rounded.Refresh) { scope.launch { launcher.download() }; Unit }
+            else -> Triple("Installa TiVì Launcher", Icons.Rounded.Download) { scope.launch { launcher.download() }; Unit }
+        }
+        PillButton(label, icon, onClick = action)
     }
 }
 

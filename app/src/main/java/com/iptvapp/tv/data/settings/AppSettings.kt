@@ -95,6 +95,9 @@ data class AppSettings(
     val guidePreviewAudio: Boolean = false,
     /** Ultimo canale, film e serie iniziati nella riga "Continua a guardare" della schermata Home della TV. */
     val homeRow: Boolean = true,
+    // ── TiVì Launcher (sincronizzate) ──
+    /** Impostazioni di TiVì Launcher, che usa la share attraverso quest'app (vedi SuiteProvider). Qui non si interpretano. */
+    val launcher: Map<String, LauncherValue> = emptyMap(),
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
@@ -142,6 +145,16 @@ data class AppSettings(
     }
 }
 
+/** Valore di un'impostazione del launcher (nel suo formato; null = tolta) e quando è stato scelto. */
+@Serializable
+data class LauncherValue(val value: String? = null, val at: Long = 0)
+
+/** Per ogni impostazione del launcher vince la scelta più recente. */
+fun mergeLauncher(local: Map<String, LauncherValue>, remote: Map<String, LauncherValue>): Map<String, LauncherValue> {
+    val newer = remote.filter { (k, v) -> v.at > (local[k]?.at ?: 0L) }
+    return if (newer.isEmpty()) local else local + newer
+}
+
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
 private object SettingsSerializer : Serializer<AppSettings> {
@@ -174,6 +187,10 @@ class SettingsRepository(context: Context) {
             transform(old).let { it.copy(stamps = it.stamps + fields.associateWith { now }) }
         }
     }
+
+    /** Unisce le impostazioni arrivate da TiVì Launcher e restituisce il risultato. */
+    suspend fun mergeLauncher(values: Map<String, LauncherValue>): Map<String, LauncherValue> =
+        store.updateData { it.copy(launcher = mergeLauncher(it.launcher, values)) }.launcher
 
     /** Applica impostazioni già unite con quelle di altre TV, senza toccare le ore di modifica. */
     suspend fun replaceFromSync(merged: AppSettings) { store.updateData { merged } }

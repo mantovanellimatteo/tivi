@@ -15,6 +15,7 @@
 
     <!-- Per sapere se NordVPN è installata e aprirla (Impostazioni › VPN). -->
     <queries>
+        <package android:name="com.iptvapp.launcher" />
         <package android:name="com.nordvpn.android" />
         <package android:name="com.nordvpn.android.tv" />
     </queries>
@@ -58,6 +59,12 @@
             android:name=".data.vpn.NordLaunchActivity"
             android:exported="false"
             android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Tema, canali preferiti e novità per TiVì Launcher: risponde solo a lui (firma verificata in SuiteProvider). -->
+        <provider
+            android:name=".data.home.SuiteProvider"
+            android:authorities="com.iptvapp.tv.suite"
+            android:exported="true" />
 
         <receiver android:name=".data.update.InstallReceiver" android:exported="false" />
         <receiver android:name=".data.rec.RecAlarmReceiver" android:exported="false">

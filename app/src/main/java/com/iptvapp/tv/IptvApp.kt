@@ -58,6 +58,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val shareConfig: ShareConfigRepository by lazy { ShareConfigRepository(this) }
     val sync: SyncManager by lazy { SyncManager(this) }
     val updater: com.iptvapp.tv.data.update.Updater by lazy { com.iptvapp.tv.data.update.Updater(this) }
+    val launcherInstaller: com.iptvapp.tv.data.update.LauncherInstaller by lazy { com.iptvapp.tv.data.update.LauncherInstaller(this) }
     val metaDb: MetaDatabase by lazy { MetaDatabase.create(this) }
     val meta: MetaRepository by lazy { MetaRepository(this) }
     val epgImporter: EpgImporter by lazy { EpgImporter(epgDb, http, cacheDir, shareCache) }
@@ -93,6 +94,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
         settingsState // inizia subito a leggere le impostazioni
         sync.start() // impostazioni e punti di visione dalla share (se configurata)
         homeRow.start()
+        com.iptvapp.tv.data.home.Suite.start(this) // avvisa TiVì Launcher quando cambia ciò che mostra
         // Registrazioni: riprende quelle interrotte e ripunta la sveglia della prossima.
         appScope.launch { recordings.expandSeries(); com.iptvapp.tv.data.rec.RecorderService.check(this@IptvApp) }
         registerReceiver(object : android.content.BroadcastReceiver() {

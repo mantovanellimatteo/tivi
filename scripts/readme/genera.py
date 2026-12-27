@@ -116,6 +116,7 @@ def pannello(occhiello, titolo, testo, chips, s, lato="left:68px", largo=560):
 
 
 SEGNI = {
+    "casa": '<path d="M4 11.500l8-7 8 7V20h-5.500v-5h-5v5H4z"/>',
     "scarica": '<path d="M12 4v10m0 0l-4.500-4.500M12 14l4.500-4.500M5 19.500h14"/>',
     "tema": '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 0 0 17z" fill="#fff"/>',
     "tele": '<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M8.500 21h7"/>',
@@ -166,6 +167,10 @@ IMMAGINI = {
         "Su tutte le tue TV", "Inizi in salotto,<br>finisci in camera.", "Una cartella sul tuo NAS tiene allineate le TV: impostazioni, preferiti, punti di visione e registrazioni.",
         ["Share di rete", "Dati cifrati", "Niente cloud"],
         scena(740, 70, VERSO_SX, tv("canali-e-gruppi.jpg", 470, -10, -70, -160), tv("film-4.jpg", 470, 430, 10, -60), tv("per-te-4.jpg", 560, 120, 190, 110))),
+    "launcher": lambda: pannello(
+        "TiVì + TiVì Launcher", "Due app,<br>un'unica esperienza.", "La schermata Home della TV che lavora in simbiosi con TiVì: i tuoi canali, lo stesso tema, le stesse impostazioni.",
+        ["In versione beta", "Si installa da TiVì", "Niente da configurare"],
+        scena(740, 60, VERSO_SX, tv("film-4.jpg", 520, 400, -80, -220), tv("launcher-canali.jpg", 750, 20, 70, 50)), largo=620),
     "temi": lambda: pannello(
         "Sette temi", "Cambia abito<br>alla tua TV.", "Pannelli di vetro, tinte scure, un tema chiaro e, a dicembre, verde, rosso e oro con una leggera nevicata.",
         ["Vetro", "Natale", "Viola", "Mattone"],
@@ -174,6 +179,7 @@ IMMAGINI = {
     "p-installa": lambda: pulsante("Come si installa", 240),
     "p-novita": lambda: pulsante("Novità", 140),
     "p-beta": lambda: pulsante("Versioni beta", 205),
+    "i-launcher": lambda: (68, 68, tessera("casa", VIOLA, 68)),
     "i-perche": lambda: (68, 68, tessera("stella", VIOLA, 68)),
     "i-funzioni": lambda: (68, 68, tessera("lista", BLU, 68)),
     "i-installa": lambda: (68, 68, tessera("scarica", VERDEACQUA, 68)),
