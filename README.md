@@ -136,10 +136,19 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.7.4
+- **«CONTINUA A GUARDARE» NELLA HOME DELLA TV**: l'ultimo canale, i film e le serie iniziati compaiono anche nei launcher che mostrano questa riga. Si spegne da Impostazioni › Avvio e spegnimento.
+- **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
+- **L'audio non riparte più da solo** quando premi Home durante un canale, un film o l'anteprima della guida.
+- Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
+
 ### 0.7.3
 - **IL POSTO NON SI PERDE PIÙ**: in Film, Serie TV, Live TV e Catchup, aprendo un titolo lontano nella riga e tornando indietro ti ritrovi su quel titolo. Prima la riga ripartiva dall'inizio.
 - **Guida TV**: tornando da un canale rientri nella griglia, sul canale che stavi guardando, e scendendo dalla barra in alto ritrovi la categoria in cui eri. Prima finivi su un'altra, più a sinistra.
 - Se arrivi dalla 0.7.1 o da una versione precedente e leggi «chiave diversa», **non disinstallare TiVì**: scarica l'APK e installalo sopra, come spiegato qui sotto per la 0.7.2.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.2)</summary>
 
 ### 0.7.2
 # ⚠️ NON DISINSTALLARE TIVÌ
@@ -149,9 +158,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 3. Serve **solo questa volta**: poi TiVì si aggiorna da sola dall'app.
 
 - **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.1)</summary>
 
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
