@@ -117,9 +117,9 @@ fun MainScreen(
 
     // Primo avvio, o elemento da ripristinare non più presente: focus sulla sezione attiva.
     LaunchedEffect(Unit) {
-        // Al ritorno da un dettaglio le righe si ricaricano dal database: si aspetta (al massimo 1,5 s)
+        // Al ritorno da un dettaglio le righe si ricaricano dal database: si aspetta (al massimo 4 s)
         // che la card da ripristinare si prenda il focus, controllando a ogni fotogramma.
-        val until = System.nanoTime() + 1_500_000_000L
+        val until = System.nanoTime() + 4_000_000_000L
         do withFrameNanos { } while (memory.pending != null && System.nanoTime() < until)
         if (memory.pending != null || memory.last == null) {
             memory.pending = null
@@ -172,7 +172,9 @@ fun MainScreen(
                         onPlay = onPlay,
                         onRestart = onRestart,
                         onImmersive = { if (i == shown) immersive = it }, // le sezioni preparate in anticipo non toccano la barra
-                        modifier = Modifier.focusRequester(contentRequesters[i]).focusRestorer(),
+                        // Nella guida il ▼ dalla barra punta dritto alla categoria attiva: niente ricerca per vicinanza.
+                        guideEntry = contentRequesters[i],
+                        modifier = if (i == SectionIndex.GUIDE) Modifier else Modifier.focusRequester(contentRequesters[i]).focusRestorer(),
                     )
                 }
             }

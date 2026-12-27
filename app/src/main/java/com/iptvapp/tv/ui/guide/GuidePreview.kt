@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -119,6 +118,8 @@ fun PreviewBox(preview: PreviewPlayer, ch: ChannelEntity?) {
     }
 }
 
+internal val GroupBarHeight = 46.dp
+
 /**
  * Gruppi della guida in una fila di schede. ▲ dalla prima riga entra sul gruppo attuale,
  * ◀ ▶ lo cambiano (dopo una breve pausa), OK o ▼ tornano nella griglia.
@@ -127,8 +128,7 @@ fun PreviewBox(preview: PreviewPlayer, ch: ChannelEntity?) {
 fun GroupBar(options: List<String?>, selected: String?, current: FocusRequester, onFocusGroup: (String?) -> Unit, onPick: (String?) -> Unit) {
     val sel = options.indexOf(selected).coerceAtLeast(0)
     Row(
-        Modifier.fillMaxWidth().height(46.dp)
-            .focusRestorer(current)
+        Modifier.fillMaxWidth().height(GroupBarHeight)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.ScreenH, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -1,36 +1,80 @@
-# TiVì
+<p align="center">
+  <img src="docs/readme/copertina.webp" width="100%" alt="TiVì: la tua IPTV, bella come una vera TV. Dirette, guida, film e serie in un'unica app per Google TV e Android TV">
+</p>
 
-App IPTV per Google TV / Android TV (Chromecast con Google TV e simili), interfaccia in italiano.
+<p align="center">
+  <a href="../../releases/latest"><img src="docs/readme/p-scarica.webp" height="40" alt="Scarica l'APK"></a>
+  <a href="#come-si-installa"><img src="docs/readme/p-installa.webp" height="40" alt="Come si installa"></a>
+  <a href="#novita"><img src="docs/readme/p-novita.webp" height="40" alt="Novità"></a>
+  <a href="https://github.com/mantovanellimatteo/tivi/releases"><img src="docs/readme/p-beta.webp" height="40" alt="Versioni beta"></a>
+</p>
 
-- Sorgenti **M3U** o **Xtream Codes**, con aggiornamento periodico
-- **Live TV** con zapping, pannelli rapidi e **Guida TV** (XMLTV) a griglia, con anteprima in diretta del canale e gruppi a schede
-- **Catchup**: rivedi i programmi passati dalla guida o dalla sezione dedicata
-- **Film** e **Serie TV** con schede da TMDB (trama, cast, voti, trailer), ripresa della visione, lista **Da guardare** e stagioni ed episodi a portata di ▼ nel player
-- **Canali e gruppi**: nascondi, riordina, preferiti (anche al volo da player, guida e Live TV)
-- **Sincronizzazione fra TV** tramite una cartella condivisa (SMB) sul NAS: impostazioni e punti di visione, con playlist e chiavi cifrate; playlist e guida scaricate da una TV restano sulla share e le altre le copiano da lì
-- **Ricerca** di canali, film, serie e programmi in onda nei prossimi giorni, con le ricerche recenti e **avvisi** quando un programma sta per iniziare
-- **Barra in alto a icone**: la capsula scorre sulla voce scelta e ne mostra il nome
-- **Tutorial a fumetti** al primo avvio (e da Impostazioni › Tutorial) che spiega tasti e funzioni, più un mini tutorial delle novità dopo gli aggiornamenti
-- **Per te personale**: continua a guardare (anche il prossimo episodio), un titolo scelto per te, i tuoi canali, i nuovi episodi delle serie che segui e «Perché hai guardato…»
-- Inserimento comodo dal telefono: la TV mostra un QR e una pagina web per scrivere URL e credenziali
-- Contenuti per adulti nascosti di default (gruppi con XXX, Adult, Porn, 18+), riattivabili dalle impostazioni
-- **Test della connessione** con voto da A a F e buffer che si adatta alla rete
-- **Come accendere la TV**: all'apertura riparte l'ultimo canale visto
-- **Salvaschermo** con le ultime aggiunte, orologio e meteo, e **timer di spegnimento** (con HDMI-CEC spegne anche il televisore)
-- **Registrazioni sulla share**: dalla diretta, programmate dalla guida (anche con la TV in standby), download dal catchup e tutti gli episodi di una serie
-- **Sette temi**, fra cui **Vetro** (sfondo sfumato, pannelli trasparenti e menu con la schermata sfocata dietro) e **Natale**, con una leggera nevicata
-- Funziona da **Android 7.1** in su, anche su **telefoni e tablet**, in orizzontale e con comandi a tocco
+<p align="center"><b>L'app IPTV in italiano per Google TV e Android TV.</b><br>Porti la tua playlist M3U o Xtream Codes, al resto pensa TiVì.</p>
+
+<p align="center">
+  <img src="docs/readme/numeri.webp" width="100%" alt="3,2 MB. Sette temi. Da Android 7.1 in su. Nessuna pubblicità, nessun account. Password cifrate con AES-256 sulla tua share">
+</p>
+
+---
+
+## <img src="docs/readme/i-perche.webp" width="30" align="top" alt=""> Perché TiVì
+
+<img src="docs/readme/film-e-serie.webp" width="100%" alt="Film e serie TV: trame, voti, cast e trailer, con la ripresa della visione">
+
+- **Per te, davvero**: continua a guardare (anche il prossimo episodio), un titolo scelto per te, i tuoi canali, i nuovi episodi delle serie che segui e «Perché hai guardato…».
+- **Film e Serie TV** con schede da TMDB, lista **Da guardare** e stagioni ed episodi a portata di ▼ nel player.
+
+<img src="docs/readme/live-tv.webp" width="100%" alt="Live TV e guida: cambio canale, guida con anteprima in diretta e programmi già andati in onda">
+
+- **Live TV** con zapping e pannelli rapidi. All'apertura riparte l'ultimo canale visto, come accendere la TV.
+- **Guida TV** a griglia, con anteprima in diretta e gruppi a schede, e **Catchup** per rivedere i programmi passati.
+- **Avvisi** quando un programma sta per iniziare e **registrazioni**: dalla diretta, programmate (anche con la TV in standby) o di tutta una serie.
+
+<img src="docs/readme/piu-tv.webp" width="100%" alt="Su tutte le tue TV: impostazioni, preferiti e punti di visione allineati con una cartella sul NAS">
+
+- **Sincronizzazione fra TV** con una cartella condivisa (SMB) sul NAS: impostazioni, punti di visione e registrazioni, con playlist e chiavi cifrate.
+- **Playlist e guida condivise**: le scarica una TV sola, le altre le copiano da lì.
+
+<img src="docs/readme/temi.webp" width="100%" alt="Sette temi, fra cui Vetro e Natale con la neve">
+
+- **Sette temi**, fra cui **Vetro**, con i menu trasparenti e la schermata sfocata dietro, e **Natale**, con una leggera nevicata.
+
+---
+
+## <img src="docs/readme/i-funzioni.webp" width="30" align="top" alt=""> E poi c'è tutto il resto
+
+| Funzione | Cosa fa |
+|---|---|
+| 🔎 **Ricerca** | Canali, film, serie e programmi dei prossimi giorni, con le ricerche recenti |
+| 📱 **Scrivi dal telefono** | La TV mostra un QR: URL e password si inseriscono da una pagina web |
+| ⭐ **Canali e gruppi** | Nascondi, riordina e scegli i preferiti, anche al volo dal player |
+| 📶 **Test della connessione** | Un voto da A a F, e un buffer che si adatta alla rete |
+| 🌙 **Salvaschermo e timer** | Ultime aggiunte, orologio e meteo; con HDMI-CEC spegne anche il televisore |
+| 🎓 **Tutorial a fumetti** | Spiega tasti e funzioni al primo avvio, e le novità dopo gli aggiornamenti |
+| 🔒 **Contenuti per adulti** | Nascosti di default, si riattivano dalle impostazioni |
+| 👆 **Telefoni e tablet** | In orizzontale, con comandi a tocco |
+
+<details>
+<summary><b>Guarda le schermate</b></summary>
 
 <p>
   <img src="docs/screenshots/per-te-4.jpg" width="49%" alt="Per te">
   <img src="docs/screenshots/live-tv-4.jpg" width="49%" alt="Live TV">
+  <img src="docs/screenshots/guida-tv.jpg" width="49%" alt="Guida TV">
   <img src="docs/screenshots/film-4.jpg" width="49%" alt="Film">
   <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="Scheda di un film">
   <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Ricerca">
   <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Impostazioni: canali e gruppi">
+  <img src="docs/screenshots/natale-film.jpg" width="49%" alt="Film, con il tema di Natale">
 </p>
 
-## Installazione
+</details>
+
+---
+
+<a id="come-si-installa"></a>
+
+## <img src="docs/readme/i-installa.webp" width="30" align="top" alt=""> Come si installa
 
 L'APK pronto è nella pagina [Releases](../../releases/latest). Serve una TV con le opzioni sviluppatore attive (Debug USB o Debug wireless):
 
@@ -53,7 +97,9 @@ Oppure `scripts/deploy.sh <IP-TV>:<PORTA>`, che installa e precompila l'app.
 
 Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.dir=…`).
 
-## Primo avvio
+---
+
+## <img src="docs/readme/i-avvio.webp" width="30" align="top" alt=""> Primo avvio
 
 Al primo avvio una procedura guidata accompagna nei passaggi, con una breve spiegazione per ciascuno:
 
@@ -67,9 +113,16 @@ Tutto si può cambiare in seguito dalle Impostazioni. Appena la playlist è cari
 
 Nessun dato personale è incluso nell'app: playlist, chiavi e share si inseriscono dalle impostazioni e restano sulla TV (o sulla tua share).
 
-## Novità per versione
+---
+
+<a id="novita"></a>
+
+## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> Novità per versione
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
+
+### 0.8b3 (beta, in prova)
+- Come la 0.7.3: **IL POSTO NON SI PERDE PIÙ** tornando da un film, una serie o un canale, e nella guida ritrovi la categoria in cui eri.
 
 ### 0.8b2 (beta, in prova)
 # ⚠️ NON DISINSTALLARE TIVÌ
@@ -87,6 +140,11 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - «Verifica» mostra da quale paese risulti collegato (usa un servizio di Cloudflare).
 - NordVPN vale per tutta la TV: per lasciare fuori le altre app usa il suo Split tunneling. Con l'avvio automatico acceso e la VPN spenta, le registrazioni programmate non partono.
 
+### 0.7.3
+- **IL POSTO NON SI PERDE PIÙ**: in Film, Serie TV, Live TV e Catchup, aprendo un titolo lontano nella riga e tornando indietro ti ritrovi su quel titolo. Prima la riga ripartiva dall'inizio.
+- **Guida TV**: tornando da un canale rientri nella griglia, sul canale che stavi guardando, e scendendo dalla barra in alto ritrovi la categoria in cui eri. Prima finivi su un'altra, più a sinistra.
+- Se arrivi dalla 0.7.1 o da una versione precedente e leggi «chiave diversa», **non disinstallare TiVì**: scarica l'APK e installalo sopra, come spiegato qui sotto per la 0.7.2.
+
 ### 0.7.2
 # ⚠️ NON DISINSTALLARE TIVÌ
 **SE LEGGI «LA NUOVA VERSIONE È FIRMATA CON UNA CHIAVE DIVERSA», IL MESSAGGIO È SBAGLIATO.**
@@ -96,6 +154,9 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 
 - **Aggiornamenti dall'app**: su alcune versioni di Android (9, 10 e 13) TiVì si rifiutava di installare gli aggiornamenti dicendo che erano firmati con una chiave diversa, anche se non era vero. Ora si installano.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.1)</summary>
+
 ### 0.7.1
 - **PULSANTI SOTTO «CONTINUA A GUARDARE»**: scendendo dalla card trovi «Dall'inizio», «Dettagli» e «Rimuovi». Così togli un solo titolo invece di svuotare tutta la riga, e per 10 secondi puoi annullare. Se lo riguardi, ricompare.
 - Tenendo premuto OK sulla card c'è anche **«Segna come visto»**: di una serie passa all'episodio dopo.
@@ -103,9 +164,6 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - In Per te il titolo «Scelto per te» è più compatto: si vede già l'inizio della riga sotto.
 - **CANALE BETA**: in Impostazioni › Informazioni puoi scegliere di ricevere in anteprima le versioni di prova. È spento, e vale per la singola TV.
 - «Misura la connessione» non fallisce più quando l'ultimo film aggiunto è un file vuoto: prova con i successivi.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.0)</summary>
 
 ### 0.7.0
 - **🎯 NUOVA ORGANIZZAZIONE DELLE SEZIONI**
