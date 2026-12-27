@@ -74,6 +74,9 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
      * come quando si accende la TV. Lo consuma la navigazione appena l'app è in primo piano.
      */
     val openLiveOnStart = kotlinx.coroutines.flow.MutableStateFlow(true)
+    /** Contenuto scelto dalla riga "Continua a guardare" della Home della TV: lo consuma la navigazione. */
+    val openFromHome = kotlinx.coroutines.flow.MutableStateFlow<com.iptvapp.tv.data.home.HomeLink?>(null)
+    val homeRow: com.iptvapp.tv.data.home.HomeRow by lazy { com.iptvapp.tv.data.home.HomeRow(this) }
 
     /** URL della guida per una sorgente: quello scelto dall'utente, altrimenti quello indicato dalla playlist/server. */
     suspend fun epgUrlFor(source: Source): String? =
@@ -89,6 +92,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         settingsState // inizia subito a leggere le impostazioni
         sync.start() // impostazioni e punti di visione dalla share (se configurata)
+        homeRow.start()
         // Registrazioni: riprende quelle interrotte e ripunta la sveglia della prossima.
         appScope.launch { recordings.expandSeries(); com.iptvapp.tv.data.rec.RecorderService.check(this@IptvApp) }
         registerReceiver(object : android.content.BroadcastReceiver() {

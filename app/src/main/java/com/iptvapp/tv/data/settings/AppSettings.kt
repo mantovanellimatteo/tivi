@@ -93,6 +93,8 @@ data class AppSettings(
     /** Guida TV: anteprima in diretta del canale a fuoco (da spegnere sulle TV lente) e con audio. */
     val guidePreview: Boolean = true,
     val guidePreviewAudio: Boolean = false,
+    /** Ultimo canale, film e serie iniziati nella riga "Continua a guardare" della schermata Home della TV. */
+    val homeRow: Boolean = true,
     val stamps: Map<String, Long> = emptyMap(),
 ) {
     val activeSource: Source? get() = sources.firstOrNull { it.id == activeSourceId } ?: sources.firstOrNull()
@@ -213,6 +215,7 @@ class SettingsRepository(context: Context) {
     suspend fun setBufferBoostUntil(t: Long) = update("bufferBoostUntil") { it.copy(bufferBoostUntil = t) }
     suspend fun setGuidePreview(on: Boolean) = update("guidePreview") { it.copy(guidePreview = on) }
     suspend fun setGuidePreviewAudio(on: Boolean) = update("guidePreviewAudio") { it.copy(guidePreviewAudio = on) }
+    suspend fun setHomeRow(on: Boolean) = update("homeRow") { it.copy(homeRow = on) }
     suspend fun setForgetDays(days: Int) = update("forgetDays") { it.copy(forgetDays = days) }
     suspend fun setRecMargins(before: Int, after: Int) = update("recBefore", "recAfter") { it.copy(recBefore = before, recAfter = after) }
 

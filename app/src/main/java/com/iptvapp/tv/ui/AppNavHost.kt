@@ -41,6 +41,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import com.iptvapp.tv.ui.screensaver.ScreensaverHost
 import com.iptvapp.tv.ui.screensaver.SleepWarning
 import com.iptvapp.tv.data.rec.Recordings
@@ -168,6 +169,19 @@ fun AppNavHost() {
         if (top?.hasRoute<PlayerRoute>() == true || top?.hasRoute<CatchupRoute>() == true) replaceTop(PlayerRoute(live = true, id = id))
         else nav.navigate(PlayerRoute(live = true, id = id))
     })
+    // Card scelta dalla Home della TV: diretta, film o episodio, dal punto salvato.
+    LaunchedEffect(nav) {
+        app.openFromHome.filterNotNull().collect { link ->
+            app.openFromHome.value = null
+            val route = PlayerRoute(live = link.live, id = link.id)
+            // Il canale può essere sparito dalla playlist: si resta nell'app (un titolo mancante lo dice il player).
+            if (link.live && app.db.content().channel(link.id) == null) return@collect
+            val at = nav.currentBackStackEntry
+            if (at?.destination?.hasRoute<PlayerRoute>() == true && at.toRoute<PlayerRoute>() == route) return@collect
+            if (at?.destination?.hasRoute<PlayerRoute>() == true || at?.destination?.hasRoute<CatchupRoute>() == true) replaceTop(route)
+            else nav.navigate(route)
+        }
+    }
     RecStartPrompt(closePlayer = {
         // Si chiudono i video aperti (diretta, film, catchup): la connessione passa alla registrazione.
         while (nav.currentBackStackEntry?.destination?.let { d -> d.hasRoute<PlayerRoute>() || d.hasRoute<CatchupRoute>() } == true) {
@@ -197,6 +211,7 @@ private fun OpenLastChannel(nav: NavHostController) {
                 val dao = app.db.content()
                 val ch = app.userDb.user().history(10).firstNotNullOfOrNull { h -> dao.channel(h.channelId)?.takeIf { it.sourceId == src.id } }
                     ?: return@collect
+                if (app.openFromHome.value != null || nav.currentBackStackEntry?.destination?.hasRoute<PlayerRoute>() == true) return@collect // intanto è arrivata una card dalla Home
                 nav.navigate(PlayerRoute(live = true, id = ch.id)) { launchSingleTop = true }
             }
         }

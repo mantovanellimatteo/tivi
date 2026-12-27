@@ -72,6 +72,8 @@ import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import com.iptvapp.tv.data.user.ContinueRemoval
+import com.iptvapp.tv.data.watch.ContinueCard
+import com.iptvapp.tv.data.watch.continueCards
 import com.iptvapp.tv.ui.components.CardAction
 import com.iptvapp.tv.data.user.HistoryEntity
 import com.iptvapp.tv.data.user.PlayKind
@@ -735,23 +737,6 @@ private fun ContinueRow(
 /** Quanto resta "Annulla" dopo aver tolto una card. */
 private const val UNDO_MS = 10_000L
 
-/** Una card di "Continua a guardare": [p] è l'ultimo punto salvato, [playId] ciò che parte con OK. */
-private class ContinueCard(
-    val p: ProgressEntity, val playId: String, val title: String, val subtitle: String?, val image: String?, val progress: Float?,
-    /** Nome dell'episodio proposto, quando non è quello di [p]. */
-    val nextLabel: String? = null,
-) {
-    /** Id del film o della serie: resta lo stesso passando all'episodio dopo. */
-    val key = ContinueRemoval.keyOf(p)
-
-    /** Il punto da salvare per segnare come visto ciò che la card propone. */
-    fun watched(): ProgressEntity {
-        val now = maxOf(System.currentTimeMillis(), p.updatedAt + 1)
-        return if (playId == p.itemId) p.copy(positionMs = p.durationMs, finished = true, updatedAt = now)
-        else p.copy(itemId = playId, title = title, subtitle = nextLabel, image = image, positionMs = 0, durationMs = 0, finished = true, updatedAt = now)
-    }
-}
-
 /** Le card di "Continua a guardare" per [kinds]; null finché non sono state calcolate la prima volta. */
 @Composable
 private fun rememberContinueCards(kinds: List<Int>): List<ContinueCard>? {
@@ -762,27 +747,6 @@ private fun rememberContinueCards(kinds: List<Int>): List<ContinueCard>? {
     }
     val all by flow.collectAsState(initial = null)
     return produceState<List<ContinueCard>?>(null, all) { all?.let { value = continueCards(app, it) } }.value
-}
-
-private suspend fun continueCards(app: com.iptvapp.tv.IptvApp, all: List<ProgressEntity>): List<ContinueCard> {
-    val dao = app.db.content()
-    return all.take(60).mapNotNull { p ->
-        when {
-            !p.finished -> ContinueCard(
-                p, p.itemId, p.title, p.subtitle ?: "Restano ${((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)} min", p.image, p.fraction,
-            )
-            // Episodio finito: il successivo, se la serie ne ha ancora (episodi già scaricati su questa TV).
-            p.kind == PlayKind.EPISODE && p.parentId != null -> {
-                val series = dao.vod(p.parentId) ?: return@mapNotNull null
-                val eps = dao.episodes(series.id)
-                val i = eps.indexOfFirst { it.id == p.itemId }
-                val e = eps.getOrNull(i + 1)?.takeIf { i >= 0 } ?: return@mapNotNull null
-                val label = com.iptvapp.tv.player.VodItems.episodeLabel(e, series)
-                ContinueCard(p, e.id, series.name, "Prossimo: $label", e.poster ?: series.poster ?: p.image, null, label)
-            }
-            else -> null // film finito
-        }
-    }.take(20)
 }
 
 /** Live TV: gli ultimi canali guardati. */
