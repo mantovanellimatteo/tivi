@@ -49,6 +49,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
@@ -133,11 +134,11 @@ fun TopNav(
                 NavItem(
                     icons[i], title, expanded = highlighted == idx, onCapsule = highlighted == idx && barFocused, selected = i == selected,
                     onFocusChange = { f ->
-                        if (f) onSelect(i)
                         focusedItem = if (f) idx else if (focusedItem == idx) -1 else focusedItem
                     },
                     onClick = { onSelect(i) },
-                    modifier = down.then(item(idx)).focusRequester(tabRequesters[i]),
+                    // Subito, non al fotogramma dopo: un ▼ appena dietro al ▶ deve già sapere dove si è arrivati.
+                    modifier = down.then(item(idx)).focusRequester(tabRequesters[i]).onFocusChanged { if (it.isFocused) onSelect(i) },
                 )
             }
             Spacer(Modifier.weight(1f))
