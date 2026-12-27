@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleDevIntent(intent)
+        // Non riaprendo l'app dalle recenti né ricreando la schermata: il titolo ripartirebbe da solo.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) handleHomeLink(intent)
         val tv = isTv()
         if (!tv) hideSystemBars()
         setContent {
@@ -112,15 +114,30 @@ class MainActivity : ComponentActivity() {
         app.idle.reset()
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Prima che compaia la Home della TV, che legge la riga appena torna davanti.
+        app.appScope.launch { app.homeRow.publish() }
+    }
+
     override fun onStop() {
         super.onStop()
         // Uscendo dall'app si pubblica subito il punto di visione, così l'altra TV lo trova.
         app.appScope.launch { app.sync.push() }
+        app.appScope.launch { app.homeRow.publish() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleDevIntent(intent)
+        handleHomeLink(intent)
+    }
+
+    /** Aperti da una card della Home della TV: si va lì, non sull'ultimo canale. */
+    private fun handleHomeLink(intent: Intent?) {
+        val link = com.iptvapp.tv.data.home.HomeLink.parse(intent?.data?.toString()) ?: return
+        app.openLiveOnStart.value = false
+        app.openFromHome.value = link
     }
 
     /**

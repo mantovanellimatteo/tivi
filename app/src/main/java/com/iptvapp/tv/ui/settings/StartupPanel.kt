@@ -96,6 +96,11 @@ fun StartupPanel(wizard: Boolean = false) {
             s.openLastChannel, first,
         ) { scope.launch { app.settings.setOpenLastChannel(!s.openLastChannel) } }
 
+        if (!wizard && com.iptvapp.tv.data.home.HomeRow.supported(context)) SwitchRow(
+            "Mostra nella Home della TV", "Ultimo canale, film e serie iniziati in «Continua a guardare». Mai quelli nascosti.",
+            s.homeRow, null,
+        ) { scope.launch { app.settings.setHomeRow(!s.homeRow) } }
+
         // Salvaschermo
         Section("Salvaschermo", "Nei menu, dopo un po' senza usare il telecomando: orologio, meteo e le ultime aggiunte. Mai sopra un video.")
         ValueRow("Parte dopo", if (s.screensaverMinutes == 0) "Mai" else "${s.screensaverMinutes} minuti") {
