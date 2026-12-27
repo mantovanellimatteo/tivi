@@ -62,6 +62,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -380,6 +383,8 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                         }
                         .focusable(),
                 ) {
+                    // Sotto alla griglia: si vede fra le righe e nei vuoti; dentro il programma in onda la ridisegna la cella, dietro al titolo.
+                    NowLine(viewStart, span, now)
                     LazyColumn(state = listState, userScrollEnabled = touch, verticalArrangement = Arrangement.spacedBy(RowGap), contentPadding = PaddingValues(bottom = 40.dp)) {
                         itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
                             GuideRow(
@@ -392,7 +397,6 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                             )
                         }
                     }
-                    NowLine(viewStart, span, now)
                 }
             }
         }
@@ -518,7 +522,7 @@ private fun GuideRow(
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(if (ch.number > 0) "${ch.number}" else "", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary, modifier = Modifier.width(30.dp))
+            Text(if (ch.number > 0) "${ch.number}" else "", style = MaterialTheme.typography.labelMedium, color = if (focused != null) AppColors.TextSecondary else AppColors.TextTertiary, modifier = Modifier.width(30.dp))
             Box(Modifier.size(52.dp, 34.dp), contentAlignment = Alignment.Center) {
                 RemoteImage(ch.logo, 52.dp, 34.dp, Modifier.size(52.dp, 34.dp), contentScale = ContentScale.Fit)
             }
@@ -550,13 +554,21 @@ private fun GuideRow(
                 val past = p.stop <= now
                 val bg = when {
                     isFocused -> AppColors.FocusFill
-                    live -> AppColors.SurfaceHighest
+                    live -> AppColors.OnAirFill
                     past -> AppColors.tint(0.05f)
                     else -> AppColors.SurfaceHigh
                 }
                 val fg = if (isFocused) AppColors.OnFocusFill else if (past) AppColors.TextTertiary else AppColors.TextPrimary
+                val lineColor = AppColors.Live
+                val nowX = if (live) PerMinute * ((now - s).toFloat() / MIN) else null
                 Column(
-                    Modifier.offset(x = x).width(w).fillMaxHeight().padding(end = 3.dp).background(bg, AppShapes.Small).padding(horizontal = 10.dp, vertical = 6.dp),
+                    Modifier.offset(x = x).width(w).fillMaxHeight().padding(end = 3.dp).background(bg, AppShapes.Small)
+                        .then(if (nowX == null) Modifier else Modifier.drawBehind {
+                            // Mai sulla curva degli angoli né oltre il bordo della cella.
+                            val px = nowX.toPx()
+                            if (px > 4.dp.toPx() && px < size.width - 4.dp.toPx()) drawRect(lineColor, Offset(px - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
+                        })
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     if (w > 26.dp) {
@@ -573,7 +585,7 @@ private fun GuideRow(
                         }
                         if (w > 110.dp) Text(
                             (if (past && ch.catchupDays > 0) "↺ " else "") + "${hhmm(p.start)} – ${hhmm(p.stop)}",
-                            style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f), maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall, color = if (past && !isFocused) fg else fg.copy(alpha = 0.7f), maxLines = 1,
                         )
                     }
                 }

@@ -107,7 +107,7 @@ fun CatchupChannelScreen(channelId: String) {
         ) {
             itemsIndexed(days) { i, d ->
                 PillButton(
-                    (if (i == dayIndex) "● " else "") + dayLabel(d, now), null,
+                    dayLabel(d, now), null, selected = i == dayIndex,
                     onClick = { dayIndex = i }, onFocus = { dayIndex = i }, focusRequester = if (i == 0) dayFocus else null,
                 )
             }

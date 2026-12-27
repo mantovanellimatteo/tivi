@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -188,7 +189,7 @@ fun ChannelsPanel() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.focusProperties { down = listFocus }) {
             tabs.forEachIndexed { i, (_, label) ->
                 // La scheda cambia solo con OK: passandoci sopra per sbaglio non si cambia elenco.
-                PillButton(if (tab == i) "● $label" else label, null, focusRequester = tabRequesters[i], onClick = {
+                PillButton(label, null, selected = tab == i, focusRequester = tabRequesters[i], onClick = {
                     if (tab != i) { tab = i; openGroup = null; moving = null; localOrder = null }
                 })
             }
@@ -375,15 +376,15 @@ private fun RowIcon(icon: ImageVector, description: String, active: Boolean, onC
 
 @Composable
 internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, requester: FocusRequester?, modifier: Modifier = Modifier, onToggle: () -> Unit) {
-    FocusSurface(onClick = onToggle, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, focusRequester = requester, modifier = modifier.fillMaxWidth().height(64.dp)) { focused ->
+    FocusSurface(onClick = onToggle, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, focusRequester = requester, modifier = modifier.fillMaxWidth().heightIn(min = 64.dp)) { focused ->
         val fg = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary
         Row(
-            Modifier.fillMaxWidth().height(64.dp).background(if (focused) AppColors.FocusFill else AppColors.tint(0.05f), AppShapes.Card).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).background(if (focused) AppColors.FocusFill else AppColors.tint(0.05f), AppShapes.Card).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             // Interruttore disegnato: pillola con pallino.
             Box(

@@ -15,6 +15,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithCache
@@ -62,7 +63,7 @@ object Palettes {
         "viola", "Viola", false,
         background = Color(0xFF0E0F13), surface = Color(0xFF1A1B22), surfaceHigh = Color(0xFF262833), surfaceHighest = Color(0xFF33354A),
         primary = Color(0xFFB9A3FF), onPrimary = Color(0xFF21005D), accent = Color(0xFFFFB4A1),
-        textPrimary = Color(0xFFF1EFF7), textSecondary = Color(0xFFB4B1C0), textTertiary = Color(0xFF7D7A8A),
+        textPrimary = Color(0xFFF1EFF7), textSecondary = Color(0xFFB4B1C0), textTertiary = Color(0xFF928F9F),
         focusFill = Color(0xFFF7F4FF), onFocusFill = Color(0xFF14121C),
         bright = Color(0xFF9B6BFF), onBright = Color(0xFFFFFFFF),
     )
@@ -70,7 +71,7 @@ object Palettes {
         "azzurro", "Chiaro e azzurro", true,
         background = Color(0xFFF3F6FA), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFE4EBF4), surfaceHighest = Color(0xFFD2DDEA),
         primary = Color(0xFF0A7CFF), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFF00A3E0),
-        textPrimary = Color(0xFF0E1726), textSecondary = Color(0xFF4A5668), textTertiary = Color(0xFF7B8798),
+        textPrimary = Color(0xFF0E1726), textSecondary = Color(0xFF4A5668), textTertiary = Color(0xFF5D697B),
         focusFill = Color(0xFF0A7CFF), onFocusFill = Color(0xFFFFFFFF),
         bright = Color(0xFF00B2FF), onBright = Color(0xFFFFFFFF),
     )
@@ -78,7 +79,7 @@ object Palettes {
         "zucchero", "Carta da zucchero", false,
         background = Color(0xFF0C1117), surface = Color(0xFF161E28), surfaceHigh = Color(0xFF202A36), surfaceHighest = Color(0xFF2C3846),
         primary = Color(0xFF93B4D8), onPrimary = Color(0xFF0A1E33), accent = Color(0xFFC9DAEC),
-        textPrimary = Color(0xFFEDF2F7), textSecondary = Color(0xFFAAB6C3), textTertiary = Color(0xFF73808F),
+        textPrimary = Color(0xFFEDF2F7), textSecondary = Color(0xFFAAB6C3), textTertiary = Color(0xFF8693A1),
         focusFill = Color(0xFFEAF1F8), onFocusFill = Color(0xFF0F1720),
         bright = Color(0xFF5FB0FF), onBright = Color(0xFF041A33),
     )
@@ -86,7 +87,7 @@ object Palettes {
         "petrolio", "Nero e petrolio", false,
         background = Color(0xFF000000), surface = Color(0xFF0A0E0F), surfaceHigh = Color(0xFF131A1B), surfaceHighest = Color(0xFF1D2729),
         primary = Color(0xFF3FAEB5), onPrimary = Color(0xFF001A1C), accent = Color(0xFF7FD0D4),
-        textPrimary = Color(0xFFECEFEF), textSecondary = Color(0xFFA6AFB0), textTertiary = Color(0xFF6C7778),
+        textPrimary = Color(0xFFECEFEF), textSecondary = Color(0xFFA6AFB0), textTertiary = Color(0xFF7A8586),
         focusFill = Color(0xFFE6F3F4), onFocusFill = Color(0xFF041314),
         bright = Color(0xFF19D3DA), onBright = Color(0xFF002224),
     )
@@ -94,7 +95,7 @@ object Palettes {
         "mattone", "Mattone", false,
         background = Color(0xFF110D0C), surface = Color(0xFF1D1715), surfaceHigh = Color(0xFF29211F), surfaceHighest = Color(0xFF382D2A),
         primary = Color(0xFFE0866A), onPrimary = Color(0xFF3B0E03), accent = Color(0xFFF2B8A2),
-        textPrimary = Color(0xFFF6EFEC), textSecondary = Color(0xFFBFB2AD), textTertiary = Color(0xFF877975),
+        textPrimary = Color(0xFFF6EFEC), textSecondary = Color(0xFFBFB2AD), textTertiary = Color(0xFF968884),
         focusFill = Color(0xFFFCF3EF), onFocusFill = Color(0xFF1C110E),
         bright = Color(0xFFFF6B3D), onBright = Color(0xFF2A0A00),
     )
@@ -112,7 +113,7 @@ object Palettes {
         "natale", "Natale", false,
         background = Color(0xFF05130C), surface = Color(0xFF0D2318), surfaceHigh = Color(0xFF153222), surfaceHighest = Color(0xFF20432F),
         primary = Color(0xFFE6C36A), onPrimary = Color(0xFF2B1D00), accent = Color(0xFFE0645C),
-        textPrimary = Color(0xFFF8F3E6), textSecondary = Color(0xFFC9CDBB), textTertiary = Color(0xFF8C9482),
+        textPrimary = Color(0xFFF8F3E6), textSecondary = Color(0xFFC9CDBB), textTertiary = Color(0xFF909886),
         focusFill = Color(0xFFF4E2A8), onFocusFill = Color(0xFF1C1505),
         bright = Color(0xFFC8262E), onBright = Color(0xFFFFFFFF),
         festive = true,
@@ -141,6 +142,14 @@ object AppColors {
     val OnFocusFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onFocusFill
     val Bright: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.bright
     val OnBright: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onBright
+    /**
+     * Voce scelta ma non a fuoco (gruppo, stagione, giorno…). Dove il colore principale somiglia troppo a quello
+     * del fuoco (tema chiaro, Natale) si usa una tinta più tenue, se no sembrano a fuoco due voci insieme.
+     */
+    val SelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.festive) it.primary.copy(alpha = 0.32f).compositeOver(it.surfaceHigh) else it.primary }
+    val OnSelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.festive) it.textPrimary else it.onPrimary }
+    /** Programma in onda nella guida: si stacca da quelli futuri ([SurfaceHigh]) ma non quanto il fuoco. */
+    val OnAirFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { it.primary.copy(alpha = if (it.isLight) 0.35f else 0.28f).compositeOver(it.surfaceHigh) }
     /** Velatura leggera per superfici non a fuoco: si adatta a tema chiaro o scuro. */
     @Composable @ReadOnlyComposable
     fun tint(alpha: Float): Color = LocalPalette.current.ink.copy(alpha = if (LocalPalette.current.isLight) alpha * 0.9f else alpha)
@@ -193,6 +202,8 @@ private val typography = Typography(
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
     labelLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
     labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
+    // Senza una misura nostra varrebbe quella di Material (11 sp): da tre metri non si legge.
+    labelSmall = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
 )
 
 @Composable

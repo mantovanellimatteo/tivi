@@ -37,6 +37,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.LocalPalette
 import com.iptvapp.tv.ui.theme.Spacing
 
 data class HeroInfo(
@@ -69,7 +70,11 @@ fun Backdrop(image: String?, seedLabel: String, modifier: Modifier = Modifier, f
                 Brush.verticalGradient(0.4f to Color.Transparent, 1f to bg)
         }
         Box(Modifier.fillMaxSize().background(fades.first))
-        if (!fadeTop) Box(Modifier.fillMaxSize().background(fades.second))
+        // Con un fondo sfumato (vetro, Natale) sfumare verso un colore pieno lascerebbe un taglio netto in basso:
+        // si dissolve l'immagine stessa e sotto si vede il fondo vero.
+        val palette = LocalPalette.current
+        if (!fadeTop && (palette.glass || palette.festive)) Box(Modifier.fillMaxSize().drawBehind { drawRect(FadeBottomMask, blendMode = BlendMode.DstIn) })
+        else if (!fadeTop) Box(Modifier.fillMaxSize().background(fades.second))
         // Banner compatto in mezzo alla pagina: si dissolve sopra e sotto nel fondo del tema (anche se
         // sfumato), senza bordi netti. Maschera nel livello già disegnato una volta: nessun costo per fotogramma.
         else Box(Modifier.fillMaxSize().drawBehind { drawRect(FadeMask, blendMode = BlendMode.DstIn) })
@@ -81,6 +86,7 @@ private fun plainText(s: String): String = if ('&' !in s) s else s
     .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
     .replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&")
 
+private val FadeBottomMask = Brush.verticalGradient(0.4f to Color.Black, 1f to Color.Transparent)
 private val FadeMask = Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black, 0.7f to Color.Black, 1f to Color.Transparent)
 
 @Composable
