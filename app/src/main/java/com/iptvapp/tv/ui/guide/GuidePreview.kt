@@ -15,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,11 +94,17 @@ fun PreviewEffect(preview: PreviewPlayer, channel: ChannelEntity?, audio: Boolea
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !audio).build()
         p.volume = if (audio) 1f else 0f
     }
-    LaunchedEffect(preview, channel?.id) {
+    // Con l'app in background l'anteprima si ferma subito, senza aspettare che l'interfaccia si ridisegni; al ritorno riparte.
+    var visits by remember { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { preview.stop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { visits++ }
+    LaunchedEffect(preview, channel?.id, visits) {
         if (channel == null) { preview.stop(); return@LaunchedEffect }
         if (preview.channelId == channel.id) return@LaunchedEffect
         preview.stop()
         delay(700)
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@LaunchedEffect
         preview.channelId = channel.id
         preview.loading = true
         preview.player.setMediaItem(MediaItem.fromUri(channel.url))

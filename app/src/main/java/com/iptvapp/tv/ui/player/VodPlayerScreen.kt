@@ -185,9 +185,10 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
     LaunchedEffect(options, episodes) { if (!options && !episodes) { awaitFrame(); runCatching { rootFocus.requestFocus() } } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         saveProgress(app, item, player)
-        player.pause()
+        session.pauseInBackground()
         controls = true
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { session.foreground() }
 
     BackHandler(enabled = options || episodes || nextUp != null || (controls && playing)) {
         when {
