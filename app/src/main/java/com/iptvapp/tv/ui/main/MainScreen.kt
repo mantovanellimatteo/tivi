@@ -35,7 +35,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
@@ -114,6 +118,21 @@ fun MainScreen(
         }
     }
 
+    // ▼ premuto prima che la pagina cambi: il fuoco finirebbe nella pagina vecchia, che un attimo dopo
+    // si nasconde e se lo porta via. La pagina cambia subito e il fuoco entra appena c'è dove metterlo.
+    var focusedSection by remember { mutableIntStateOf(-1) }
+    var entering by remember { mutableStateOf(false) }
+    LaunchedEffect(shown) { if (focusedSection >= 0 && focusedSection != shown) entering = true }
+    LaunchedEffect(entering, shown) {
+        if (!entering) return@LaunchedEffect
+        val until = System.nanoTime() + 4_000_000_000L
+        while (focusedSection != shown && System.nanoTime() < until) {
+            withFrameNanos { }
+            runCatching { contentRequesters[shown].requestFocus() }
+        }
+        entering = false
+    }
+
     // Primo avvio, o elemento da ripristinare non più presente: focus sulla sezione attiva.
     LaunchedEffect(Unit) {
         // Al ritorno da un dettaglio le righe si ricaricano dal database: si aspetta (al massimo 4 s)
@@ -161,7 +180,10 @@ fun MainScreen(
     CompositionLocalProvider(LocalFocusMemory provides memory) {
         Box(Modifier.fillMaxSize().onPreviewKeyEvent { lastKey = System.nanoTime(); false }) {
             for (i in visited) key(i, ctx) {
-                Box(if (i == shown) Modifier.fillMaxSize() else Modifier.fillMaxSize().hiddenSection()) {
+                Box(
+                    (if (i == shown) Modifier.fillMaxSize() else Modifier.fillMaxSize().hiddenSection())
+                        .onFocusChanged { if (it.hasFocus) focusedSection = i else if (focusedSection == i) focusedSection = -1 },
+                ) {
                     SectionContent(
                         index = i,
                         ctx = ctx,
@@ -201,7 +223,14 @@ fun MainScreen(
                 onUpdate = onUpdate.takeIf { updateShown() },
                 modifier = Modifier
                     .graphicsLayer { alpha = navAlpha }
-                    .onFocusChanged { navHasFocus = it.hasFocus },
+                    .onFocusChanged { navHasFocus = it.hasFocus }
+                    .onPreviewKeyEvent {
+                        if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val down = it.key == Key.DirectionDown
+                        if (down && selected != shown) { shown = selected; entering = true }
+                        else if (!down) entering = false // si è mosso altrove: non gli si toglie il fuoco
+                        down && entering
+                    },
             )
         }
 
