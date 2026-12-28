@@ -61,6 +61,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val googleAuth: com.iptvapp.tv.data.sync.GoogleAuth by lazy { com.iptvapp.tv.data.sync.GoogleAuth(http, BuildConfig.GOOGLE_CLIENT_ID, BuildConfig.GOOGLE_CLIENT_SECRET) }
     val sync: SyncManager by lazy { SyncManager(this) }
     val updater: com.iptvapp.tv.data.update.Updater by lazy { com.iptvapp.tv.data.update.Updater(this) }
+    val whatsNew: com.iptvapp.tv.data.update.WhatsNew by lazy { com.iptvapp.tv.data.update.WhatsNew(this) }
     val launcherInstaller: com.iptvapp.tv.data.update.LauncherInstaller by lazy { com.iptvapp.tv.data.update.LauncherInstaller(this) }
     val metaDb: MetaDatabase by lazy { MetaDatabase.create(this) }
     val meta: MetaRepository by lazy { MetaRepository(this) }

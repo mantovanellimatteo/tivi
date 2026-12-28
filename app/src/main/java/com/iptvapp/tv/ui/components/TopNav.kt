@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import com.iptvapp.tv.R
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
@@ -89,6 +91,8 @@ fun TopNav(
     onSettings: () -> Unit,
     contentRequester: FocusRequester,
     onUpdate: (() -> Unit)? = null,
+    /** Novità della versione appena installata; null = nascosta. */
+    onWhatsNew: (() -> Unit)? = null,
     /** Chiave della VPN in fondo a destra: collegata o no; null = nascosta. */
     vpnOn: Boolean? = null,
     onVpn: () -> Unit = {},
@@ -144,6 +148,9 @@ fun TopNav(
             Spacer(Modifier.weight(1f))
             if (onUpdate != null) {
                 UpdateBadge(onUpdate, down)
+                Spacer(Modifier.width(10.dp))
+            } else if (onWhatsNew != null) {
+                WhatsNewPill(onWhatsNew, down)
                 Spacer(Modifier.width(10.dp))
             }
             NavItem(
@@ -294,6 +301,18 @@ private fun NavItem(
                 }
                 .padding(start = 9.dp),
         )
+    }
+}
+
+/** L'app è appena stata aggiornata: apre le novità. */
+@Composable
+private fun WhatsNewPill(onClick: () -> Unit, modifier: Modifier) {
+    FocusSurface(onClick = onClick, modifier = modifier.height(33.dp), shape = AppShapes.Pill, focusedScale = 1.08f, ringWidth = 3.dp) { _ ->
+        Row(Modifier.height(33.dp).background(AppColors.Bright, AppShapes.Pill).padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, null, tint = AppColors.OnBright, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(7.dp))
+            Text("Novità", style = MaterialTheme.typography.labelLarge, color = AppColors.OnBright, maxLines = 1)
+        }
     }
 }
 

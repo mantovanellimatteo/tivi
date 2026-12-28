@@ -213,6 +213,16 @@ fun MainScreen(
                     .background(topScrim()),
             )
             val vpn = rememberVpnKey()
+            val whatsNew = androidx.compose.ui.platform.LocalContext.current.app.whatsNew
+            val offerNews by whatsNew.offer.collectAsState()
+            val notes by whatsNew.notes.collectAsState()
+            var readingNews by remember { mutableStateOf(false) }
+            if (readingNews) com.iptvapp.tv.ui.components.WhatsNewDialog(com.iptvapp.tv.BuildConfig.VERSION_NAME, notes.orEmpty()) {
+                // La pillola sparisce: prima si sposta il fuoco, altrimenti andrebbe perso.
+                runCatching { tabRequesters[selected].requestFocus() }
+                readingNews = false
+                whatsNew.markSeen()
+            }
             TopNav(
                 sections = Sections,
                 icons = SectionIcons,
@@ -223,6 +233,7 @@ fun MainScreen(
                 onSettings = onSettings,
                 contentRequester = contentRequesters[shown],
                 onUpdate = onUpdate.takeIf { updateShown() },
+                onWhatsNew = { readingNews = true }.takeIf { offerNews && notes != null },
                 vpnOn = vpn?.on,
                 onVpn = { vpn?.toggle() },
                 modifier = Modifier

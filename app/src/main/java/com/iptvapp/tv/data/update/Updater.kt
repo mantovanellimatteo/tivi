@@ -102,6 +102,9 @@ class Updater(private val app: IptvApp) {
         }
     }
 
+    /** La release trovata dall'ultimo controllo. */
+    internal fun cachedRelease(): Release? = prefs.getString(KEY_CACHED, null)?.let { runCatching { json.decodeFromString<Release>(it) }.getOrNull() }
+
     private fun decide(r: Release) {
         val version = r.tagName.removePrefix("v")
         val asset = r.assets.firstOrNull { it.name.endsWith(".apk") }

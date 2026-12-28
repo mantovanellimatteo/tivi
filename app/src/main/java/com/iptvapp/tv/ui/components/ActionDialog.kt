@@ -58,14 +58,7 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
         // Aperto tenendo premuto OK: le ripetizioni e il rilascio di quel tasto non devono premere il primo
         // pulsante. OK vale solo dopo una pressione nuova, iniziata con il menu già aperto.
         var okArmed by remember { mutableStateOf(false) }
-        val glass = LocalPalette.current.glass
-        val blur = rememberDialogBlur(glass)
-        val panel = when {
-            !glass -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge)
-            // Vetro: chiaro e trasparente sopra la schermata sfocata, fumé dove la sfocatura non c'è.
-            else -> Modifier.background(if (blur) Color(0x2EFFFFFF) else Color(0xF0141828), AppShapes.CardLarge)
-                .border(1.dp, glassEdgeBrush(), AppShapes.CardLarge)
-        }
+        val panel = dialogPanel()
         Column(
             Modifier
                 .onPreviewKeyEvent { ev ->
@@ -86,6 +79,19 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
                 }
             }
         }
+    }
+}
+
+/** Sfondo comune dei dialoghi. Va chiamato dentro il [Dialog]: col tema Vetro ne sfoca la finestra. */
+@Composable
+internal fun dialogPanel(): Modifier {
+    val glass = LocalPalette.current.glass
+    val blur = rememberDialogBlur(glass)
+    return when {
+        !glass -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge)
+        // Vetro: chiaro e trasparente sopra la schermata sfocata, fumé dove la sfocatura non c'è.
+        else -> Modifier.background(if (blur) Color(0x2EFFFFFF) else Color(0xF0141828), AppShapes.CardLarge)
+            .border(1.dp, glassEdgeBrush(), AppShapes.CardLarge)
     }
 }
 

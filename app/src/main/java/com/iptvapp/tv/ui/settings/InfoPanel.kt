@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Home
@@ -46,7 +47,9 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.app
 import com.iptvapp.tv.data.update.LauncherInstaller
 import com.iptvapp.tv.data.update.Updater.State
+import com.iptvapp.tv.data.update.WhatsNew
 import com.iptvapp.tv.ui.components.PillButton
+import com.iptvapp.tv.ui.components.WhatsNewDialog
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.android.awaitFrame
@@ -69,6 +72,11 @@ fun InfoPanel(focusAction: Boolean = false) {
     val beta by updater.beta.collectAsState()
     var diagnostics by remember { mutableStateOf(false) }
     if (diagnostics) DiagnosticsPanel(onBack = { diagnostics = false })
+    val whatsNew = context.app.whatsNew
+    val installedNotes by whatsNew.notes.collectAsState()
+    LaunchedEffect(Unit) { whatsNew.load() }
+    var readingNews by remember { mutableStateOf(false) }
+    if (readingNews) WhatsNewDialog(updater.installedVersion, installedNotes.orEmpty()) { readingNews = false; whatsNew.markSeen() }
     val action = remember { FocusRequester() }
     // Si entra sempre dal pulsante principale: per geometria toccherebbe all'interruttore delle beta.
     Column(Modifier.focusProperties { enter = { action } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,7 +134,10 @@ fun InfoPanel(focusAction: Boolean = false) {
         if (context.app.launcherInstaller.supported) LauncherCard(resumed, canInstall)
 
         SourcesStatus()
-        PillButton("Diagnostica", Icons.Rounded.BugReport, onClick = { diagnostics = true })
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("Diagnostica", Icons.Rounded.BugReport, onClick = { diagnostics = true })
+            if (installedNotes != null) PillButton("Novità di questa versione", Icons.Rounded.AutoAwesome, onClick = { readingNews = true })
+        }
 
         val notes = when (val s = st) {
             is State.Available -> s.info.notes
@@ -138,7 +149,7 @@ fun InfoPanel(focusAction: Boolean = false) {
         }
         if (!notes.isNullOrBlank()) {
             Text("Novità", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Text(plainNotes(notes), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
+            Text(WhatsNew.plainNotes(notes), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                 maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.heightIn(max = 220.dp))
         }
 
@@ -200,13 +211,6 @@ private fun LauncherCard(resumed: Int, canInstall: Boolean) {
         PillButton(label, icon, onClick = action)
     }
 }
-
-/** Note della release in testo semplice: solo la parte "Novità", senza Markdown. */
-private fun plainNotes(md: String): String =
-    md.substringBefore("**Installazione").lineSequence()
-        .filterNot { it.trim().startsWith("```") || it.trim().equals("**Novità**", ignoreCase = true) }
-        .joinToString("\n") { it.replace("**", "").replace(Regex("""\[([^]]+)]\([^)]+\)"""), "$1") }
-        .trim()
 
 /**
  * Come stanno playlist, guida e share: quando si sono aggiornate, da dove, e l'errore se c'è.
