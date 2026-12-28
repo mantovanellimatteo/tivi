@@ -50,6 +50,7 @@ import com.iptvapp.tv.ui.settings.SharingChoice
 import com.iptvapp.tv.ui.settings.MetaPanel
 import com.iptvapp.tv.ui.settings.SharePanel
 import com.iptvapp.tv.ui.settings.StartupPanel
+import com.iptvapp.tv.ui.settings.TvNamePanel
 import com.iptvapp.tv.ui.settings.WeatherSection
 import com.iptvapp.tv.ui.sources.SourceEditScreen
 import com.iptvapp.tv.ui.theme.AppColors
@@ -62,7 +63,18 @@ private const val DRIVE_TEXT = "Non hai un NAS? Le TV collegate allo stesso acco
     "Se un'altra TV con TiVì usa già Drive, collega lo stesso account e il resto arriva da solo. " +
     "Con Drive non si può registrare: se hai una share di rete scegli quella. Puoi anche saltare e decidere più avanti dalle Impostazioni."
 
+private const val NAME = 0
+private const val SHARING = 1
+private const val SOURCE = 2
+private const val META = 3
+private const val LOOK = 4
+
 private val STEPS = listOf(
+    Step(
+        "Come si chiama questa TV?",
+        "Se in casa hai più TV con TiVì, il nome serve a riconoscerle: scegli la stanza oppure scrivi quello che vuoi. " +
+            "Dai a ogni TV un nome diverso. Si cambia quando vuoi da Impostazioni › Condivisione.",
+    ),
     Step(
         if (DRIVE_AVAILABLE) "Allinea le tue TV (facoltativo)" else "Share di rete (facoltativa)",
         "La share è una cartella condivisa sul NAS o su un computer di casa, ad esempio smb://nas/video/TiVi. " +
@@ -112,7 +124,7 @@ fun SetupWizard(onFinish: () -> Unit) {
     fun next() { hint = null; if (step < STEPS.lastIndex) step++ else onFinish() }
 
     // Ad ogni passo il fuoco parte dal pulsante principale (la playlist mette da sé il fuoco sul primo campo).
-    LaunchedEffect(step) { if (step != 1) { awaitFrame(); runCatching { nextFocus.requestFocus() } } }
+    LaunchedEffect(step) { if (step != SOURCE) { awaitFrame(); runCatching { nextFocus.requestFocus() } } }
 
     val st = STEPS[step]
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.ScreenH, vertical = 24.dp)) {
@@ -124,9 +136,9 @@ fun SetupWizard(onFinish: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(st.title, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(4.dp))
-        Text(if (step == 0 && driveTab) DRIVE_TEXT else st.text, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, modifier = Modifier.widthIn(max = 860.dp))
+        Text(if (step == SHARING && driveTab) DRIVE_TEXT else st.text, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, modifier = Modifier.widthIn(max = 860.dp))
         Spacer(Modifier.height(14.dp))
-        if (step == 0 && DRIVE_AVAILABLE) {
+        if (step == SHARING && DRIVE_AVAILABLE) {
             SharingChoice(driveTab) { driveTab = it }
             Spacer(Modifier.height(12.dp))
         }
@@ -134,10 +146,11 @@ fun SetupWizard(onFinish: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(step) {
                 when (step) {
-                    0 -> if (driveTab) DrivePanel() else SharePanel(showHeader = false)
-                    1 -> SourceEditScreen(s.activeSource?.id, onDone = ::next, embedded = true)
-                    2 -> MetaPanel(showHeader = false)
-                    3 -> Row(Modifier.fillMaxSize()) {
+                    NAME -> TvNamePanel()
+                    SHARING -> if (driveTab) DrivePanel(showOthers = false) else SharePanel(showHeader = false)
+                    SOURCE -> SourceEditScreen(s.activeSource?.id, onDone = ::next, embedded = true)
+                    META -> MetaPanel(showHeader = false)
+                    LOOK -> Row(Modifier.fillMaxSize()) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { AppearancePanel(showHeader = false) }
                         Spacer(Modifier.width(36.dp))
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -156,19 +169,19 @@ fun SetupWizard(onFinish: () -> Unit) {
             if (step > 0) PillButton("Indietro", Icons.AutoMirrored.Rounded.ArrowBack, onClick = { step--; hint = null })
             Spacer(Modifier.weight(1f))
             hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Live) }
-            if (step == 0 && shareOn && hasSource) PillButton("Rivedi i passaggi", Icons.AutoMirrored.Rounded.ArrowForward, onClick = ::next)
+            if (step == SHARING && shareOn && hasSource) PillButton("Rivedi i passaggi", Icons.AutoMirrored.Rounded.ArrowForward, onClick = ::next)
             // Un solo pulsante principale che cambia scritta: il fuoco resta lì.
             val (label, icon) = when {
-                step == 0 && shareOn && hasSource -> (if (onDrive) "Fine: è arrivato tutto da Drive" else "Fine: è arrivato tutto dalla share") to Icons.Rounded.Check
-                step == 0 -> (if (shareOn) "Avanti" else "Salta") to Icons.AutoMirrored.Rounded.ArrowForward
-                step == 2 && s.tmdbKey.isBlank() -> "Salta" to Icons.AutoMirrored.Rounded.ArrowForward
+                step == SHARING && shareOn && hasSource -> (if (onDrive) "Fine: è arrivato tutto da Drive" else "Fine: è arrivato tutto dalla share") to Icons.Rounded.Check
+                step == SHARING -> (if (shareOn) "Avanti" else "Salta") to Icons.AutoMirrored.Rounded.ArrowForward
+                step == META && s.tmdbKey.isBlank() -> "Salta" to Icons.AutoMirrored.Rounded.ArrowForward
                 step == STEPS.lastIndex -> "Inizia a guardare" to Icons.Rounded.PlayArrow
                 else -> "Avanti" to Icons.AutoMirrored.Rounded.ArrowForward
             }
             PillButton(label, icon, focusRequester = nextFocus, onClick = {
                 when {
-                    step == 0 && shareOn && hasSource -> onFinish()
-                    step == 1 && !hasSource -> hint = "Salva la playlist per continuare"
+                    step == SHARING && shareOn && hasSource -> onFinish()
+                    step == SOURCE && !hasSource -> hint = "Salva la playlist per continuare"
                     else -> next()
                 }
             })

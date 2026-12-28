@@ -48,12 +48,13 @@ import java.util.Locale
 /** Google Drive (Impostazioni › Condivisione e procedura iniziale): accesso con codice dal telefono e stato della sincronizzazione. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun DrivePanel() {
+fun DrivePanel(showOthers: Boolean = true) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
     val config by app.driveConfig.config.collectAsState(initial = null)
     val share by app.shareConfig.config.collectAsState(initial = null)
     val onShare = share?.active == true
+    val name by app.tv.name.collectAsState(initial = "")
     var confirm by remember { mutableStateOf(false) }
     val status by app.sync.driveStatus.collectAsState()
     val main = remember { FocusRequester() }
@@ -77,9 +78,9 @@ fun DrivePanel() {
                 code = c
                 val token = app.googleAuth.await(c)
                 code = null
-                val tv = app.shareConfig.current() // stessa identità e stesso nome che questa TV ha sulla share
+                val tv = app.shareConfig.current()
                 if (tv.active) app.sync.syncShare() // le ultime novità delle altre TV: con Drive non arriverebbero più
-                app.driveConfig.save(DriveConfig(token, tv.deviceId, tv.deviceName))
+                app.driveConfig.save(DriveConfig(token))
                 app.shareConfig.update { it.copy(enabled = false) } // Drive prende il posto della share
                 app.sync.syncShare() // aggiorna lo stato della share a "non collegata"
                 message = "Collegato. Prima sincronizzazione in corso…" to true
@@ -119,7 +120,7 @@ fun DrivePanel() {
                     style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                 )
             } else {
-                DriveStatus(linked, config, status)
+                DriveStatus(linked, name, status)
             }
         }
         Text(
@@ -149,13 +150,13 @@ fun DrivePanel() {
             })
         }
         message?.let { (m, ok) -> Text(m, style = MaterialTheme.typography.bodyMedium, color = if (ok) AppColors.TextSecondary else AppColors.Live) }
+        if (showOthers && linked) TvsPanel(status)
     }
 }
 
 @Composable
-private fun DriveStatus(linked: Boolean, config: DriveConfig?, status: SyncManager.Status) {
+private fun DriveStatus(linked: Boolean, name: String, status: SyncManager.Status) {
     val time = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
-    val day = remember { SimpleDateFormat("d MMM HH:mm", Locale.ITALIAN) }
     val (title, color) = when {
         !linked -> "Non collegato" to AppColors.TextSecondary
         status.state == SyncManager.State.ERROR -> "Errore: ${status.message}" to AppColors.Live
@@ -165,10 +166,10 @@ private fun DriveStatus(linked: Boolean, config: DriveConfig?, status: SyncManag
     }
     Text(title, style = MaterialTheme.typography.titleMedium, color = color)
     if (!linked) return
-    Text("Questa TV: ${config?.deviceName}", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+    Text("Questa TV: $name", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
     status.warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.Live) }
     if (status.devices.isNotEmpty()) Text(
-        "Altre TV su Drive: " + status.devices.joinToString { "${it.name} (vista ${day.format(Date(it.lastSeen))})" },
+        "Altre TV su Drive: " + status.devices.joinToString { it.name },
         style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
     )
 }

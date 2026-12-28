@@ -65,21 +65,33 @@ class SyncManager(private val app: IptvApp) {
     @Serializable
     data class ProgressFile(val deviceId: String, val updatedAt: Long, val items: List<ProgressItem>)
 
-    /** Una cartella collegata, pronta all'uso. */
-    private abstract class Target(val deviceId: String, val deviceName: String, val label: String) {
+    /**
+     * Una cartella collegata, pronta all'uso. [previousId]: codice con cui questa TV ci ha scritto l'ultima volta.
+     * Finché non è [deviceId] la TV non si è ancora unita: prima di scrivere legge anche i propri file di un tempo
+     * (app reinstallata), altrimenti li coprirebbe con impostazioni vuote.
+     */
+    private abstract class Target(val deviceId: String, val previousId: String, val label: String) {
+        val joined get() = previousId == deviceId
+        val mine get() = setOf(deviceId, previousId)
+        abstract suspend fun join()
         abstract suspend fun <T> use(block: SyncFolder.() -> T): T
     }
 
     private val share = Place(sealProgress = false, mismatch = "quella TV usa utente o password diversi per la share") {
         val cfg = app.shareConfig.current()
-        if (!cfg.active) null else object : Target(cfg.deviceId, cfg.deviceName, cfg.location.toString()) {
+        val id = app.tv.id()
+        if (!cfg.active) null else object : Target(id, cfg.deviceId, cfg.location.toString()) {
+            // Solo se nel frattempo la share non è cambiata.
+            override suspend fun join() = app.shareConfig.update { if (it == cfg) it.copy(deviceId = deviceId) else it }
             override suspend fun <T> use(block: SyncFolder.() -> T): T = SmbStore(cfg).use { SmbSyncFolder(cfg, this).block() }
         }
     }
     // Su Drive anche i punti di visione sono cifrati: raccontano che cosa si guarda.
     private val drive = Place(sealProgress = true, mismatch = "su quella TV scollega e ricollega Google Drive") {
         val cfg = app.driveConfig.current()
-        if (!cfg.active || !app.googleAuth.available || app.shareConfig.current().active) null else object : Target(cfg.deviceId, cfg.deviceName, "Google Drive") {
+        val id = app.tv.id()
+        if (!cfg.active || !app.googleAuth.available || app.shareConfig.current().active) null else object : Target(id, cfg.deviceId, "Google Drive") {
+            override suspend fun join() = app.driveConfig.update { if (it == cfg) it.copy(deviceId = deviceId) else it }
             override suspend fun <T> use(block: SyncFolder.() -> T): T = driveStore(cfg.refreshToken).use(block)
         }
     }
@@ -111,7 +123,8 @@ class SyncManager(private val app: IptvApp) {
     suspend fun syncNow() { share.syncNow(); drive.syncNow() }
     suspend fun syncShare(): Result<Unit> = share.syncNow()
     suspend fun syncDrive(): Result<Unit> = drive.syncNow()
-    suspend fun forgetOthers(): Result<Int> = share.forgetOthers()
+    /** Dimentica una TV, oppure tutte le altre, nella cartella in uso. */
+    suspend fun forgetOthers(id: String? = null): Result<Int> = (if (onDrive()) drive else share).forgetOthers(id)
     suspend fun active(): Boolean = app.shareConfig.current().active || onDrive()
     /** Le TV si allineano con Drive e non con la share: niente registrazioni. */
     suspend fun onDrive(): Boolean = app.driveConfig.current().active && !app.shareConfig.current().active
@@ -128,48 +141,58 @@ class SyncManager(private val app: IptvApp) {
             val cfg = target() ?: run { _status.value = Status(); return Result.success(Unit) }
             _status.value = _status.value.copy(state = State.SYNCING)
             var warning: String? = null
+            var oldName: String? = null
             val days = app.settings.current().forgetDays
             runCatching {
                 cfg.use {
                     var names = list()
                     // Le TV che non si fanno vive da troppo tempo vengono dimenticate prima di leggere il resto.
                     if (days > 0) {
-                        val gone = forget(names, cfg.deviceId, System.currentTimeMillis() - days * DAY)
+                        val gone = forget(names, cfg.mine, System.currentTimeMillis() - days * DAY)
                         if (gone.isNotEmpty()) {
                             Log.i(TAG, "Dimenticate ${gone.size} TV non usate da $days giorni: ${gone.joinToString { it.name }}")
                             names = list()
                         }
                     }
+                    // I propri file non servono, tranne la prima volta.
+                    if (cfg.joined) names = names.filter { deviceIdOf(it) != cfg.deviceId }
                     val unreadable = mutableListOf<String>()
-                    val secureFiles = names.filter { it.startsWith(SECURE_PREFIX) && it.endsWith(".json") && it != "$SECURE_PREFIX${cfg.deviceId}.json" }
+                    val secureFiles = names.filter { it.startsWith(SECURE_PREFIX) && it.endsWith(".json") }
                         .mapNotNull { n -> read(n)?.let { b -> runCatching { json.decodeFromString<SecureSettingsFile>(b.decodeToString()) }.getOrNull() } }
                     val secure = secureFiles
                         .mapNotNull { f ->
                             runCatching { json.decodeFromString<SettingsFile>(open(f.sealed).decodeToString()) }
                                 .onFailure { Log.w(TAG, "Impostazioni di ${f.deviceName} non decifrabili: ${it.javaClass.simpleName}") }
-                                .getOrElse { unreadable += f.deviceName; null }
+                                .getOrElse { if (f.deviceId !in cfg.mine) unreadable += f.deviceName; null }
                         }
                     // TV con una versione precedente: file in chiaro, letto finché non si aggiorna.
-                    val legacy = names.filter { it.startsWith("settings-") && it.endsWith(".json") && it != "settings-${cfg.deviceId}.json" }
+                    val legacy = names.filter { it.startsWith("settings-") && it.endsWith(".json") }
                         .mapNotNull { n -> read(n)?.let { b -> runCatching { json.decodeFromString<SettingsFile>(b.decodeToString()) }.getOrNull() } }
                         .filter { l -> secure.none { it.deviceId == l.deviceId } }
                     warning = unreadable.takeIf { it.isNotEmpty() }?.let {
                         "Impostazioni di ${it.joinToString()} non leggibili: $mismatch"
                     }
                     val others = secure + legacy
-                    val remoteProgress = names.filter { it.startsWith("progress-") && it.endsWith(".json") && it != "progress-${cfg.deviceId}.json" }
+                    val remoteProgress = names.filter { it.startsWith("progress-") && it.endsWith(".json") }
                         .mapNotNull { n -> read(n)?.let { b -> progressOf(b) } }
                     val devices = devicesOf(
                         secureFiles.map { Triple(it.deviceId, it.deviceName, it.updatedAt) } + legacy.map { Triple(it.deviceId, it.deviceName, it.updatedAt) },
                         remoteProgress,
-                    )
+                    ).filter { it.id !in cfg.mine }
+                    if (!cfg.joined) oldName = secureFiles.firstOrNull { it.deviceId == cfg.deviceId }?.deviceName
                     Triple(others, remoteProgress, devices)
                 }.let { (others, remoteProgress, devices) ->
                     applySettings(others.map { it.settings })
                     applyProgress(remoteProgress.flatMap { it.items })
                     _status.value = _status.value.copy(devices = devices, warning = warning)
                 }
+                oldName?.let { app.tv.recoverName(it) }
                 writeOwn(cfg, settings = true, progress = true)
+                if (!cfg.joined) {
+                    // Da qui la TV usa il codice nuovo: i file con quello vecchio la farebbero comparire due volte.
+                    cfg.use { list().filter { deviceIdOf(it) == cfg.previousId }.forEach { delete(it) } }
+                    cfg.join()
+                }
             }.onSuccess {
                 _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis())
             }.onFailure { e ->
@@ -179,16 +202,16 @@ class SyncManager(private val app: IptvApp) {
         }
 
         /**
-         * Dimentica subito tutte le altre TV: se ne cancellano i file. Quelle ancora in uso
+         * Dimentica subito una TV ([id]) o tutte le altre: se ne cancellano i file. Quelle ancora in uso
          * ricompaiono alla loro prossima sincronizzazione senza perdere nulla (riscrivono tutto ciò che hanno).
          */
-        suspend fun forgetOthers(): Result<Int> = mutex.withLock {
+        suspend fun forgetOthers(id: String?): Result<Int> = mutex.withLock {
             val cfg = target() ?: return@withLock Result.success(0)
             runCatching {
-                cfg.use { forget(list(), cfg.deviceId, Long.MAX_VALUE) }.size
+                cfg.use { forget(list().filter { id == null || deviceIdOf(it) == id }, cfg.mine, Long.MAX_VALUE) }.size
             }.onSuccess { n ->
                 Log.i(TAG, "Dimenticate a mano $n TV")
-                _status.value = _status.value.copy(devices = emptyList(), warning = null)
+                _status.value = _status.value.copy(devices = if (id == null) emptyList() else _status.value.devices.filter { it.id != id }, warning = null)
             }
         }
 
@@ -196,8 +219,8 @@ class SyncManager(private val app: IptvApp) {
          * Cancella i file delle altre TV viste l'ultima volta prima di [before]. I file illeggibili (rovinati)
          * si giudicano dalla data in cui sono stati scritti.
          */
-        private fun SyncFolder.forget(names: List<String>, ownId: String, before: Long): List<Device> {
-            val byId = names.mapNotNull { n -> deviceIdOf(n)?.let { it to n } }.filter { it.first != ownId }.groupBy({ it.first }, { it.second })
+        private fun SyncFolder.forget(names: List<String>, mine: Set<String>, before: Long): List<Device> {
+            val byId = names.mapNotNull { n -> deviceIdOf(n)?.let { it to n } }.filter { it.first !in mine }.groupBy({ it.first }, { it.second })
             val gone = mutableListOf<Device>()
             for ((id, files) in byId) {
                 var name = id.take(8)
@@ -217,8 +240,13 @@ class SyncManager(private val app: IptvApp) {
             return gone
         }
 
-        suspend fun push(settings: Boolean, progress: Boolean) = mutex.withLock {
-            val cfg = target() ?: return@withLock
+        suspend fun push(settings: Boolean, progress: Boolean) {
+            val t = target() ?: return
+            if (t.joined) publish(settings, progress) else syncNow() // la prima volta si legge prima di scrivere
+        }
+
+        private suspend fun publish(settings: Boolean, progress: Boolean) = mutex.withLock {
+            val cfg = target()?.takeIf { it.joined } ?: return@withLock
             runCatching { writeOwn(cfg, settings, progress) }
                 .onSuccess { _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis()) }
                 .onFailure { e ->
@@ -236,10 +264,11 @@ class SyncManager(private val app: IptvApp) {
 
         private suspend fun writeOwn(cfg: Target, settings: Boolean, progress: Boolean) {
             val now = System.currentTimeMillis()
-            val s = if (settings) json.encodeToString(SettingsFile(cfg.deviceId, cfg.deviceName, now, app.settings.current())).encodeToByteArray() else null
+            val name = app.tv.currentName()
+            val s = if (settings) json.encodeToString(SettingsFile(cfg.deviceId, name, now, app.settings.current())).encodeToByteArray() else null
             val p = if (progress) json.encodeToString(ProgressFile(cfg.deviceId, now, app.userDb.user().recentProgress(MAX_ITEMS).map { it.toItem() })).encodeToByteArray() else null
             cfg.use {
-                fun sealed(b: ByteArray) = json.encodeToString(SecureSettingsFile(cfg.deviceId, cfg.deviceName, now, seal(b))).encodeToByteArray()
+                fun sealed(b: ByteArray) = json.encodeToString(SecureSettingsFile(cfg.deviceId, name, now, seal(b))).encodeToByteArray()
                 s?.let {
                     write("$SECURE_PREFIX${cfg.deviceId}.json", sealed(it))
                     // Il file in chiaro delle versioni precedenti non deve restare sulla share.

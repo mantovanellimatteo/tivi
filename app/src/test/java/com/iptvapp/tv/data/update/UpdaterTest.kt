@@ -27,6 +27,8 @@ class UpdaterTest {
         assertTrue(Updater.compareVersions("0.8b", "0.7.1") > 0)
         assertTrue(Updater.compareVersions("0.8b2", "0.8b") > 0)
         assertTrue(Updater.compareVersions("0.8b10", "0.8b9") > 0)
+        assertTrue(Updater.compareVersions("0.8.1b6", "0.8b6") > 0)
+        assertTrue(Updater.compareVersions("0.8.1b6", "0.7.5") > 0)
         assertTrue(Updater.compareVersions("0.8", "0.8b3") > 0)
         assertTrue(Updater.compareVersions("0.8.0", "0.8b3") > 0)
         assertTrue(Updater.compareVersions("0.8b", "1.0") < 0)

@@ -1,7 +1,6 @@
 package com.iptvapp.tv.data.sync
 
 import android.content.Context
-import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
@@ -13,7 +12,6 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.UUID
 
 /**
  * Collegamento alla share di rete. Resta SOLO su questa TV (non viene sincronizzato):
@@ -27,9 +25,8 @@ data class ShareConfig(
     val username: String = "",
     val password: String = "",
     val enabled: Boolean = false,
-    /** Identità di questa TV sulla share (file di sincronizzazione separati per TV). */
-    val deviceId: String = UUID.randomUUID().toString(),
-    val deviceName: String = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+    /** Codice con cui questa TV ha scritto l'ultima volta su questa share: diverso da [TvIdentity.id] finché non si è sincronizzata. */
+    val deviceId: String = "",
 ) {
     val location: ShareLocation? get() = ShareLocation.parse(path)
     val active: Boolean get() = enabled && location != null

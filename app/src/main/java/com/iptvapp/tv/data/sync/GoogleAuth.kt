@@ -25,7 +25,7 @@ private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 /** Collegamento a Google Drive di questa TV: vale solo qui, le altre si collegano con lo stesso account. */
 @Serializable
-data class DriveConfig(val refreshToken: String = "", val deviceId: String = "", val deviceName: String = "") {
+data class DriveConfig(val refreshToken: String = "", /** Come in [ShareConfig.deviceId]. */ val deviceId: String = "") {
     val active get() = refreshToken.isNotEmpty()
 }
 
@@ -45,7 +45,8 @@ class DriveConfigRepository(context: Context) {
     )
     val config: Flow<DriveConfig> = store.data
     suspend fun current(): DriveConfig = store.data.first()
-    suspend fun save(c: DriveConfig) { store.updateData { c } }
+    suspend fun save(c: DriveConfig) = update { c }
+    suspend fun update(transform: (DriveConfig) -> DriveConfig) { store.updateData(transform) }
 }
 
 /** L'accesso non vale più (revocato, o scaduto): serve ricollegare l'account. */
