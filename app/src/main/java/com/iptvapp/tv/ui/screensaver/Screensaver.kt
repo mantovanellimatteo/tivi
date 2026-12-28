@@ -150,8 +150,17 @@ fun SleepWarning() {
     )
 }
 
-/** [soft]: la stessa immagine già sfocata (piccola, ingrandita in disegno): la transizione sfuma solo le immagini. */
-private class Slide(val vod: VodEntity, val meta: MetaEntity?, val image: ImageBitmap?, val soft: ImageBitmap?)
+/**
+ * [soft]: la stessa immagine già sfocata (piccola, ingrandita in disegno): la transizione sfuma solo le immagini.
+ * [upright]: c'è solo la locandina verticale, nell'angolo in basso a sinistra: i testi le stanno accanto.
+ */
+private class Slide(val vod: VodEntity, val meta: MetaEntity?, val image: ImageBitmap?, val soft: ImageBitmap?, val upright: Boolean = false)
+
+/** Locandina verticale e margini dei testi, in dp su 960×540. */
+private const val POSTER_W = 220
+private const val POSTER_H = 330
+private const val EDGE_X = 56
+private const val EDGE_Y = 48
 
 private const val SLIDE_MS = 12_000L
 private const val FADE_MS = 1_800
@@ -216,9 +225,10 @@ private fun Screensaver() {
                 sharp = { if (previous == null) p() else ((p() - 0.6f) / 0.4f).coerceIn(0f, 1f) },
             )
         }
-        val infoMod = Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 48.dp, end = 360.dp)
-        previous?.let { old -> SlideInfo(old, infoMod.graphicsLayer { alpha = (1f - p() / 0.4f).coerceIn(0f, 1f) }) }
-        current?.let { cur -> SlideInfo(cur, infoMod.graphicsLayer { alpha = if (previous == null) p() else ((p() - 0.6f) / 0.4f).coerceIn(0f, 1f) }) }
+        fun infoMod(s: Slide) = Modifier.align(Alignment.BottomStart)
+            .padding(start = (if (s.upright) EDGE_X + POSTER_W + 24 else EDGE_X).dp, bottom = EDGE_Y.dp, end = (if (s.upright) 116 else 360).dp)
+        previous?.let { old -> SlideInfo(old, infoMod(old).graphicsLayer { alpha = (1f - p() / 0.4f).coerceIn(0f, 1f) }) }
+        current?.let { cur -> SlideInfo(cur, infoMod(cur).graphicsLayer { alpha = if (previous == null) p() else ((p() - 0.6f) / 0.4f).coerceIn(0f, 1f) }) }
         ClockAndWeather(Modifier.align(Alignment.TopEnd))
     }
 }
@@ -336,7 +346,7 @@ private suspend fun loadSlide(app: IptvApp, v: VodEntity): Slide {
     } ?: return Slide(v, meta, null, null)
     return withContext(Dispatchers.Default) {
         val baked = bake(bitmap.copy(Bitmap.Config.ARGB_8888, false), wide = wideUrl != null)
-        Slide(v, meta, baked.asImageBitmap(), softCopy(baked).asImageBitmap())
+        Slide(v, meta, baked.asImageBitmap(), softCopy(baked).asImageBitmap(), upright = wideUrl == null)
     }
 }
 
@@ -354,13 +364,21 @@ private fun bake(src: Bitmap, wide: Boolean): Bitmap {
     c.drawColor(android.graphics.Color.BLACK)
     if (wide) drawCrop(c, src, RectF(0f, 0f, BW.toFloat(), BH.toFloat()), paint)
     else {
-        // Solo locandina verticale: lei stessa, sfocata, come sfondo e nitida a destra.
+        // Solo locandina verticale: lei stessa, sfocata, come sfondo e nitida in basso a sinistra,
+        // lontana da orologio e meteo (si disegna alla fine, sopra le ombre).
         paint.alpha = 150
         drawCrop(c, softCopy(src), RectF(0f, 0f, BW.toFloat(), BH.toFloat()), paint)
         paint.alpha = 255
+    }
+    fun shade(sh: Shader) = c.drawRect(0f, 0f, BW.toFloat(), BH.toFloat(), Paint().apply { shader = sh })
+    // A sinistra per il titolo, in basso per i dati, in alto a destra per orologio e meteo.
+    shade(LinearGradient(0f, 0f, BW.toFloat(), 0f, intArrayOf(0xC0000000.toInt(), 0x26000000, 0x59000000), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP))
+    shade(LinearGradient(0f, BH * 0.5f, 0f, BH.toFloat(), 0x00000000, 0xB3000000.toInt(), Shader.TileMode.CLAMP))
+    shade(RadialGradient(BW.toFloat(), 0f, BW * 0.42f, 0x99000000.toInt(), 0x00000000, Shader.TileMode.CLAMP))
+    if (!wide) {
         val k = BW / 960f // dp → pixel dell'immagine
-        val w = 220 * k; val h = 330 * k
-        val dst = RectF(BW - 80 * k - w, (BH - h) / 2 + 20 * k, BW - 80 * k, (BH + h) / 2 + 20 * k)
+        val w = POSTER_W * k; val h = POSTER_H * k
+        val dst = RectF(EDGE_X * k, BH - EDGE_Y * k - h, EDGE_X * k + w, BH - EDGE_Y * k)
         val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         val scale = maxOf(dst.width() / src.width, dst.height() / src.height)
         shader.setLocalMatrix(Matrix().apply {
@@ -369,11 +387,6 @@ private fun bake(src: Bitmap, wide: Boolean): Bitmap {
         })
         c.drawRoundRect(dst, 16 * k, 16 * k, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.shader = shader })
     }
-    fun shade(sh: Shader) = c.drawRect(0f, 0f, BW.toFloat(), BH.toFloat(), Paint().apply { shader = sh })
-    // A sinistra per il titolo, in basso per i dati, in alto a destra per orologio e meteo.
-    shade(LinearGradient(0f, 0f, BW.toFloat(), 0f, intArrayOf(0xC0000000.toInt(), 0x26000000, 0x59000000), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP))
-    shade(LinearGradient(0f, BH * 0.5f, 0f, BH.toFloat(), 0x00000000, 0xB3000000.toInt(), Shader.TileMode.CLAMP))
-    shade(RadialGradient(BW.toFloat(), 0f, BW * 0.42f, 0x99000000.toInt(), 0x00000000, Shader.TileMode.CLAMP))
     return out
 }
 
