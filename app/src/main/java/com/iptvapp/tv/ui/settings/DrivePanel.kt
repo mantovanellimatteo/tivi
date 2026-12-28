@@ -114,16 +114,12 @@ fun DrivePanel() {
             } else if (onShare) {
                 Text("Stai già usando la share di rete", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Ti conviene restare così: la share fa tutto quello che fa Drive, più le registrazioni e la copia comune di playlist e guida. Drive inoltre per ora è solo su invito. " +
+                    "Ti conviene restare così: la share fa tutto quello che fa Drive, più le registrazioni e la copia comune di playlist e guida. " +
                         "Se passi a Drive questa TV scollega la share: i file restano lì, ma le registrazioni in programma non partiranno.",
                     style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                 )
             } else {
                 DriveStatus(linked, config, status)
-                if (!linked) Text(
-                    "Per ora è su invito: funziona solo con gli account Google invitati, e il collegamento va rifatto ogni 7 giorni.",
-                    style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
-                )
             }
         }
         Text(

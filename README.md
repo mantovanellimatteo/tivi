@@ -36,7 +36,7 @@
 
 - **Sincronizzazione fra TV** con una cartella condivisa (SMB) sul NAS: impostazioni, punti di visione e registrazioni, con playlist e chiavi cifrate.
 - **Playlist e guida condivise**: le scarica una TV sola, le altre le copiano da lì.
-- **Google Drive, per chi non ha un NAS** (nella **versione beta**, per ora **su invito stretto**): impostazioni, playlist, preferiti e punti di visione passano da una TV all'altra con lo stesso account Google, cifrati. È un'alternativa alla share e non permette le registrazioni.
+- **Google Drive, per chi non ha un NAS** (nella **versione beta**): impostazioni, playlist, preferiti e punti di visione passano da una TV all'altra con lo stesso account Google, cifrati. È un'alternativa alla share e non permette le registrazioni.
 
 <img src="docs/readme/temi.webp" width="100%" alt="Sette temi, fra cui Vetro e Natale con la neve">
 
@@ -121,7 +121,7 @@ Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.d
 
 Al primo avvio una procedura guidata accompagna nei passaggi, con una breve spiegazione per ciascuno:
 
-1. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì. Senza NAS si può scegliere **Google Drive**, per ora su invito.
+1. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì. Senza NAS si può scegliere **Google Drive**.
 2. **Playlist**: URL M3U oppure server, utente e password Xtream.
 3. **Copertine e trame** (facoltativo): una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
 4. **Tema e meteo** del salvaschermo.
@@ -139,12 +139,16 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.8b6 (beta, in prova)
+# ☁️ GOOGLE DRIVE È APERTO A TUTTI
+**NON SERVE PIÙ L'INVITO.** Se non hai un NAS, tieni allineate le tue TV con un account Google qualsiasi: si collega da Impostazioni › Condivisione.
+
+- **Avevi già collegato Drive?** Se ti chiede di nuovo l'accesso, ricollegalo: dovrebbe bastare una volta, senza più rifarlo ogni 7 giorni.
+- **Salvaschermo**: le locandine verticali non finiscono più dietro a orologio e meteo.
+
 ### 0.8b5 (beta, in prova)
 # ☁️ LE TUE TV ALLINEATE ANCHE SENZA NAS
 **ARRIVA GOOGLE DRIVE.** Impostazioni, playlist, preferiti e «Continua a guardare» passano da una TV all'altra: basta lo stesso account Google.
-
-> [!IMPORTANT]
-> **PER ORA GOOGLE DRIVE È SU INVITO STRETTO.** Funziona solo con gli account Google invitati: con tutti gli altri Google rifiuta l'accesso. In questa fase il collegamento va rifatto ogni 7 giorni.
 
 - **Si collega dal telefono**: inquadri il QR sulla TV, scrivi il codice e confermi. Niente password con il telecomando.
 - **I tuoi dati restano tuoi**: TiVì crea una cartella nel tuo Drive e vede solo i file che ha creato. Sono cifrati.
@@ -152,6 +156,20 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **Hai già la share? Tienila**: fa tutto quello che fa Drive, più le registrazioni. Con Drive le registrazioni non sono attive, e la sezione te lo ricorda.
 - **Se cambi idea non perdi nulla**: passando dall'una all'altro le impostazioni ti seguono.
 - La scelta c'è anche nella configurazione iniziale e nel tutorial.
+
+### 0.7.4
+- **«CONTINUA A GUARDARE» NELLA HOME DELLA TV**: l'ultimo canale, i film e le serie iniziati compaiono anche nei launcher che mostrano questa riga. Si spegne da Impostazioni › Avvio e spegnimento.
+- **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
+- **L'audio non riparte più da solo** quando premi Home durante un canale, un film o l'anteprima della guida.
+- Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
+
+### 0.7.3
+- **IL POSTO NON SI PERDE PIÙ**: in Film, Serie TV, Live TV e Catchup, aprendo un titolo lontano nella riga e tornando indietro ti ritrovi su quel titolo. Prima la riga ripartiva dall'inizio.
+- **Guida TV**: tornando da un canale rientri nella griglia, sul canale che stavi guardando, e scendendo dalla barra in alto ritrovi la categoria in cui eri. Prima finivi su un'altra, più a sinistra.
+- Se arrivi dalla 0.7.1 o da una versione precedente e leggi «chiave diversa», **non disinstallare TiVì**: scarica l'APK e installalo sopra, come spiegato qui sotto per la 0.7.2.
+
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.2)</summary>
 
 ### 0.8b4 (beta, in prova)
 # 🚀 È ARRIVATO TIVÌ LAUNCHER
@@ -169,20 +187,6 @@ Le altre novità:
 - **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
 - Premendo Home durante un canale, un film o l'anteprima della guida, l'audio non può più ripartire da solo.
 - Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
-
-### 0.7.4
-- **«CONTINUA A GUARDARE» NELLA HOME DELLA TV**: l'ultimo canale, i film e le serie iniziati compaiono anche nei launcher che mostrano questa riga. Si spegne da Impostazioni › Avvio e spegnimento.
-- **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
-- **L'audio non riparte più da solo** quando premi Home durante un canale, un film o l'anteprima della guida.
-- Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
-
-### 0.7.3
-- **IL POSTO NON SI PERDE PIÙ**: in Film, Serie TV, Live TV e Catchup, aprendo un titolo lontano nella riga e tornando indietro ti ritrovi su quel titolo. Prima la riga ripartiva dall'inizio.
-- **Guida TV**: tornando da un canale rientri nella griglia, sul canale che stavi guardando, e scendendo dalla barra in alto ritrovi la categoria in cui eri. Prima finivi su un'altra, più a sinistra.
-- Se arrivi dalla 0.7.1 o da una versione precedente e leggi «chiave diversa», **non disinstallare TiVì**: scarica l'APK e installalo sopra, come spiegato qui sotto per la 0.7.2.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.2)</summary>
 
 ### 0.8b3 (beta, in prova)
 - Come la 0.7.3: **IL POSTO NON SI PERDE PIÙ** tornando da un film, una serie o un canale, e nella guida ritrovi la categoria in cui eri.

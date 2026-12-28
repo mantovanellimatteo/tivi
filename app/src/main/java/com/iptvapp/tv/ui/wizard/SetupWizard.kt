@@ -60,7 +60,7 @@ private class Step(val title: String, val text: String)
 
 private const val DRIVE_TEXT = "Non hai un NAS? Le TV collegate allo stesso account Google condividono impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi. " +
     "Se un'altra TV con TiVì usa già Drive, collega lo stesso account e il resto arriva da solo. " +
-    "Per ora è su invito, e con Drive non si può registrare: se hai una share di rete scegli quella. Puoi anche saltare e decidere più avanti dalle Impostazioni."
+    "Con Drive non si può registrare: se hai una share di rete scegli quella. Puoi anche saltare e decidere più avanti dalle Impostazioni."
 
 private val STEPS = listOf(
     Step(
