@@ -11,6 +11,8 @@
 
 <p align="center"><b>L'app IPTV in italiano per Google TV e Android TV.</b><br>Porti la tua playlist M3U o Xtream Codes, al resto pensa TiVì.</p>
 
+<p align="center">🌐 <a href="https://www.mantovanelli.org/tivi/"><b>La pagina di TiVì</b></a> · <a href="https://www.mantovanelli.org/tivi/privacy.html">Privacy</a> · <a href="https://www.mantovanelli.org/">mantovanelli.org</a></p>
+
 <p align="center">
   <img src="docs/readme/numeri.webp" width="100%" alt="3,2 MB. Sette temi. Da Android 7.1 in su. Nessuna pubblicità, nessun account. Password cifrate con AES-256 sulla tua share">
 </p>
