@@ -34,6 +34,7 @@
 
 - **Sincronizzazione fra TV** con una cartella condivisa (SMB) sul NAS: impostazioni, punti di visione e registrazioni, con playlist e chiavi cifrate.
 - **Playlist e guida condivise**: le scarica una TV sola, le altre le copiano da lì.
+- **Google Drive, per chi non ha un NAS** (nella **versione beta**, per ora **su invito stretto**): impostazioni, playlist, preferiti e punti di visione passano da una TV all'altra con lo stesso account Google, cifrati. È un'alternativa alla share e non permette le registrazioni.
 
 <img src="docs/readme/temi.webp" width="100%" alt="Sette temi, fra cui Vetro e Natale con la neve">
 
