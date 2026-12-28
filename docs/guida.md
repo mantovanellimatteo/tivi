@@ -101,7 +101,7 @@ Da sapere:
 
 ## Più TV allineate
 
-**Impostazioni › Condivisione.** Una TV usa la share oppure Drive, non entrambi.
+**Impostazioni › Condivisione** (nella versione stabile si chiama **Share di rete**). Una TV usa la share oppure Drive, non entrambi.
 
 | | Share di rete | Google Drive (beta) |
 |---|---|---|

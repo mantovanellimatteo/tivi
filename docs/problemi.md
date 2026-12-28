@@ -25,14 +25,14 @@ Controlla in **Impostazioni › Canali e gruppi** che non sia nascosto. Un grupp
 ## Le TV non si allineano
 
 1. **Aggiorna TiVì su tutte le TV.** Diverse correzioni funzionano solo se sono su ognuna.
-2. In **Impostazioni › Condivisione** premi «Sincronizza ora» su entrambe e leggi il messaggio.
+2. In **Impostazioni › Condivisione** (**Share di rete** nella stabile) premi «Sincronizza ora» su entrambe e leggi il messaggio.
 3. **«Impostazioni di … non leggibili»**: le due TV hanno dati diversi per la share. Percorso, utente e password devono essere uguali. **Anche `smb://nas/…` e `smb://192.168.x.x/…` contano come diversi**, pur essendo lo stesso NAS.
 4. Con Google Drive **(beta)** le TV devono usare lo stesso account.
 5. Controlla che data e ora siano giuste su entrambe: quando due TV hanno valori diversi vince il più recente.
 
 **Una serie iniziata su una TV non compare sull'altra**: serve almeno la 0.7.6 o la 0.8.1b7 su tutte e due, e la playlist deve essere caricata anche sulla seconda.
 
-**Una TV compare due volte**: in Condivisione dimentica quella vista meno di recente. Se sbagli non perdi nulla: una TV ancora in uso ricompare da sola.
+**Una TV compare due volte**: nella stessa pagina dimentica quella vista meno di recente. Se sbagli non perdi nulla: una TV ancora in uso ricompare da sola.
 
 ## Una registrazione non è partita
 
