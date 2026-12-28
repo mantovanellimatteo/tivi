@@ -44,6 +44,9 @@ import com.iptvapp.tv.app
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.settings.AppearancePanel
+import com.iptvapp.tv.ui.settings.DRIVE_AVAILABLE
+import com.iptvapp.tv.ui.settings.DrivePanel
+import com.iptvapp.tv.ui.settings.SharingChoice
 import com.iptvapp.tv.ui.settings.MetaPanel
 import com.iptvapp.tv.ui.settings.SharePanel
 import com.iptvapp.tv.ui.settings.StartupPanel
@@ -55,13 +58,18 @@ import com.iptvapp.tv.ui.theme.Spacing
 
 private class Step(val title: String, val text: String)
 
+private const val DRIVE_TEXT = "Non hai un NAS? Le TV collegate allo stesso account Google condividono impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi. " +
+    "Se un'altra TV con TiVì usa già Drive, collega lo stesso account e il resto arriva da solo. " +
+    "Per ora è su invito, e con Drive non si può registrare: se hai una share di rete scegli quella. Puoi anche saltare e decidere più avanti dalle Impostazioni."
+
 private val STEPS = listOf(
     Step(
-        "Share di rete (facoltativa)",
+        if (DRIVE_AVAILABLE) "Allinea le tue TV (facoltativo)" else "Share di rete (facoltativa)",
         "La share è una cartella condivisa sul NAS o su un computer di casa, ad esempio smb://nas/video/TiVi. " +
             "TiVì ci salva impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi: così tutte le TV di casa " +
             "restano allineate e riprendi da dove eri rimasto anche cambiando stanza. Lì finiranno anche le registrazioni. " +
-            "Se in casa c'è già una TV con TiVì, scrivi la stessa cartella e il resto arriva da solo. Non hai un NAS? Salta: si collega quando vuoi dalle Impostazioni.",
+            "Se in casa c'è già una TV con TiVì, scrivi la stessa cartella e il resto arriva da solo. " +
+            (if (DRIVE_AVAILABLE) "Non hai un NAS? Scegli Google Drive, oppure salta." else "Non hai un NAS? Salta: si collega quando vuoi dalle Impostazioni."),
     ),
     Step(
         "La tua playlist",
@@ -90,11 +98,15 @@ fun SetupWizard(onFinish: () -> Unit) {
     val app = LocalContext.current.app
     val s = rememberAppSettings()
     val share by app.shareConfig.config.collectAsState(initial = null)
+    val drive by app.driveConfig.config.collectAsState(initial = null)
+    /** Share e Drive sono alternativi: si mostra il pannello di uno solo. */
+    var driveTab by rememberSaveable { mutableStateOf(false) }
     var step by rememberSaveable { mutableIntStateOf(0) }
     var hint by remember { mutableStateOf<String?>(null) }
     val nextFocus = remember { FocusRequester() }
     val hasSource = s.activeSource != null
-    val shareOn = share?.enabled == true
+    val shareOn = share?.enabled == true || drive?.active == true
+    val onDrive = drive?.active == true && share?.enabled != true
 
     BackHandler(enabled = step > 0) { step--; hint = null }
     fun next() { hint = null; if (step < STEPS.lastIndex) step++ else onFinish() }
@@ -112,13 +124,17 @@ fun SetupWizard(onFinish: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(st.title, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(4.dp))
-        Text(st.text, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, modifier = Modifier.widthIn(max = 860.dp))
+        Text(if (step == 0 && driveTab) DRIVE_TEXT else st.text, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, modifier = Modifier.widthIn(max = 860.dp))
         Spacer(Modifier.height(14.dp))
+        if (step == 0 && DRIVE_AVAILABLE) {
+            SharingChoice(driveTab) { driveTab = it }
+            Spacer(Modifier.height(12.dp))
+        }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(step) {
                 when (step) {
-                    0 -> SharePanel(showHeader = false)
+                    0 -> if (driveTab) DrivePanel() else SharePanel(showHeader = false)
                     1 -> SourceEditScreen(s.activeSource?.id, onDone = ::next, embedded = true)
                     2 -> MetaPanel(showHeader = false)
                     3 -> Row(Modifier.fillMaxSize()) {
@@ -143,7 +159,7 @@ fun SetupWizard(onFinish: () -> Unit) {
             if (step == 0 && shareOn && hasSource) PillButton("Rivedi i passaggi", Icons.AutoMirrored.Rounded.ArrowForward, onClick = ::next)
             // Un solo pulsante principale che cambia scritta: il fuoco resta lì.
             val (label, icon) = when {
-                step == 0 && shareOn && hasSource -> "Fine: è arrivato tutto dalla share" to Icons.Rounded.Check
+                step == 0 && shareOn && hasSource -> (if (onDrive) "Fine: è arrivato tutto da Drive" else "Fine: è arrivato tutto dalla share") to Icons.Rounded.Check
                 step == 0 -> (if (shareOn) "Avanti" else "Salta") to Icons.AutoMirrored.Rounded.ArrowForward
                 step == 2 && s.tmdbKey.isBlank() -> "Salta" to Icons.AutoMirrored.Rounded.ArrowForward
                 step == STEPS.lastIndex -> "Inizia a guardare" to Icons.Rounded.PlayArrow

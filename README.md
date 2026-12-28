@@ -34,6 +34,7 @@
 
 - **Sincronizzazione fra TV** con una cartella condivisa (SMB) sul NAS: impostazioni, punti di visione e registrazioni, con playlist e chiavi cifrate.
 - **Playlist e guida condivise**: le scarica una TV sola, le altre le copiano da lì.
+- **Google Drive, per chi non ha un NAS** (nella **versione beta**, per ora **su invito stretto**): impostazioni, playlist, preferiti e punti di visione passano da una TV all'altra con lo stesso account Google, cifrati. È un'alternativa alla share e non permette le registrazioni.
 
 <img src="docs/readme/temi.webp" width="100%" alt="Sette temi, fra cui Vetro e Natale con la neve">
 
@@ -118,7 +119,7 @@ Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.d
 
 Al primo avvio una procedura guidata accompagna nei passaggi, con una breve spiegazione per ciascuno:
 
-1. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì.
+1. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì. Senza NAS si può scegliere **Google Drive**, per ora su invito.
 2. **Playlist**: URL M3U oppure server, utente e password Xtream.
 3. **Copertine e trame** (facoltativo): una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
 4. **Tema e meteo** del salvaschermo.
@@ -135,6 +136,20 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 ## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> Novità per versione
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
+
+### 0.8b5 (beta, in prova)
+# ☁️ LE TUE TV ALLINEATE ANCHE SENZA NAS
+**ARRIVA GOOGLE DRIVE.** Impostazioni, playlist, preferiti e «Continua a guardare» passano da una TV all'altra: basta lo stesso account Google.
+
+> [!IMPORTANT]
+> **PER ORA GOOGLE DRIVE È SU INVITO STRETTO.** Funziona solo con gli account Google invitati: con tutti gli altri Google rifiuta l'accesso. In questa fase il collegamento va rifatto ogni 7 giorni.
+
+- **Si collega dal telefono**: inquadri il QR sulla TV, scrivi il codice e confermi. Niente password con il telecomando.
+- **I tuoi dati restano tuoi**: TiVì crea una cartella nel tuo Drive e vede solo i file che ha creato. Sono cifrati.
+- **UNA NUOVA VOCE, «CONDIVISIONE»**: in Impostazioni prende il posto di «Share di rete». Lì scegli fra **Share di rete** e **Google Drive**: si usa una o l'altro.
+- **Hai già la share? Tienila**: fa tutto quello che fa Drive, più le registrazioni. Con Drive le registrazioni non sono attive, e la sezione te lo ricorda.
+- **Se cambi idea non perdi nulla**: passando dall'una all'altro le impostazioni ti seguono.
+- La scelta c'è anche nella configurazione iniziale e nel tutorial.
 
 ### 0.8b4 (beta, in prova)
 # 🚀 È ARRIVATO TIVÌ LAUNCHER
@@ -153,9 +168,6 @@ Le altre novità:
 - Premendo Home durante un canale, un film o l'anteprima della guida, l'audio non può più ripartire da solo.
 - Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
 
-### 0.8b3 (beta, in prova)
-- Come la 0.7.3: **IL POSTO NON SI PERDE PIÙ** tornando da un film, una serie o un canale, e nella guida ritrovi la categoria in cui eri.
-
 ### 0.7.4
 - **«CONTINUA A GUARDARE» NELLA HOME DELLA TV**: l'ultimo canale, i film e le serie iniziati compaiono anche nei launcher che mostrano questa riga. Si spegne da Impostazioni › Avvio e spegnimento.
 - **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
@@ -169,6 +181,9 @@ Le altre novità:
 
 <details>
 <summary><b>Versioni precedenti</b> (0.2.0 – 0.7.2)</summary>
+
+### 0.8b3 (beta, in prova)
+- Come la 0.7.3: **IL POSTO NON SI PERDE PIÙ** tornando da un film, una serie o un canale, e nella guida ritrovi la categoria in cui eri.
 
 ### 0.8b2 (beta, in prova)
 # ⚠️ NON DISINSTALLARE TIVÌ
@@ -286,7 +301,7 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - Il campo password non espone più il testo ai servizi di accessibilità.
 
 ### 0.3.1
-- **Dimentica le TV non più usate** (Impostazioni › Share di rete › Altre TV): ogni TV lascia i propri file nella cartella `sync` della share.
+- **Dimentica le TV non più usate** (Impostazioni › Condivisione › Altre TV): ogni TV lascia i propri file nella cartella `sync` della share.
   - Quelle che non si collegano da 15, 30, 60 o 120 giorni (60 di base) vengono dimenticate da sole, cancellandone i file.
   - "Dimentica ora le altre TV" le toglie subito, con conferma. Una TV dimenticata ma ancora in uso ricompare alla sua prossima sincronizzazione, senza perdere nulla.
   - L'elenco delle altre TV mostra quando ciascuna è stata vista l'ultima volta.
@@ -295,7 +310,7 @@ Arriva solo a chi ha acceso «Ricevi le versioni beta» in Impostazioni › Info
 - **Credenziali cifrate sulla share**: le impostazioni sincronizzate (playlist con utente e password, chiavi TMDB e OMDb) sono cifrate con AES-256. La chiave si ricava dalle credenziali della share: le TV collegate continuano a sincronizzarsi senza reinserire nulla, chi apre la cartella dal NAS non le legge.
   - Ogni TV, appena aggiornata, cancella il proprio vecchio file in chiaro (`sync/settings-….json`). Restano solo quelli delle TV non ancora aggiornate o non più usate: aggiornale, oppure cancella a mano i loro file dalla cartella `sync`.
   - Le TV con versioni precedenti non leggono il nuovo formato: aggiorna tutte le TV che usano la stessa share.
-  - Se una TV entra nella share con utente o password diversi, in Impostazioni › Share di rete compare un avviso: le sue impostazioni non si possono leggere.
+  - Se una TV entra nella share con utente o password diversi, in Impostazioni › Condivisione compare un avviso: le sue impostazioni non si possono leggere.
   - I vecchi file potrebbero restare nei backup o nelle istantanee del NAS: se ti preoccupa, cambia la password della playlist.
 - **Preferiti al volo**: aggiungi o togli un canale dai preferiti
   - dal player: OK › Opzioni › Aggiungi ai preferiti, oppure OK tenuto premuto su un canale nella lista (◀);

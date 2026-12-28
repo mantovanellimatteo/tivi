@@ -217,6 +217,8 @@ private fun SourcesStatus() {
     val playlist = states.firstOrNull { it.sourceId == src?.id }
     val epg by remember(src?.id) { app.epgDb.epg().observeState(src?.id.orEmpty()) }.collectAsState(initial = null)
     val share by app.sync.status.collectAsState()
+    val drive by app.sync.driveStatus.collectAsState()
+    val driveCfg by app.driveConfig.config.collectAsState(initial = null)
     val shareCfg by app.shareConfig.config.collectAsState(initial = null)
     val refresh by com.iptvapp.tv.data.work.Refresh.observe(LocalContext.current).collectAsState(initial = com.iptvapp.tv.data.work.RefreshStatus(false, null))
     val via = com.iptvapp.tv.data.source.SourceImporter.VIA_SHARE
@@ -238,6 +240,11 @@ private fun SourcesStatus() {
             share.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> "errore: ${share.message}" to true
             share.lastSync > 0 -> "sincronizzata ${whenText(share.lastSync)}" to false
             else -> "collegata" to false
+        })
+        if (driveCfg?.active == true) add("Google Drive" to when {
+            drive.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> "errore: ${drive.message}" to true
+            drive.lastSync > 0 -> "sincronizzato ${whenText(drive.lastSync)}" to false
+            else -> "collegato" to false
         })
         val next = playlist?.lastRefresh?.takeIf { it > 0 && settings.refreshHours > 0 }?.plus(settings.refreshHours * 3_600_000L)
         add("Aggiornamento" to when {

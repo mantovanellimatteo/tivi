@@ -82,7 +82,7 @@ class SuiteProvider : ContentProvider() {
                     }
                     // Dentro la chiamata: finita quella, il sistema può congelare il processo a metà del lavoro.
                     "sync" -> {
-                        if (app.shareConfig.current().active) withTimeoutOrNull(60_000) { app.sync.syncNow() }
+                        if (app.sync.active()) withTimeoutOrNull(60_000) { app.sync.syncNow() }
                         state()
                     }
                     "channels" -> Bundle().apply { putString("items", channels().toString()) }
@@ -103,7 +103,7 @@ class SuiteProvider : ContentProvider() {
         return Bundle().apply {
             putInt("api", 1)
             putString("theme", s.theme)
-            putBoolean("share", app.shareConfig.current().active)
+            putBoolean("share", app.sync.active()) // anche con Google Drive: le impostazioni passano da una TV all'altra
             putString("launcher", json.encodeToString(s.launcher))
         }
     }

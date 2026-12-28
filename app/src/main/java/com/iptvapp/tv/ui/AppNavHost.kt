@@ -52,7 +52,7 @@ import com.iptvapp.tv.ui.rec.StreamGuard
 @Serializable data class DetailRoute(val id: String)
 @Serializable object SearchRoute
 @Serializable data class TutorialRoute(val news: Boolean = false)
-/** [category]: categoria aperta all'ingresso (5 = Share di rete, 8 = Informazioni). */
+/** [category]: categoria aperta all'ingresso (5 = Condivisione, 8 = Informazioni). */
 @Serializable data class SettingsRoute(val category: Int = 0)
 @Serializable data class SourceEditRoute(val id: String? = null)
 @Serializable data class CatchupRoute(val channelId: String, val start: Long, val stop: Long)

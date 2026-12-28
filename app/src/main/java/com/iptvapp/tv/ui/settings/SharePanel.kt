@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.app
+import com.iptvapp.tv.data.sync.DriveConfig
 import com.iptvapp.tv.data.sync.ShareConfig
 import com.iptvapp.tv.data.sync.ShareLocation
 import com.iptvapp.tv.data.sync.SmbStore
@@ -64,10 +65,10 @@ private const val PHONE_FIELDS = """
 <label>Password</label><input name="password" type="password">
 """
 
-/** Impostazioni › Share di rete: percorso e credenziali (solo su questa TV), prova e stato della sincronizzazione. */
+/** Share di rete (Impostazioni › Condivisione e procedura iniziale): percorso e credenziali (solo su questa TV), prova e stato della sincronizzazione. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SharePanel(showHeader: Boolean = true) {
+fun SharePanel(showHeader: Boolean = true, showOthers: Boolean = showHeader) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
     val path = rememberTextFieldState()
@@ -76,6 +77,7 @@ fun SharePanel(showHeader: Boolean = true) {
     val firstField = remember { FocusRequester() }
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val config by app.shareConfig.config.collectAsState(initial = null)
+    val drive by app.driveConfig.config.collectAsState(initial = null)
     val status by app.sync.status.collectAsState()
     val fmt = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
     val dayFmt = remember { SimpleDateFormat("d MMM HH:mm", Locale.ITALIAN) }
@@ -99,8 +101,10 @@ fun SharePanel(showHeader: Boolean = true) {
             message = "Non riesco a usare la share: ${test.exceptionOrNull()?.message}" to false
             return@launch
         }
+        app.sync.syncDrive() // passando da Drive: prima si prendono le ultime novità delle altre TV
         app.shareConfig.update { candidate }
-        val r = app.sync.syncNow()
+        app.driveConfig.save(DriveConfig()) // la share prende il posto di Google Drive
+        val r = app.sync.syncShare()
         message = if (r.isSuccess) "Collegata ✓  Impostazioni e punti di visione ora si sincronizzano." to true
         else "Collegata, ma la sincronizzazione non è riuscita: ${r.exceptionOrNull()?.message}" to false
     }
@@ -134,7 +138,11 @@ fun SharePanel(showHeader: Boolean = true) {
                 style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
             )
         }
-        StatusCard(config, status, fmt, dayFmt)
+        StatusCard(config, status, fmt, dayFmt, onDrive = drive?.active == true)
+        if (drive?.active == true && config?.active != true) Text(
+            "Ora questa TV usa Google Drive. Collegando la share, Drive si scollega e si attivano le registrazioni.",
+            style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
+        )
         phoneAddress?.let {
             Row(
                 Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.Card).padding(14.dp),
@@ -156,21 +164,21 @@ fun SharePanel(showHeader: Boolean = true) {
             if (config?.enabled == true) {
                 PillButton("Sincronizza ora", Icons.Rounded.Sync, onClick = {
                     scope.launch {
-                        val r = app.sync.syncNow()
+                        val r = app.sync.syncShare()
                         message = if (r.isSuccess) "Sincronizzato." to true else (r.exceptionOrNull()?.message ?: "Errore") to false
                     }
                 })
                 PillButton("Scollega", Icons.Rounded.LinkOff, onClick = {
                     scope.launch {
                         app.shareConfig.update { it.copy(enabled = false) }
-                        app.sync.syncNow() // aggiorna lo stato a "non collegata"
+                        app.sync.syncShare() // aggiorna lo stato a "non collegata"
                         message = "Share scollegata: i file sulla share restano, questa TV smette di usarli." to true
                     }
                 })
             }
         }
         message?.let { (m, ok) -> Text(m, style = MaterialTheme.typography.bodyMedium, color = if (ok) AppColors.TextSecondary else AppColors.Live) }
-        if (showHeader && config?.active == true) OtherTvs(status) { message = it }
+        if (showOthers && config?.active == true) OtherTvs(status) { message = it }
     }
 }
 
@@ -219,10 +227,11 @@ private fun OtherTvs(status: SyncManager.Status, onMessage: (Pair<String, Boolea
 }
 
 @Composable
-private fun StatusCard(config: ShareConfig?, status: SyncManager.Status, fmt: SimpleDateFormat, dayFmt: SimpleDateFormat) {
+private fun StatusCard(config: ShareConfig?, status: SyncManager.Status, fmt: SimpleDateFormat, dayFmt: SimpleDateFormat, onDrive: Boolean) {
     val c = config ?: return
     Column(Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.CardLarge).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val (title, color) = when {
+            !c.active && onDrive -> "Share non collegata" to AppColors.TextSecondary
             !c.active -> "Non collegata: tutto resta solo su questa TV" to AppColors.TextSecondary
             status.state == SyncManager.State.ERROR -> "Errore: ${status.message}" to AppColors.Live
             status.state == SyncManager.State.SYNCING -> "Sincronizzazione in corso…" to AppColors.TextSecondary

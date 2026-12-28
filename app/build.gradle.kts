@@ -4,6 +4,9 @@ import java.util.Properties
 val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 // Build da distribuire (./gradlew assembleRelease -PpublicBuild): niente chiavi personali né strumenti di sviluppo.
 val publicBuild = project.hasProperty("publicBuild")
+// Identità dell'app presso Google (accesso a Drive): non è personale, va anche nelle build da distribuire.
+// -Pgoogle.clientId=… -Pgoogle.clientSecret=… le sostituiscono (prove).
+fun appKey(name: String) = "\"" + (project.findProperty(name) as String? ?: localProps.getProperty(name) ?: "").trim().replace("\"", "") + "\""
 fun localKey(name: String) = "\"" + (if (publicBuild) "" else localProps.getProperty(name) ?: "").trim().replace("\"", "") + "\""
 
 plugins {
@@ -21,12 +24,14 @@ android {
         applicationId = "com.iptvapp.tv"
         minSdk = 25
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.8b4"
+        versionCode = 35
+        versionName = "0.8b5"
         // Strumenti di sviluppo (playlist via adb). Da disattivare per la versione finale.
         buildConfigField("boolean", "DEBUG_TOOLS", (!publicBuild).toString())
         buildConfigField("String", "TMDB_KEY", localKey("tmdb.key"))
         buildConfigField("String", "OMDB_KEY", localKey("omdb.key"))
+        buildConfigField("String", "GOOGLE_CLIENT_ID", appKey("google.clientId"))
+        buildConfigField("String", "GOOGLE_CLIENT_SECRET", appKey("google.clientSecret"))
         // Repository GitHub da cui l'app scarica gli aggiornamenti (release con l'APK allegato).
         // -PupdateApi=URL sostituisce l'indirizzo della release (prove con un server locale).
         val updateApi = (project.findProperty("updateApi") as String?) ?: "https://api.github.com/repos/mantovanellimatteo/tivi/releases/latest"

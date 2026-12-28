@@ -240,7 +240,7 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
 
     fun run(): Result {
         val cfg = runBlocking { app.shareConfig.current() }
-        if (!cfg.active) return Result(0, "Share di rete non configurata")
+        if (!cfg.active) return Result(0, if (runBlocking { app.sync.onDrive() }) Recordings.NO_REC_DRIVE else "Share di rete non configurata")
         val store = SmbStore(cfg)
         val file = rec.file!!
         val ch = runBlocking { app.db.content().channel(rec.channelId) } ?: return Result(0, "Canale non più presente nella playlist")

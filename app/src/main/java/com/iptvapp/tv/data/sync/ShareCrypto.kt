@@ -63,18 +63,23 @@ object ShareCrypto {
         return out
     }
 
-    fun seal(cfg: ShareConfig, plain: ByteArray): Sealed {
+    fun seal(cfg: ShareConfig, plain: ByteArray): Sealed = seal(key(cfg, ownSalt), plain, b64(ownSalt))
+
+    /** Con una chiave già pronta (Google Drive): il sale non serve. */
+    fun seal(key: SecretKey, plain: ByteArray, salt: String = ""): Sealed {
         val iv = ByteArray(12).also { random.nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, key(cfg, ownSalt), GCMParameterSpec(128, iv))
-        return Sealed(salt = b64(ownSalt), iv = b64(iv), data = b64(c.doFinal(plain)))
+        c.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
+        return Sealed(salt = salt, iv = b64(iv), data = b64(c.doFinal(plain)))
     }
 
     /** Decifra; fallisce se il file è stato scritto con credenziali della share diverse. */
-    fun open(cfg: ShareConfig, s: Sealed): ByteArray {
+    fun open(cfg: ShareConfig, s: Sealed): ByteArray = open(key(cfg, unb64(s.salt)), s)
+
+    fun open(key: SecretKey, s: Sealed): ByteArray {
         require(s.v == 1) { "Formato cifrato sconosciuto" }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, key(cfg, unb64(s.salt)), GCMParameterSpec(128, unb64(s.iv)))
+        c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, unb64(s.iv)))
         return c.doFinal(unb64(s.data))
     }
 

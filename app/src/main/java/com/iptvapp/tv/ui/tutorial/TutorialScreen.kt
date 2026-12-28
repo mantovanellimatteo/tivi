@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.iptvapp.tv.ui.settings.DRIVE_AVAILABLE
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 
@@ -84,7 +85,7 @@ object Tutorial {
 private enum class RKey { Up, Down, Left, Right, Ok, Back, Ch }
 
 /** Mini schermata d'esempio accanto al fumetto. */
-private enum class Scene { PerTe, Catalog, Christmas, Home, Sources, Player, ChannelList, History, Favorites, Guide, Detail, Episodes, Groups, Adult, Recording, Phone, Update }
+private enum class Scene { PerTe, Catalog, Christmas, Home, Sources, Player, ChannelList, History, Favorites, Guide, Detail, Episodes, Groups, Adult, Recording, Phone, Sync, Update }
 
 private class Page(val title: String, val text: String, val scene: Scene, val keys: Set<RKey> = emptySet(), val hold: Boolean = false)
 
@@ -100,8 +101,10 @@ private val pages = listOf(
     Page("Stagioni ed episodi", "Mentre guardi una serie premi ▼ due volte: compaiono stagioni ed episodi, per saltare a quello che vuoi. Dove eri rimasto lo trovi in «Continua a guardare».", Scene.Episodes, setOf(RKey.Down)),
     Page("Nascondere e ordinare i gruppi", "In Impostazioni › Canali e gruppi scegli Canali live, Film o Serie TV. Su ogni gruppo l'occhio lo nasconde e ⇅ lo sposta. Apri un gruppo per fare lo stesso con i suoi canali.", Scene.Groups, setOf(RKey.Ok)),
     Page("Contenuti per adulti", "Sono già nascosti all'inizio: i gruppi con XXX, Adult, 18+ e simili non compaiono. Puoi cambiarlo in Impostazioni › Canali e gruppi › «Nascondi i contenuti per adulti».", Scene.Adult, setOf(RKey.Ok)),
-    Page("Registrare", "In diretta premi OK due volte e scegli «Registra». Dalla Guida TV tieni premuto OK su un programma: puoi registrarlo, anche più avanti, o registrare tutti gli episodi. Le registrazioni vanno sulla share e le trovi nella sezione Registrazioni.", Scene.Recording, setOf(RKey.Ok), hold = true),
-    Page("Telefono e share", "Dove vedi un QR, inquadralo col telefono: si apre una pagina per scrivere indirizzi e password comodamente. Con una cartella condivisa sul NAS (Impostazioni › Share di rete) le TV di casa condividono impostazioni, preferiti, liste e punti di visione.", Scene.Phone),
+    Page("Registrare", "In diretta premi OK due volte e scegli «Registra». Dalla Guida TV tieni premuto OK su un programma: puoi registrarlo, anche più avanti, o registrare tutti gli episodi. Vanno sulla share di rete e le trovi nella sezione Registrazioni." + (if (DRIVE_AVAILABLE) " Con Google Drive non si può registrare." else ""), Scene.Recording, setOf(RKey.Ok), hold = true),
+    Page("Scrivi dal telefono", "Dove vedi un QR, inquadralo col telefono: si apre una pagina per scrivere indirizzi e password comodamente.", Scene.Phone),
+    Page("Tutte le TV allineate", if (DRIVE_AVAILABLE) "Impostazioni, preferiti e punti di visione passano da una TV all'altra. Hai un NAS? Scegli la share di rete: ci vanno anche le registrazioni. Non ce l'hai? Collega Google Drive (per ora su invito). Scegli in Impostazioni › Condivisione."
+        else "Con una cartella condivisa sul NAS (Impostazioni › Condivisione) le TV di casa condividono impostazioni, preferiti, liste e punti di visione. Lì vanno anche le registrazioni.", Scene.Sync),
     Page("Aggiornare l'app", "Quando esce una nuova versione compare una freccia in alto a destra: premila e scegli «Scarica e installa». Puoi controllare anche da Impostazioni › Informazioni.", Scene.Update, setOf(RKey.Ok)),
     Page("Tutto qui!", "Puoi rivedere questo tutorial quando vuoi da Impostazioni › Tutorial. Buona visione!", Scene.Home, setOf(RKey.Ok)),
 )
@@ -441,7 +444,7 @@ private fun SettingsMock(category: String, panel: @Composable () -> Unit) {
         Column(Modifier.width(92.dp).fillMaxSize().background(Color(0xFF161A21)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Tiny("Impostazioni", bold = true, size = 8)
             Spacer(Modifier.height(2.dp))
-            for (c in listOf("Sorgenti", "Guida TV", "Canali e gruppi", "Copertine e trame", "Riproduzione", "Share di rete", "Informazioni", "Tutorial")) {
+            for (c in listOf("Sorgenti", "Guida TV", "Canali e gruppi", "Copertine e trame", "Riproduzione", "Condivisione", "Informazioni", "Tutorial")) {
                 Tiny(c, if (c == category) Color.White else Dim, bold = c == category,
                     modifier = Modifier.fillMaxWidth().background(if (c == category) Hi() else Color.Transparent, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp, vertical = 1.dp))
             }
@@ -601,6 +604,15 @@ private fun Mock(scene: Scene) {
                     Box(Modifier.fillMaxWidth().height(10.dp).background(Hi(), RoundedCornerShape(3.dp)))
                 }
             }
+        }
+        Scene.Sync -> SettingsMock("Condivisione") {
+            for ((name, text) in listOf("Share di rete" to "Impostazioni, preferiti e registrazioni") + if (DRIVE_AVAILABLE) listOf("Google Drive" to "Senza NAS, niente registrazioni") else emptyList()) {
+                Column(Modifier.width(180.dp).background(if (name == "Share di rete") Hi() else Block, RoundedCornerShape(4.dp)).padding(6.dp)) {
+                    Tiny(name, if (name == "Share di rete") Color.White else Ink, bold = true, size = 8)
+                    Tiny(text, if (name == "Share di rete") Color.White else Dim)
+                }
+            }
+            Tiny("Salotto  ⇄  Camera  ⇄  Cucina", bold = true)
         }
         Scene.Update -> Column {
             TopBar("Per te", arrow = true)

@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Link
@@ -60,7 +60,7 @@ private val categories = listOf(
     Category("Canali e gruppi", Icons.Rounded.VisibilityOff, "Nascondi e riordina gruppi e canali, scegli i canali preferiti."),
     Category("Copertine e trame", Icons.Rounded.Movie, "Chiavi TMDB e OMDb per trame, cast, voti e trailer."),
     Category("Riproduzione", Icons.Rounded.PlayCircle, "Test della connessione, buffer, lingua audio e sottotitoli predefiniti."),
-    Category("Share di rete", Icons.Rounded.Folder, "Cartella SMB per sincronizzare impostazioni e punti di visione (e per le registrazioni)."),
+    Category("Condivisione", Icons.Rounded.Sync, "Share di rete o Google Drive: impostazioni e punti di visione uguali su tutte le TV."),
     Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
     Category("Avvio e spegnimento", Icons.Rounded.PowerSettingsNew, "Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento."),
     Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e aggiornamenti."),
@@ -102,7 +102,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
                 2 -> ChannelsPanel()
                 3 -> MetaPanel()
                 4 -> PlaybackPanel()
-                5 -> SharePanel()
+                5 -> SharingPanel()
                 6 -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) { AppearancePanel() }
                 7 -> StartupPanel()
                 8 -> InfoPanel(focusAction = initialCategory == 8)

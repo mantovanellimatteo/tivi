@@ -142,10 +142,11 @@ class Recordings(private val app: IptvApp) {
     val anyRecording: Boolean get() = state.value.items.any { it.status == RecStatus.RECORDING }
 
     private suspend fun shareReady() = app.shareConfig.current().active
+    private suspend fun noShare() = if (app.sync.onDrive()) NO_REC_DRIVE else NO_SHARE
 
     /** Registra il canale da adesso alla fine del programma in onda (un'ora se la guida non lo dice). */
     suspend fun recordNow(ch: ChannelEntity): String {
-        if (!shareReady()) return NO_SHARE
+        if (!shareReady()) return noShare()
         recordingOn(ch.id)?.let { return "Stai già registrando ${it.title}" }
         val now = System.currentTimeMillis()
         val p = app.epgDb.epg().at(ch.id, now)
@@ -158,7 +159,7 @@ class Recordings(private val app: IptvApp) {
 
     /** Programma futuro (o in onda) dalla guida. */
     suspend fun schedule(ch: ChannelEntity, p: ChannelProgramme, seriesId: String? = null): String {
-        if (!shareReady()) return NO_SHARE
+        if (!shareReady()) return noShare()
         if (scheduledAt(ch.id, p.start) != null) return "${p.title} è già in programma"
         val now = System.currentTimeMillis()
         val live = p.start <= now
@@ -172,7 +173,7 @@ class Recordings(private val app: IptvApp) {
 
     /** Programma passato: si scarica dal catchup sulla share. */
     suspend fun download(ch: ChannelEntity, p: ChannelProgramme): String {
-        if (!shareReady()) return NO_SHARE
+        if (!shareReady()) return noShare()
         if (scheduledAt(ch.id, p.start) != null) return "${p.title} è già in download"
         add(Recording(
             channelId = ch.id, channelName = ch.name, logo = ch.logo, title = p.title, subtitle = p.subtitle ?: p.episode,
@@ -182,7 +183,7 @@ class Recordings(private val app: IptvApp) {
     }
 
     suspend fun addSeries(ch: ChannelEntity, p: ChannelProgramme): String {
-        if (!shareReady()) return NO_SHARE
+        if (!shareReady()) return noShare()
         if (seriesFor(ch.id, p.title) == null) update { it.copy(series = it.series + SeriesRule(channelId = ch.id, channelName = ch.name, logo = ch.logo, title = p.title)) }
         val added = expandSeries()
         return "Registrerò tutti gli episodi di ${p.title} su ${ch.name}" + if (added > 0) " ($added in programma)" else ""
@@ -275,7 +276,8 @@ class Recordings(private val app: IptvApp) {
         const val FOLDER = "registrazioni"
         const val PLAY_PREFIX = "rec:"
         const val SCHEME = "tivirec"
-        const val NO_SHARE = "Per registrare serve la share di rete: configurala in Impostazioni › Share di rete"
+        const val NO_REC_DRIVE = "Con Google Drive le registrazioni non sono attive: serve una share di rete al posto di Drive"
+        const val NO_SHARE = "Per registrare serve la share di rete: configurala in Impostazioni › Condivisione"
         private const val DAY = 24 * 3600_000L
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

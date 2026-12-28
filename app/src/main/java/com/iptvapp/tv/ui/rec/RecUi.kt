@@ -178,6 +178,8 @@ fun RecordingsContent(onPlay: (String) -> Unit, modifier: Modifier = Modifier) {
     val state by rec.state.collectAsState()
     val version by rec.libraryVersion.collectAsState()
     val share by app.shareConfig.config.collectAsState(initial = null)
+    val driveCfg by app.driveConfig.config.collectAsState(initial = null)
+    val onDrive = driveCfg?.active == true && share?.active == false
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); tick++ } }
     val library by produceState<List<RecInfo>?>(null, version, tick, share?.active, state.items.count { it.status == RecStatus.RECORDING }) {
@@ -212,10 +214,17 @@ fun RecordingsContent(onPlay: (String) -> Unit, modifier: Modifier = Modifier) {
                         scope.launch { app.settings.setRecMargins(b, a) }
                     })
                 }
-                Text(
+                if (onDrive) Column(Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.CardLarge).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Registrazioni non attive con Google Drive", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Questa TV si allinea con Google Drive, che non è adatto ai video registrati. Per registrare serve una cartella sul NAS o su un computer di casa: " +
+                            "collegala in Impostazioni › Condivisione, prenderà il posto di Drive.",
+                        style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
+                    )
+                } else Text(
                     if (share?.active == true) "Si registra dalla Guida TV (OK su un programma futuro, o tieni premuto OK) e dalla diretta (OK › Registra). " +
                         "I video vanno nella cartella \"registrazioni\" della share e li vedono tutte le TV collegate. Flussi contemporanei: quanti ne permette l'abbonamento, contando anche la visione."
-                    else "Per registrare serve la share di rete: configurala in Impostazioni › Share di rete.",
+                    else "Per registrare serve la share di rete: configurala in Impostazioni › Condivisione.",
                     style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
                 )
                 notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Primary) }
@@ -239,8 +248,9 @@ fun RecordingsContent(onPlay: (String) -> Unit, modifier: Modifier = Modifier) {
                 RecRow(r.title, r.channelName, r.logo, "Ogni passaggio su ${r.channelName}") { menu = RecMenu.Series(r.id, r.title) }
             }
         }
-        item(key = "h-saved") { Header("Registrate") }
+        if (!onDrive) item(key = "h-saved") { Header("Registrate") }
         when {
+            onDrive -> Unit
             library == null -> item(key = "load") { Text("Lettura dalla share…", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
             saved.isEmpty() -> item(key = "none") { Text("Nessuna registrazione sulla share.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
             else -> items(saved, key = { "f" + it.file }) { i ->
