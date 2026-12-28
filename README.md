@@ -121,11 +121,12 @@ Requisiti di build: JDK 17 e Android SDK (percorso in `local.properties`, `sdk.d
 
 Al primo avvio una procedura guidata accompagna nei passaggi, con una breve spiegazione per ciascuno:
 
-1. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì.
-2. **Playlist**: URL M3U oppure server, utente e password Xtream.
-3. **Copertine e trame** (facoltativo): una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
-4. **Tema e meteo** del salvaschermo.
-5. **Avvio e spegnimento**: ultimo canale all'apertura, salvaschermo, permesso per il timer di spegnimento.
+1. **Nome della TV**: la stanza o quello che vuoi, per riconoscerla fra le altre.
+2. **Share di rete** (facoltativa): una cartella sul NAS (`smb://nas/condivisa/cartella`) per allineare più TV e salvare le registrazioni. Se è già usata da un'altra TV, impostazioni e playlist arrivano da lì.
+3. **Playlist**: URL M3U oppure server, utente e password Xtream.
+4. **Copertine e trame** (facoltativo): una chiave API gratuita di [TMDB](https://www.themoviedb.org/settings/api) (e, se vuoi, di OMDb) per trame, cast e voti.
+5. **Tema e meteo** del salvaschermo.
+6. **Avvio e spegnimento**: ultimo canale all'apertura, salvaschermo, permesso per il timer di spegnimento.
 
 Tutto si può cambiare in seguito dalle Impostazioni. Appena la playlist è caricata parte un breve tutorial a fumetti, che si può rivedere da **Impostazioni › Tutorial**.
 
@@ -139,19 +140,28 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.7.5
+# 📺 OGNI TV HA IL SUO NOME, E NIENTE PIÙ DOPPIONI
+**DAI UN NOME ALLE TUE TV.** Salotto, Cucina, Camera o quello che vuoi: si sceglie al primo avvio oppure da Impostazioni › Share di rete.
+
+- **LE TV NON COMPAIONO PIÙ DUE VOLTE**: se reinstalli TiVì la TV resta la stessa e ritrova nome, impostazioni e preferiti che aveva sulla share.
+- **ELIMINA LE TV CHE NON USI PIÙ**: l'elenco mostra quando ognuna si è collegata l'ultima volta, con «Dimentica» accanto. Se togli per sbaglio una TV ancora in uso, ricompare da sola.
+- **Hai già dei doppioni?** Aggiorna tutte le TV, poi dimentica quelle con la data più vecchia: basta farlo una volta, da una TV sola.
+- **Salvaschermo**: le locandine verticali non finiscono più dietro a orologio e meteo.
+
 ### 0.7.4
 - **«CONTINUA A GUARDARE» NELLA HOME DELLA TV**: l'ultimo canale, i film e le serie iniziati compaiono anche nei launcher che mostrano questa riga. Si spegne da Impostazioni › Avvio e spegnimento.
 - **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
 - **L'audio non riparte più da solo** quando premi Home durante un canale, un film o l'anteprima della guida.
 - Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.3)</summary>
+
 ### 0.7.3
 - **IL POSTO NON SI PERDE PIÙ**: in Film, Serie TV, Live TV e Catchup, aprendo un titolo lontano nella riga e tornando indietro ti ritrovi su quel titolo. Prima la riga ripartiva dall'inizio.
 - **Guida TV**: tornando da un canale rientri nella griglia, sul canale che stavi guardando, e scendendo dalla barra in alto ritrovi la categoria in cui eri. Prima finivi su un'altra, più a sinistra.
 - Se arrivi dalla 0.7.1 o da una versione precedente e leggi «chiave diversa», **non disinstallare TiVì**: scarica l'APK e installalo sopra, come spiegato qui sotto per la 0.7.2.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.2)</summary>
 
 ### 0.7.2
 # ⚠️ NON DISINSTALLARE TIVÌ
@@ -255,8 +265,9 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 ### 0.3.1
 - **Dimentica le TV non più usate** (Impostazioni › Share di rete › Altre TV): ogni TV lascia i propri file nella cartella `sync` della share.
   - Quelle che non si collegano da 15, 30, 60 o 120 giorni (60 di base) vengono dimenticate da sole, cancellandone i file.
-  - "Dimentica ora le altre TV" le toglie subito, con conferma. Una TV dimenticata ma ancora in uso ricompare alla sua prossima sincronizzazione, senza perdere nulla.
+  - Puoi toglierne una sola con "Dimentica" o tutte insieme, con conferma. Una TV dimenticata ma ancora in uso ricompare alla sua prossima sincronizzazione, senza perdere nulla.
   - L'elenco delle altre TV mostra quando ciascuna è stata vista l'ultima volta.
+- **Nome della TV**: la stanza o quello che vuoi. Reinstallando TiVì la TV resta la stessa e ritrova il suo nome.
 
 ### 0.3.0
 - **Credenziali cifrate sulla share**: le impostazioni sincronizzate (playlist con utente e password, chiavi TMDB e OMDb) sono cifrate con AES-256. La chiave si ricava dalle credenziali della share: le TV collegate continuano a sincronizzarsi senza reinserire nulla, chi apre la cartella dal NAS non le legge.

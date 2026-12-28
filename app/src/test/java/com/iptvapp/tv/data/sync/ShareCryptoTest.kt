@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ShareCryptoTest {
     private fun cfg(user: String = "utente", password: String = "segreta", path: String = "smb://nas/condivisa/tivi") =
-        ShareConfig(path = path, username = user, password = password, enabled = true, deviceId = "tv", deviceName = "TV prova")
+        ShareConfig(path = path, username = user, password = password, enabled = true, deviceId = "tv")
 
     private val plain = """{"sources":[{"username":"abc","password":"xyz"}]}""".encodeToByteArray()
 

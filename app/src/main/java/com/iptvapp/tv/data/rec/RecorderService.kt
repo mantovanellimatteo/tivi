@@ -295,7 +295,7 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
         val info = RecInfo(
             file = rec.file!!, title = rec.title, subtitle = rec.subtitle, description = rec.description, channelName = rec.channelName,
             logo = rec.logo, start = rec.start, stop = rec.stop, bytes = bytes, complete = complete,
-            recordedBy = runBlocking { app.shareConfig.current() }.deviceName, message = message,
+            recordedBy = runBlocking { app.tv.currentName() }, message = message,
         )
         f.write(Recordings.sidecar(rec.file), Recordings.json.encodeToString(RecInfo.serializer(), info).encodeToByteArray())
     }

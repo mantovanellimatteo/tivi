@@ -52,6 +52,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     val db: AppDatabase by lazy { AppDatabase.create(this) }
     val userDb: UserDatabase by lazy { UserDatabase.create(this) }
     val epgDb: EpgDatabase by lazy { EpgDatabase.create(this) }
+    val tv: com.iptvapp.tv.data.sync.TvIdentity by lazy { com.iptvapp.tv.data.sync.TvIdentity(this) }
     val shareConfig: ShareConfigRepository by lazy { ShareConfigRepository(this) }
     val sync: SyncManager by lazy { SyncManager(this) }
     val updater: com.iptvapp.tv.data.update.Updater by lazy { com.iptvapp.tv.data.update.Updater(this) }

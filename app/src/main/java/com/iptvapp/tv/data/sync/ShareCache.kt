@@ -72,6 +72,7 @@ class ShareCache(private val app: IptvApp) {
     suspend fun publish(id: String, fetchedAt: Long, files: Map<String, File>, extra: String? = null, progress: (String) -> Unit = {}) {
         val cfg = app.shareConfig.current()
         if (!cfg.active || files.isEmpty()) return
+        val tvName = app.tv.currentName()
         val started = System.currentTimeMillis()
         runCatching {
             progress("Lascio una copia sulla share per le altre TV…")
@@ -83,7 +84,7 @@ class ShareCache(private val app: IptvApp) {
                         GZIPOutputStream(ShareCrypto.sealStream(cfg, out), 1 shl 16).use { gz -> f.inputStream().buffered(1 shl 16).use { it.copyTo(gz, 1 shl 16) } }
                     }
                 }
-                val meta = Meta(fetchedAt, cfg.deviceName, folder, files.keys.toList(), extra)
+                val meta = Meta(fetchedAt, tvName, folder, files.keys.toList(), extra)
                 val sealed = ShareCrypto.seal(cfg, json.encodeToString(Meta.serializer(), meta).encodeToByteArray())
                 write("cache/$id/meta.json", json.encodeToString(SealedMeta.serializer(), SealedMeta(sealed)).encodeToByteArray())
                 // Le versioni precedenti non servono più.
