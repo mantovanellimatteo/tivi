@@ -74,6 +74,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.iptvapp.tv.data.user.ContinueRemoval
 import com.iptvapp.tv.data.watch.ContinueCard
 import com.iptvapp.tv.data.watch.continueCards
+import com.iptvapp.tv.data.watch.loadMissingEpisodes
+import com.iptvapp.tv.data.watch.localProgress
 import com.iptvapp.tv.ui.components.CardAction
 import com.iptvapp.tv.data.user.HistoryEntity
 import com.iptvapp.tv.data.user.PlayKind
@@ -741,12 +743,20 @@ private const val UNDO_MS = 10_000L
 @Composable
 private fun rememberContinueCards(kinds: List<Int>): List<ContinueCard>? {
     val app = LocalContext.current.app
-    val flow = remember(kinds) {
+    // Appena installata l'app i punti di visione arrivano prima della playlist: quando c'è, si ricalcola.
+    val playlists by remember { app.db.content().observeStates() }.collectAsState(initial = null)
+    val flow = remember(kinds, playlists) {
         val user = app.userDb.user()
-        kotlinx.coroutines.flow.combine(user.continueWatching(kinds, 400), user.continueRemoved(), ContinueRemoval::visible)
+        kotlinx.coroutines.flow.combine(user.continueWatching(kinds, 400), user.continueRemoved()) { w, removed ->
+            ContinueRemoval.visible(localProgress(app, w), localProgress(app, removed))
+        }
     }
     val all by flow.collectAsState(initial = null)
-    return produceState<List<ContinueCard>?>(null, all) { all?.let { value = continueCards(app, it) } }.value
+    return produceState<List<ContinueCard>?>(null, all, playlists) {
+        val l = all ?: return@produceState
+        value = continueCards(app, l)
+        if (loadMissingEpisodes(app, l)) value = continueCards(app, l)
+    }.value
 }
 
 /** Live TV: gli ultimi canali guardati. */

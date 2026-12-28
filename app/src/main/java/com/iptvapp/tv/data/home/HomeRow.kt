@@ -20,6 +20,8 @@ import com.iptvapp.tv.data.settings.Source
 import com.iptvapp.tv.data.user.ContinueRemoval
 import com.iptvapp.tv.data.user.PlayKind
 import com.iptvapp.tv.data.watch.continueCards
+import com.iptvapp.tv.data.watch.loadMissingEpisodes
+import com.iptvapp.tv.data.watch.localProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -132,7 +134,10 @@ class HomeRow(private val app: IptvApp) {
                 season = null, number = null, next = false, positionMs = 0, durationMs = 0, at = h.watchedAt,
             )
         }
-        val watched = ContinueRemoval.visible(user.continueWatching(listOf(PlayKind.MOVIE, PlayKind.EPISODE), 400).first(), user.continueRemoved().first())
+        val watched = ContinueRemoval.visible(
+            localProgress(app, user.continueWatching(listOf(PlayKind.MOVIE, PlayKind.EPISODE), 400).first()), localProgress(app, user.continueRemoved().first()),
+        )
+        if (fetch) withTimeoutOrNull(30_000) { loadMissingEpisodes(app, watched) }
         val titles = continueCards(app, watched).mapNotNull { c ->
             val v = dao.vod(c.key)?.takeIf { it.sourceId == src.id && !s.isGroupHidden(it.kind, it.groupName) } ?: return@mapNotNull null
             val next = c.playId != c.p.itemId
