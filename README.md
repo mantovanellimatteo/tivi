@@ -140,6 +140,15 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.8.1b7 (beta, in prova)
+# ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA
+**FINISCI UN EPISODIO IN SALA E TROVI IL SUCCESSIVO IN CAMERA.** Prima, se sull'altra TV non avevi mai aperto quella serie, in «Continua a guardare» non compariva.
+
+- **Playlist reinserita a mano**: film e serie iniziati si ritrovano lo stesso, senza ricominciare da capo.
+- **App appena installata**: «Continua a guardare» si completa da sola quando la playlist ha finito di caricarsi.
+- **Condivisione**: se una TV non riesce a leggere le altre, l'avviso resta visibile. Prima spariva dopo poco.
+- **AGGIORNA TUTTE LE TV**: la correzione serve su ognuna.
+
 ### 0.8.1b6 (beta, in prova)
 # 📺 OGNI TV HA IL SUO NOME, E NIENTE PIÙ DOPPIONI
 **DAI UN NOME ALLE TUE TV.** Salotto, Cucina, Camera o quello che vuoi: si sceglie al primo avvio oppure da Impostazioni › Condivisione.
@@ -148,12 +157,14 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **ELIMINA LE TV CHE NON USI PIÙ**: l'elenco mostra quando ognuna si è collegata l'ultima volta, con «Dimentica» accanto. Se togli per sbaglio una TV ancora in uso, ricompare da sola.
 - **Hai già dei doppioni?** Aggiorna tutte le TV, poi dimentica quelle con la data più vecchia: basta farlo una volta, da una TV sola.
 
-### 0.8b6 (beta, in prova)
-# ☁️ GOOGLE DRIVE È APERTO A TUTTI
-**NON SERVE PIÙ L'INVITO.** Se non hai un NAS, tieni allineate le tue TV con un account Google qualsiasi: si collega da Impostazioni › Condivisione.
+### 0.7.6
+# ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA
+**FINISCI UN EPISODIO IN SALA E TROVI IL SUCCESSIVO IN CAMERA.** Prima, se sull'altra TV non avevi mai aperto quella serie, in «Continua a guardare» non compariva.
 
-- **Avevi già collegato Drive?** Se ti chiede di nuovo l'accesso, ricollegalo: dovrebbe bastare una volta, senza più rifarlo ogni 7 giorni.
-- **Salvaschermo**: le locandine verticali non finiscono più dietro a orologio e meteo.
+- **Playlist reinserita a mano**: film e serie iniziati si ritrovano lo stesso, senza ricominciare da capo.
+- **App appena installata**: «Continua a guardare» si completa da sola quando la playlist ha finito di caricarsi.
+- **Condivisione**: se una TV non riesce a leggere le altre, l'avviso resta visibile. Prima spariva dopo poco.
+- **AGGIORNA TUTTE LE TV**: la correzione serve su ognuna.
 
 ### 0.7.5
 # 📺 OGNI TV HA IL SUO NOME, E NIENTE PIÙ DOPPIONI
@@ -164,14 +175,21 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **Hai già dei doppioni?** Aggiorna tutte le TV, poi dimentica quelle con la data più vecchia: basta farlo una volta, da una TV sola.
 - **Salvaschermo**: le locandine verticali non finiscono più dietro a orologio e meteo.
 
+<details>
+<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.4)</summary>
+
+### 0.8b6 (beta, in prova)
+# ☁️ GOOGLE DRIVE È APERTO A TUTTI
+**NON SERVE PIÙ L'INVITO.** Se non hai un NAS, tieni allineate le tue TV con un account Google qualsiasi: si collega da Impostazioni › Condivisione.
+
+- **Avevi già collegato Drive?** Se ti chiede di nuovo l'accesso, ricollegalo: dovrebbe bastare una volta, senza più rifarlo ogni 7 giorni.
+- **Salvaschermo**: le locandine verticali non finiscono più dietro a orologio e meteo.
+
 ### 0.7.4
 - **«CONTINUA A GUARDARE» NELLA HOME DELLA TV**: l'ultimo canale, i film e le serie iniziati compaiono anche nei launcher che mostrano questa riga. Si spegne da Impostazioni › Avvio e spegnimento.
 - **Grafica più leggibile**: nella guida i programmi in onda risaltano, le scritte piccole sono più grandi e la locandina nella scheda è intera.
 - **L'audio non riparte più da solo** quando premi Home durante un canale, un film o l'anteprima della guida.
 - Il menu in alto non perde più la selezione premendo ▼ subito dopo aver cambiato sezione.
-
-<details>
-<summary><b>Versioni precedenti</b> (0.2.0 – 0.7.3)</summary>
 
 ### 0.8b5 (beta, in prova)
 # ☁️ LE TUE TV ALLINEATE ANCHE SENZA NAS

@@ -136,6 +136,8 @@ class SyncManager(private val app: IptvApp) {
         private val _status = MutableStateFlow(Status())
         val status: StateFlow<Status> = _status
         private val mutex = Mutex()
+        /** Perché l'ultima lettura delle altre TV è fallita: pubblicare i propri file non basta a dire che va tutto bene. */
+        private var readError: String? = null
 
         suspend fun syncNow(): Result<Unit> = mutex.withLock {
             val cfg = target() ?: run { _status.value = Status(); return Result.success(Unit) }
@@ -194,10 +196,12 @@ class SyncManager(private val app: IptvApp) {
                     cfg.join()
                 }
             }.onSuccess {
+                readError = null
                 _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis())
             }.onFailure { e ->
+                readError = e.message ?: "Errore sconosciuto"
                 Log.w(TAG, "Sincronizzazione non riuscita: ${e.message}")
-                _status.value = _status.value.copy(state = State.ERROR, message = e.message ?: "Errore sconosciuto")
+                _status.value = _status.value.copy(state = State.ERROR, message = readError)
             }
         }
 
@@ -248,7 +252,11 @@ class SyncManager(private val app: IptvApp) {
         private suspend fun publish(settings: Boolean, progress: Boolean) = mutex.withLock {
             val cfg = target()?.takeIf { it.joined } ?: return@withLock
             runCatching { writeOwn(cfg, settings, progress) }
-                .onSuccess { _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis()) }
+                .onSuccess {
+                    val failed = readError
+                    _status.value = if (failed == null) _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis())
+                    else _status.value.copy(state = State.ERROR, message = "Le novità delle altre TV non sono arrivate: $failed")
+                }
                 .onFailure { e ->
                     Log.w(TAG, "Pubblicazione non riuscita: ${e.message}")
                     _status.value = _status.value.copy(state = State.ERROR, message = e.message)
@@ -298,13 +306,15 @@ class SyncManager(private val app: IptvApp) {
         if (remote.isEmpty()) return
         val dao = app.userDb.user()
         val newest = remote.groupBy { it.itemId }.mapValues { (_, l) -> l.maxBy { it.updatedAt } }
-        val local = dao.progressFor(newest.keys.toList()).associateBy { it.itemId }
+        val local = newest.keys.chunked(500).flatMap { dao.progressFor(it) } // fino ad Android 10 SQLite accetta 999 valori per volta
+            .associateBy { it.itemId }
         var n = 0
         for ((id, item) in newest) {
             val l = local[id]
             if (l == null || item.updatedAt > l.updatedAt) { dao.upsertProgress(item.toEntity()); n++ }
         }
         if (n > 0) Log.i(TAG, "Punti di visione aggiornati da altre TV: $n")
+        com.iptvapp.tv.data.watch.localProgress(app, dao.recentProgress(MAX_ITEMS))
     }
 
     companion object {
