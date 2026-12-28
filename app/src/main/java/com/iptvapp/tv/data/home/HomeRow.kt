@@ -114,7 +114,7 @@ class HomeRow(private val app: IptvApp) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !supported(app)) return
         withContext(Dispatchers.IO) {
             lock.withLock {
-                try { apply(items(fetch)) } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "Riga della Home non aggiornata: ${e.javaClass.simpleName}") }
+                try { apply(items(fetch)) } catch (e: CancellationException) { throw e } catch (e: Exception) { com.iptvapp.tv.data.diag.EventLog.w(TAG, "Riga della Home non aggiornata: ${e.javaClass.simpleName}") }
             }
         }
     }

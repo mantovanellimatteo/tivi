@@ -140,6 +140,15 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.8.1b8 (beta, in prova)
+# 🩺 QUALCOSA NON VA? MANDA UN RAPPORTO DALLA TV
+**IMPOSTAZIONI › INFORMAZIONI › DIAGNOSTICA**: scegli che cosa non funziona, aggiungi due parole se vuoi, e il rapporto arriva per email a chi sviluppa TiVì.
+
+- **Un codice di 4 caratteri**: compare a invio riuscito. Comunicalo a chi ti aiuta, così trova subito il tuo rapporto.
+- **PARTE SOLO SE LO INVII TU**: niente viene mandato da solo, e prima c'è sempre una conferma.
+- **Che cosa contiene**: modello e nome della TV, stato di playlist, guida e condivisione, **I TITOLI VISTI DI RECENTE, ANCHE SULLE ALTRE TV COLLEGATE**, e gli ultimi eventi dell'app. Password, chiavi e indirizzi di playlist e NAS vengono tolti prima. I dettagli sono nell'[informativa](https://www.mantovanelli.org/tivi/privacy.html#diagnostica).
+- **Senza email**: «Apri dal telefono» mostra un codice QR per scaricare o copiare il rapporto dalla stessa rete Wi-Fi.
+
 ### 0.8.1b7 (beta, in prova)
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA
 **FINISCI UN EPISODIO IN SALA E TROVI IL SUCCESSIVO IN CAMERA.** Prima, se sull'altra TV non avevi mai aperto quella serie, in «Continua a guardare» non compariva.
@@ -148,14 +157,6 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 - **App appena installata**: «Continua a guardare» si completa da sola quando la playlist ha finito di caricarsi.
 - **Condivisione**: se una TV non riesce a leggere le altre, l'avviso resta visibile. Prima spariva dopo poco.
 - **AGGIORNA TUTTE LE TV**: la correzione serve su ognuna.
-
-### 0.8.1b6 (beta, in prova)
-# 📺 OGNI TV HA IL SUO NOME, E NIENTE PIÙ DOPPIONI
-**DAI UN NOME ALLE TUE TV.** Salotto, Cucina, Camera o quello che vuoi: si sceglie al primo avvio oppure da Impostazioni › Condivisione.
-
-- **LE TV NON COMPAIONO PIÙ DUE VOLTE**: se reinstalli TiVì, o scolleghi e ricolleghi Google Drive, la TV resta la stessa e ritrova nome, impostazioni e preferiti che aveva sulla share o su Google Drive.
-- **ELIMINA LE TV CHE NON USI PIÙ**: l'elenco mostra quando ognuna si è collegata l'ultima volta, con «Dimentica» accanto. Se togli per sbaglio una TV ancora in uso, ricompare da sola.
-- **Hai già dei doppioni?** Aggiorna tutte le TV, poi dimentica quelle con la data più vecchia: basta farlo una volta, da una TV sola.
 
 ### 0.7.6
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA
@@ -177,6 +178,14 @@ Le ultime due versioni; le precedenti sono raccolte più in basso. Gli APK sono 
 
 <details>
 <summary><b>Versioni precedenti</b> (0.2.0 – 0.7.4)</summary>
+
+### 0.8.1b6 (beta, in prova)
+# 📺 OGNI TV HA IL SUO NOME, E NIENTE PIÙ DOPPIONI
+**DAI UN NOME ALLE TUE TV.** Salotto, Cucina, Camera o quello che vuoi: si sceglie al primo avvio oppure da Impostazioni › Condivisione.
+
+- **LE TV NON COMPAIONO PIÙ DUE VOLTE**: se reinstalli TiVì, o scolleghi e ricolleghi Google Drive, la TV resta la stessa e ritrova nome, impostazioni e preferiti che aveva sulla share o su Google Drive.
+- **ELIMINA LE TV CHE NON USI PIÙ**: l'elenco mostra quando ognuna si è collegata l'ultima volta, con «Dimentica» accanto. Se togli per sbaglio una TV ancora in uso, ricompare da sola.
+- **Hai già dei doppioni?** Aggiorna tutte le TV, poi dimentica quelle con la data più vecchia: basta farlo una volta, da una TV sola.
 
 ### 0.8b6 (beta, in prova)
 # ☁️ GOOGLE DRIVE È APERTO A TUTTI

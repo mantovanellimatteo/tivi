@@ -56,7 +56,7 @@ class MetaRepository(private val app: IptvApp) {
         val tv = v.kind == ContentKind.SERIES
         var m = MetaEntity(key = v.id, fetchedAt = System.currentTimeMillis(), tmdbId = v.tmdbId)
         runCatching { provider(v) }.onSuccess { p -> if (p != null) m = p.copy(tmdbId = p.tmdbId ?: v.tmdbId) }
-            .onFailure { Log.w(TAG, "Info dal provider non disponibili: ${it.message}") }
+            .onFailure { com.iptvapp.tv.data.diag.EventLog.w(TAG, "Info dal provider non disponibili: ${it.message}") }
 
         val key = tmdbKey()
         if (key.isNotBlank()) {
@@ -78,10 +78,10 @@ class MetaRepository(private val app: IptvApp) {
                 }
                 m = m.copy(tmdbTried = true)
             } catch (e: TmdbClient.AuthException) {
-                Log.w(TAG, "Chiave TMDB rifiutata")
+                com.iptvapp.tv.data.diag.EventLog.w(TAG, "Chiave TMDB rifiutata")
             } catch (e: IOException) {
                 // Rete assente o TMDB irraggiungibile: meglio la vecchia scheda completa che una parziale.
-                Log.w(TAG, "TMDB non raggiungibile: ${e.message}")
+                com.iptvapp.tv.data.diag.EventLog.w(TAG, "TMDB non raggiungibile: ${e.message}")
                 if (old != null) return old
             }
         }
@@ -91,7 +91,7 @@ class MetaRepository(private val app: IptvApp) {
         if (omdb.isNotBlank() && imdb != null) {
             runCatching { OmdbClient(app.http, omdb).ratings(imdb) }
                 .onSuccess { r -> if (r != null) m = m.copy(imdbRating = r.imdb, rtRating = r.rottenTomatoes) }
-                .onFailure { Log.w(TAG, "OMDb: ${it.message}") }
+                .onFailure { com.iptvapp.tv.data.diag.EventLog.w(TAG, "OMDb: ${it.message}") }
         }
         dao.upsert(m)
         return m

@@ -1,6 +1,6 @@
 package com.iptvapp.tv.data.epg
 
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import android.util.Xml
 import androidx.room.withTransaction
 import com.iptvapp.tv.data.db.ChannelEntity

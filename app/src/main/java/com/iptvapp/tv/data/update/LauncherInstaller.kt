@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import com.iptvapp.tv.BuildConfig
 import com.iptvapp.tv.IptvApp
 import com.iptvapp.tv.data.home.Suite

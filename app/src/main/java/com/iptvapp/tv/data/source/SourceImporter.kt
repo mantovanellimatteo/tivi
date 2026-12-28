@@ -63,7 +63,7 @@ class SourceImporter(
                         runCatching { importXtream(source.copy(url = xt.server, username = xt.username, password = xt.password), progress, cacheId(source)) }
                             .getOrElse { e ->
                                 if (e is kotlinx.coroutines.CancellationException) throw e
-                                android.util.Log.w(TAG, "Dati Xtream non scaricati (${e.javaClass.simpleName}: ${e.message}): si usa la playlist M3U")
+                                com.iptvapp.tv.data.diag.EventLog.w(TAG, "Dati Xtream non scaricati (${e.javaClass.simpleName}: ${e.message}): si usa la playlist M3U")
                                 // La playlist M3U di questi server spesso non indica la guida: senza, la guida
                                 // smetterebbe di aggiornarsi. Si usa quella del server Xtream.
                                 withXtreamEpg(source, importM3u(source, progress))
@@ -469,7 +469,7 @@ class SourceImporter(
             dao.insertGroups(g)
             indexes?.forEach(sql::execSQL)
             sql.execSQL("PRAGMA cache_size = -2000")
-            android.util.Log.i(
+            com.iptvapp.tv.data.diag.EventLog.i(
                 TAG, "Contenuti salvati in ${System.currentTimeMillis() - started} ms: $written righe scritte, $gone versioni vecchie tolte, $unchanged uguali" +
                     if (indexes != null) " (indici rifatti)" else "",
             )

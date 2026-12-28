@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.InstallMobile
@@ -66,6 +67,8 @@ fun InfoPanel(focusAction: Boolean = false) {
     LaunchedEffect(resumed, canInstall) { if (st is State.Ready && canInstall) updater.install() }
 
     val beta by updater.beta.collectAsState()
+    var diagnostics by remember { mutableStateOf(false) }
+    if (diagnostics) DiagnosticsPanel(onBack = { diagnostics = false })
     val action = remember { FocusRequester() }
     // Si entra sempre dal pulsante principale: per geometria toccherebbe all'interruttore delle beta.
     Column(Modifier.focusProperties { enter = { action } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,6 +126,7 @@ fun InfoPanel(focusAction: Boolean = false) {
         if (context.app.launcherInstaller.supported) LauncherCard(resumed, canInstall)
 
         SourcesStatus()
+        PillButton("Diagnostica", Icons.Rounded.BugReport, onClick = { diagnostics = true })
 
         val notes = when (val s = st) {
             is State.Available -> s.info.notes

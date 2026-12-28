@@ -1,6 +1,6 @@
 package com.iptvapp.tv.data.sync
 
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import com.iptvapp.tv.IptvApp
 import com.iptvapp.tv.data.settings.AppSettings
 import com.iptvapp.tv.data.settings.mergeLauncher
@@ -39,6 +39,9 @@ class SyncManager(private val app: IptvApp) {
         val devices: List<Device> = emptyList(),
         /** TV i cui file non si possono decifrare (hanno un'altra chiave). */
         val warning: String? = null,
+        /** Ultima volta che si sono lette le altre TV e che si sono scritti i file di questa. */
+        val lastRead: Long = 0,
+        val lastWrite: Long = 0,
     )
     enum class State { OFF, SYNCING, OK, ERROR }
 
@@ -186,7 +189,7 @@ class SyncManager(private val app: IptvApp) {
                 }.let { (others, remoteProgress, devices) ->
                     applySettings(others.map { it.settings })
                     applyProgress(remoteProgress.flatMap { it.items })
-                    _status.value = _status.value.copy(devices = devices, warning = warning)
+                    _status.value = _status.value.copy(devices = devices, warning = warning, lastRead = System.currentTimeMillis())
                 }
                 oldName?.let { app.tv.recoverName(it) }
                 writeOwn(cfg, settings = true, progress = true)
@@ -284,6 +287,7 @@ class SyncManager(private val app: IptvApp) {
                 }
                 p?.let { write("progress-${cfg.deviceId}.json", if (sealProgress) sealed(it) else it) }
             }
+            _status.value = _status.value.copy(lastWrite = System.currentTimeMillis())
             Log.i(TAG, "Pubblicato su ${cfg.label}: ${listOfNotNull(s?.let { "impostazioni" }, p?.let { "punti di visione" }).joinToString(" e ")}")
         }
     }

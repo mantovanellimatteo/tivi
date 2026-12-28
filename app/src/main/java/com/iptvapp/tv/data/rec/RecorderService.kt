@@ -11,7 +11,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import com.iptvapp.tv.IptvApp
 import com.iptvapp.tv.R
 import com.iptvapp.tv.app

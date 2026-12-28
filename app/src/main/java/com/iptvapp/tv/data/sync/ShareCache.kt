@@ -1,6 +1,6 @@
 package com.iptvapp.tv.data.sync
 
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import com.iptvapp.tv.IptvApp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

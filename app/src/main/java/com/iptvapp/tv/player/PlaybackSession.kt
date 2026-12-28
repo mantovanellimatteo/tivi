@@ -1,7 +1,7 @@
 package com.iptvapp.tv.player
 
 import android.os.SystemClock
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

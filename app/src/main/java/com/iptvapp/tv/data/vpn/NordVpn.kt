@@ -9,7 +9,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.SystemClock
-import android.util.Log
+import com.iptvapp.tv.data.diag.EventLog as Log
 import com.iptvapp.tv.IptvApp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

@@ -98,11 +98,13 @@ ${fieldsHtml ?: sourceFields}
 <label>Nome (facoltativo)</label><input name="name">
 """
 
-    private fun localIp(): String? = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint } // non l'indirizzo della VPN
-            .flatMap { it.inetAddresses.toList() }
-            .filterIsInstance<Inet4Address>()
-            .firstOrNull { it.isSiteLocalAddress }?.hostAddress
-    }.getOrNull()
+    companion object {
+        fun localIp(): String? = runCatching {
+            NetworkInterface.getNetworkInterfaces().toList()
+                .filter { it.isUp && !it.isLoopback && !it.isPointToPoint } // non l'indirizzo della VPN
+                .flatMap { it.inetAddresses.toList() }
+                .filterIsInstance<Inet4Address>()
+                .firstOrNull { it.isSiteLocalAddress }?.hostAddress
+        }.getOrNull()
+    }
 }

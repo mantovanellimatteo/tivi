@@ -94,6 +94,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        com.iptvapp.tv.data.diag.EventLog.start(this)
         settingsState // inizia subito a leggere le impostazioni
         sync.start() // impostazioni e punti di visione dalla share (se configurata)
         homeRow.start()
