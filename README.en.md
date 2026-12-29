@@ -1,42 +1,49 @@
 <p align="center"><a href="README.md">🇮🇹 Italiano</a> &nbsp;·&nbsp; <b>🇬🇧 English</b></p>
 
 <p align="center">
-  <img src="docs/readme/copertina.webp" width="100%" alt="TiVì: your IPTV, as beautiful as real TV. Live channels, guide, films and series in one app for Google TV and Android TV">
+  <img src="docs/readme/en/copertina.webp" width="100%" alt="TiVì: your IPTV, as good as real TV. Live channels, guide, films and series in one app for Google TV and Android TV">
 </p>
 
 <p align="center"><b>The IPTV app for Google TV and Android TV, in English and Italian.</b><br>You bring your M3U or Xtream Codes playlist, TiVì does the rest.</p>
 
-<p align="center"><a href="../../releases/latest"><b>Download the APK</b></a> · <a href="#installing">Installing</a> · <a href="#news">What's new</a> · <a href="https://github.com/mantovanellimatteo/tivi/releases">Beta versions</a></p>
+<p align="center">
+  <a href="https://github.com/mantovanellimatteo/tivi/releases"><img src="docs/readme/en/p-scarica.webp" height="40" alt="Download the APK"></a>
+  <a href="#installing"><img src="docs/readme/en/p-installa.webp" height="40" alt="Installing"></a>
+  <a href="#news"><img src="docs/readme/en/p-novita.webp" height="40" alt="What's new"></a>
+  <a href="https://github.com/mantovanellimatteo/tivi/releases"><img src="docs/readme/en/p-beta.webp" height="40" alt="Beta versions"></a>
+</p>
 
 <p align="center">📖 <a href="docs/en/guide.md"><b>Guide</b></a> · <a href="docs/en/troubleshooting.md">Troubleshooting</a> · 🌐 <a href="https://www.mantovanelli.org/tivi/en/">TiVì's page</a> · <a href="https://www.mantovanelli.org/tivi/en/privacy.html">Privacy</a></p>
 
 > [!NOTE]
-> **The English interface is in the beta versions.** The stable version is still in Italian only. Pictures and screenshots on this page show the Italian interface.
+> **The English interface is in the beta versions.** The stable version is still in Italian only. The TV screens in the pictures show the Italian interface.
 
-**3.2 MB · Seven themes · Android 7.1 and up · No ads, no account · Passwords encrypted with AES-256 on your share**
+<p align="center">
+  <img src="docs/readme/en/numeri.webp" width="100%" alt="3.2 MB. Seven themes. Android 7.1 and up. No ads, no account. Passwords encrypted with AES-256 on your share">
+</p>
 
 ---
 
 ## <img src="docs/readme/i-perche.webp" width="30" align="top" alt=""> Why TiVì
 
-<img src="docs/readme/film-e-serie.webp" width="100%" alt="Films and series: plots, ratings, cast and trailers, and picking up where you left off">
+<img src="docs/readme/en/film-e-serie.webp" width="100%" alt="Films and series: plots, ratings, cast and trailers, and picking up where you left off">
 
 - **For you, really**: continue watching (the next episode too), a title picked for you, your channels, new episodes of the series you follow and “Because you watched…”.
 - **Films and series** with pages from TMDB, a **Watchlist**, and seasons and episodes one ▼ away in the player.
 
-<img src="docs/readme/live-tv.webp" width="100%" alt="Live TV and guide: changing channel, guide with live preview and programmes that have already aired">
+<img src="docs/readme/en/live-tv.webp" width="100%" alt="Live TV and guide: changing channel, guide with live preview and programmes that have already aired">
 
 - **Live TV** with quick zapping and panels. On opening, the last channel you watched resumes, like turning on a TV.
 - **TV guide** as a grid, with live preview and group tabs, and **Catchup** to watch past programmes.
 - **Reminders** when a programme is about to start, and **recordings**: from live TV, scheduled (even with the TV on standby) or of a whole series.
 
-<img src="docs/readme/piu-tv.webp" width="100%" alt="On all your TVs: settings, favourites and watch progress in sync through a folder on your NAS">
+<img src="docs/readme/en/piu-tv.webp" width="100%" alt="On all your TVs: settings, favourites and watch progress in sync through a folder on your NAS">
 
 - **Sync between TVs** through a shared folder (SMB) on your NAS: settings, watch progress and recordings, with playlists and keys encrypted.
 - **Shared playlist and guide**: one TV downloads them, the others copy them from there.
 - **Google Drive, if you don't have a NAS** (in the **beta version**): settings, playlists, favourites and watch progress move from one TV to another with the same Google account, encrypted. It's an alternative to the share and doesn't allow recordings.
 
-<img src="docs/readme/temi.webp" width="100%" alt="Seven themes, including Glass and Christmas with snow">
+<img src="docs/readme/en/temi.webp" width="100%" alt="Seven themes, including Glass and Christmas with snow">
 
 - **Seven themes**, including **Glass**, with transparent menus and the screen blurred behind them, and **Christmas**, with a light snowfall.
 
@@ -44,7 +51,7 @@
 
 ## <img src="docs/readme/i-launcher.webp" width="30" align="top" alt=""> TiVì Launcher
 
-<a href="https://github.com/mantovanellimatteo/tivi-launcher"><img src="docs/readme/launcher.webp" width="100%" alt="TiVì and TiVì Launcher: two apps, one experience. The TV's home screen with your channels, the same theme and the same settings"></a>
+<a href="https://github.com/mantovanellimatteo/tivi-launcher"><img src="docs/readme/en/launcher.webp" width="100%" alt="TiVì and TiVì Launcher: two apps, one experience. The TV's home screen with your channels, the same theme and the same settings"></a>
 
 **Two apps, one experience.** [**TiVì Launcher**](https://github.com/mantovanellimatteo/tivi-launcher), available with the **beta version**, is the TV home screen that works hand in hand with TiVì.
 
