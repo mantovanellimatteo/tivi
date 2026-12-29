@@ -152,6 +152,8 @@ Channel, group and programme names stay as they are in your playlist and guide. 
 
 TiVì looks for new versions at startup, at most twice a day. When there is one, an arrow appears at the top right: press it and choose “Download and install”. The first time, Android asks you to allow TiVì to install apps.
 
+After an update the **What's new (beta)** button, at the top right, opens the release notes. It goes away once you've read them, or after 3 days; you'll find them again in **Settings › About**.
+
 **Receive beta versions**, in **Settings › About**, brings features still being tested ahead of time. It applies to that TV only. If you turn it off, the beta stays installed until the next stable version.
 
 > [!WARNING]

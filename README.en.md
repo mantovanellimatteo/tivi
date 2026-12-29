@@ -1,8 +1,8 @@
+<p align="center"><a href="README.md">🇮🇹 Italiano</a> &nbsp;·&nbsp; <b>🇬🇧 English</b></p>
+
 <p align="center">
   <img src="docs/readme/copertina.webp" width="100%" alt="TiVì: your IPTV, as beautiful as real TV. Live channels, guide, films and series in one app for Google TV and Android TV">
 </p>
-
-<p align="center"><a href="README.md">🇮🇹 Italiano</a> · <b>🇬🇧 English</b></p>
 
 <p align="center"><b>The IPTV app for Google TV and Android TV, in English and Italian.</b><br>You bring your M3U or Xtream Codes playlist, TiVì does the rest.</p>
 
@@ -119,6 +119,17 @@ The app contains no personal data: playlists, keys and share are entered in the 
 <a id="news"></a>
 
 ## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> What's new
+
+### 0.9b1 (beta, being tested)
+# 🌍 TIVÌ NOW SPEAKS ENGLISH
+**CHOOSE THE LANGUAGE IN SETTINGS › APPEARANCE** (in Italian: Impostazioni › Aspetto). Menus, tutorial, first setup and phone pages are in Italian and English.
+
+- **NEW INSTALLATIONS FOLLOW THE TV'S LANGUAGE**: Italian if the TV is in Italian, English otherwise. If you update, TiVì stays in Italian until you choose.
+- **Each TV has its own language**: changing it in one room doesn't change it in the others.
+- **Plots, genres and trailers** follow the language you choose. Channel and programme names stay as they are in your playlist.
+- **English subtitles** can now be chosen in Settings › Playback.
+- **“WHAT'S NEW” BUTTON**: after an update it appears at the top right and opens these notes. It goes away once you've read them, and you can find them again in Settings › About.
+- **TOWARDS 1.0**: this is the dress rehearsal. If something isn't working, send a report from Settings › About › Diagnostics.
 
 The notes for each version are in the [Releases](https://github.com/mantovanellimatteo/tivi/releases). The full history up to now is in the [CHANGELOG](CHANGELOG.md), in Italian.
 

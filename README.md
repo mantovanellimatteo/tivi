@@ -1,3 +1,5 @@
+<p align="center"><b>🇮🇹 Italiano</b> &nbsp;·&nbsp; <a href="README.en.md">🇬🇧 English</a></p>
+
 <p align="center">
   <img src="docs/readme/copertina.webp" width="100%" alt="TiVì: la tua IPTV, bella come una vera TV. Dirette, guida, film e serie in un'unica app per Google TV e Android TV">
 </p>
@@ -8,8 +10,6 @@
   <a href="#novita"><img src="docs/readme/p-novita.webp" height="40" alt="Novità"></a>
   <a href="https://github.com/mantovanellimatteo/tivi/releases"><img src="docs/readme/p-beta.webp" height="40" alt="Versioni beta"></a>
 </p>
-
-<p align="center"><b>🇮🇹 Italiano</b> · <a href="README.en.md">🇬🇧 English</a></p>
 
 <p align="center"><b>L'app IPTV in italiano e in inglese per Google TV e Android TV.</b><br>Porti la tua playlist M3U o Xtream Codes, al resto pensa TiVì.</p>
 
@@ -126,6 +126,17 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.9b1 (beta, in prova)
+# 🌍 TIVÌ PARLA ANCHE INGLESE
+**SCEGLI LA LINGUA IN IMPOSTAZIONI › ASPETTO.** Menu, guida ai tasti, procedura iniziale e pagine da telefono sono in italiano e in inglese.
+
+- **PER CHI AGGIORNA NON CAMBIA NIENTE**: TiVì resta in italiano finché non scegli altro. Playlist, preferiti e punti di visione restano dove sono.
+- **Ogni TV ha la sua lingua**: cambiarla in una stanza non la cambia nelle altre.
+- **Trame, generi e trailer** seguono la lingua scelta. I nomi di canali e programmi restano quelli della tua playlist.
+- **Sottotitoli in inglese**: ora si possono scegliere in Impostazioni › Riproduzione.
+- **PILLOLA «NOVITÀ»**: dopo un aggiornamento compare in alto a destra e apre queste note. Sparisce dopo averle lette, e le ritrovi in Impostazioni › Informazioni.
+- **VERSO LA 1.0**: questa è la prova generale. Se qualcosa non va, manda un rapporto da Impostazioni › Informazioni › Diagnostica.
+
 ### 0.8.1b8 (beta, in prova)
 # 🩺 QUALCOSA NON VA? MANDA UN RAPPORTO DALLA TV
 **IMPOSTAZIONI › INFORMAZIONI › DIAGNOSTICA**: scegli che cosa non funziona, aggiungi due parole se vuoi, e il rapporto arriva per email a chi sviluppa TiVì.
@@ -134,15 +145,6 @@ Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.
 - **PARTE SOLO SE LO INVII TU**: niente viene mandato da solo, e prima c'è sempre una conferma.
 - **Che cosa contiene**: modello e nome della TV, stato di playlist, guida e condivisione, **I TITOLI VISTI DI RECENTE, ANCHE SULLE ALTRE TV COLLEGATE**, e gli ultimi eventi dell'app. Password, chiavi e indirizzi di playlist e NAS vengono tolti prima. I dettagli sono nell'[informativa](https://www.mantovanelli.org/tivi/privacy.html#diagnostica).
 - **Senza email**: «Apri dal telefono» mostra un codice QR per scaricare o copiare il rapporto dalla stessa rete Wi-Fi.
-
-### 0.8.1b7 (beta, in prova)
-# ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA
-**FINISCI UN EPISODIO IN SALA E TROVI IL SUCCESSIVO IN CAMERA.** Prima, se sull'altra TV non avevi mai aperto quella serie, in «Continua a guardare» non compariva.
-
-- **Playlist reinserita a mano**: film e serie iniziati si ritrovano lo stesso, senza ricominciare da capo.
-- **App appena installata**: «Continua a guardare» si completa da sola quando la playlist ha finito di caricarsi.
-- **Condivisione**: se una TV non riesce a leggere le altre, l'avviso resta visibile. Prima spariva dopo poco.
-- **AGGIORNA TUTTE LE TV**: la correzione serve su ognuna.
 
 ### 0.7.6
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA

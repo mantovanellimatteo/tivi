@@ -152,6 +152,8 @@ Nomi di canali, gruppi e programmi restano quelli della playlist e della guida. 
 
 TiVì cerca nuove versioni all'avvio, al massimo due volte al giorno. Quando ce n'è una compare una freccia in alto a destra: premila e scegli «Scarica e installa». La prima volta Android chiede di consentire a TiVì l'installazione di app.
 
+Dopo un aggiornamento la pillola **Novità (beta)**, in alto a destra, apre le note della versione. Sparisce dopo averle lette, o dopo 3 giorni; le ritrovi in **Impostazioni › Informazioni**.
+
 **Ricevi le versioni beta**, in **Impostazioni › Informazioni**, porta in anticipo le funzioni ancora in prova. Vale solo per quella TV. Se lo spegni, la beta resta installata fino alla prossima versione stabile.
 
 > [!WARNING]

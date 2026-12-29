@@ -52,7 +52,7 @@ Text in the code is in Italian and is the key: `tr("Passo {0} di {1}", step, tot
 
 **Never use `tr` on anything that is saved or compared** (groups, ids, file names on the share): it would change with the language.
 
-To add a language, add its file and its entry in [`Lang`](../../app/src/main/java/com/iptvapp/tv/i18n/Lang.kt).
+To add a language, add its file and its entry in [`Lang`](https://github.com/mantovanellimatteo/tivi/blob/beta/app/src/main/java/com/iptvapp/tv/i18n/Lang.kt).
 
 ## Tests
 

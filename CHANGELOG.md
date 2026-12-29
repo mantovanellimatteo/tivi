@@ -2,6 +2,17 @@
 
 Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases). Le versioni con la «b» sono beta: si ricevono da **Impostazioni › Informazioni › Ricevi le versioni beta**.
 
+## 0.9b1 (beta, in prova)
+### 🌍 TIVÌ PARLA ANCHE INGLESE
+**SCEGLI LA LINGUA IN IMPOSTAZIONI › ASPETTO.** Menu, guida ai tasti, procedura iniziale e pagine da telefono sono in italiano e in inglese.
+
+- **PER CHI AGGIORNA NON CAMBIA NIENTE**: TiVì resta in italiano finché non scegli altro. Playlist, preferiti e punti di visione restano dove sono.
+- **Ogni TV ha la sua lingua**: cambiarla in una stanza non la cambia nelle altre.
+- **Trame, generi e trailer** seguono la lingua scelta. I nomi di canali e programmi restano quelli della tua playlist.
+- **Sottotitoli in inglese**: ora si possono scegliere in Impostazioni › Riproduzione.
+- **PILLOLA «NOVITÀ»**: dopo un aggiornamento compare in alto a destra e apre queste note. Sparisce dopo averle lette, e le ritrovi in Impostazioni › Informazioni.
+- **VERSO LA 1.0**: questa è la prova generale. Se qualcosa non va, manda un rapporto da Impostazioni › Informazioni › Diagnostica.
+
 ## 0.8.1b8 (beta, in prova)
 ### 🩺 QUALCOSA NON VA? MANDA UN RAPPORTO DALLA TV
 **IMPOSTAZIONI › INFORMAZIONI › DIAGNOSTICA**: scegli che cosa non funziona, aggiungi due parole se vuoi, e il rapporto arriva per email a chi sviluppa TiVì.

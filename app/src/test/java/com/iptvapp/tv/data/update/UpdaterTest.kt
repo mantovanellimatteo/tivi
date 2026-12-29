@@ -11,6 +11,8 @@ class UpdaterTest {
         assertTrue(Updater.compareVersions("0.2.10", "0.2.9") > 0)
         assertTrue(Updater.compareVersions("0.3", "0.2.9") > 0)
         assertEquals(0, Updater.compareVersions("0.2.0", "0.2"))
+        // Verso la 1.0: ogni versione in uso deve vedere la successiva.
+        listOf("0.7.6", "0.8.1b8", "0.9b1", "0.9b2", "1.0", "1.0.1").zipWithNext { old, new -> assertTrue("$old → $new", Updater.compareVersions(new, old) > 0) }
         assertTrue(Updater.compareVersions("0.2.2", "0.2.2-test") == 0)
         assertTrue(Updater.compareVersions("0.2.1", "0.2.2") < 0)
     }

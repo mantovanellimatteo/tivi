@@ -52,7 +52,7 @@ I testi nel codice sono in italiano e fanno da chiave: `tr("Passo {0} di {1}", p
 
 **Mai `tr` su ciò che si salva o si confronta** (gruppi, id, nomi dei file sulla share): cambierebbe con la lingua.
 
-Per aggiungere una lingua servono il suo file e la sua voce in [`Lang`](../app/src/main/java/com/iptvapp/tv/i18n/Lang.kt).
+Per aggiungere una lingua servono il suo file e la sua voce in [`Lang`](https://github.com/mantovanellimatteo/tivi/blob/beta/app/src/main/java/com/iptvapp/tv/i18n/Lang.kt).
 
 ## Test
 
