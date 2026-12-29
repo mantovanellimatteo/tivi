@@ -50,6 +50,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
 
 private const val HOUR = 3600_000L
 private const val DAY = 24 * HOUR
@@ -81,7 +84,7 @@ fun CatchupChannelScreen(channelId: String) {
         } else {
             // Senza guida: fasce di un'ora.
             (0 until 24).map { from + it * HOUR }.filter { it < now && it >= now - c.catchupDays * DAY }
-                .sortedDescending().map { s -> Slot(s, s + HOUR, "Dalle ${hhmm(s)} alle ${hhmm(s + HOUR)}", null) }
+                .sortedDescending().map { s -> Slot(s, s + HOUR, tr("Dalle {0} alle {1}", hhmm(s), hhmm(s + HOUR)), null) }
         }
     }
     val dayFocus = remember { FocusRequester() }
@@ -96,7 +99,7 @@ fun CatchupChannelScreen(channelId: String) {
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f)) {
                 Text(c.name, style = MaterialTheme.typography.headlineMedium)
-                Text("Catchup · ultimi ${c.catchupDays} giorni", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+                Text(tr("Catchup · ultimi {0} giorni", c.catchupDays), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
             }
             com.iptvapp.tv.ui.components.VpnKey()
         }
@@ -116,7 +119,7 @@ fun CatchupChannelScreen(channelId: String) {
         val list = slots
         when {
             list == null -> Unit
-            list.isEmpty() -> Text("Nessun programma disponibile in questo giorno.", color = AppColors.TextSecondary, modifier = Modifier.padding(horizontal = Spacing.ScreenH))
+            list.isEmpty() -> Text(tr("Nessun programma disponibile in questo giorno."), color = AppColors.TextSecondary, modifier = Modifier.padding(horizontal = Spacing.ScreenH))
             else -> LazyColumn(
                 Modifier.focusRestorer(listFocus), contentPadding = PaddingValues(start = Spacing.ScreenH, end = Spacing.ScreenH, bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -142,17 +145,17 @@ private fun SlotRow(s: Slot, now: Long, requester: FocusRequester?, onClick: () 
                 Text(s.title, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (s.detail != null) Text(s.detail, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (s.stop > now) Text("IN ONDA", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.background(AppColors.Live, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp))
+            if (s.stop > now) Text(tr("IN ONDA"), style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.background(AppColors.Live, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp))
             else Text("${(s.stop - s.start) / 60_000} min", style = MaterialTheme.typography.labelLarge, color = fg.copy(alpha = 0.7f))
         }
     }
 }
 
-private val timeFmt = SimpleDateFormat("HH:mm", Locale.ITALIAN)
-private val dayFmt = SimpleDateFormat("EEE d MMM", Locale.ITALIAN)
+private val timeFmt by perLang { SimpleDateFormat("HH:mm", Lang.locale) }
+private val dayFmt by perLang { SimpleDateFormat("EEE d MMM", Lang.locale) }
 private fun hhmm(t: Long) = timeFmt.format(Date(t))
 private fun dayLabel(d: Long, now: Long) = when ((dayStart(now) - d) / DAY) {
-    0L -> "Oggi"
-    1L -> "Ieri"
-    else -> dayFmt.format(Date(d)).replaceFirstChar { it.titlecase(Locale.ITALIAN) }
+    0L -> tr("Oggi")
+    1L -> tr("Ieri")
+    else -> dayFmt.format(Date(d)).replaceFirstChar { it.titlecase(Lang.locale) }
 }

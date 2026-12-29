@@ -14,6 +14,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 /**
  * Client TMDB (themoviedb.org) in italiano. Accetta sia la "API key" v3 (32 caratteri)
@@ -24,7 +26,7 @@ class TmdbClient(private val http: OkHttpClient, key: String) {
     private val bearer = this.key.length > 40
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    class AuthException : IOException("Chiave TMDB non valida")
+    class AuthException : IOException(tr("Chiave TMDB non valida"))
 
     private suspend fun get(path: String, vararg params: Pair<String, String?>): JsonObject = withContext(Dispatchers.IO) {
         val url = "https://api.themoviedb.org/3/$path".toHttpUrl().newBuilder().apply {
@@ -33,7 +35,7 @@ class TmdbClient(private val http: OkHttpClient, key: String) {
         }.build()
         http.newCall(request(url)).await().use { r ->
             if (r.code == 401) throw AuthException()
-            if (!r.isSuccessful) throw IOException("TMDB ha risposto ${r.code}")
+            if (!r.isSuccessful) throw IOException(tr("TMDB ha risposto {0}", r.code))
             json.parseToJsonElement(r.body.string()).jsonObject
         }
     }
@@ -47,10 +49,14 @@ class TmdbClient(private val http: OkHttpClient, key: String) {
     suspend fun check() { get("configuration") }
 
     /** Cerca un titolo; [tv] = serie. Restituisce l'id TMDB del risultato più credibile. */
-    suspend fun find(title: String, year: Int?, tv: Boolean): Int? {
+    suspend fun find(title: String, year: Int?, tv: Boolean): Int? =
+        // Con l'app in inglese i titoli della playlist possono essere comunque quelli italiani.
+        find(title, year, tv, LANG) ?: if (Lang.code != Lang.IT) find(title, year, tv, "it-IT") else null
+
+    private suspend fun find(title: String, year: Int?, tv: Boolean, lang: String): Int? {
         suspend fun search(y: Int?): List<JsonObject> = (get(
             if (tv) "search/tv" else "search/movie",
-            "query" to title, "language" to LANG, "include_adult" to "false",
+            "query" to title, "language" to lang, "include_adult" to "false",
             (if (tv) "first_air_date_year" else "year") to y?.toString(),
         )["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 
@@ -88,7 +94,7 @@ class TmdbClient(private val http: OkHttpClient, key: String) {
     suspend fun season(tvId: Int, season: Int): JsonObject = get("tv/$tvId/season/$season", "language" to LANG)
 
     companion object {
-        const val LANG = "it-IT"
+        val LANG get() = if (Lang.code == Lang.IT) "it-IT" else "en-US"
         fun image(path: String?, size: String): String? = path?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/$size$it" }
     }
 }
@@ -101,11 +107,11 @@ class OmdbClient(private val http: OkHttpClient, private val key: String) {
         val url = "https://www.omdbapi.com/".toHttpUrl().newBuilder()
             .addQueryParameter("i", imdbId).addQueryParameter("apikey", key.trim()).build()
         http.newCall(Request.Builder().url(url).build()).await().use { r ->
-            if (r.code == 401) throw IOException("Chiave OMDb non valida")
+            if (r.code == 401) throw IOException(tr("Chiave OMDb non valida"))
             if (!r.isSuccessful) return@use null
             val o = Json.parseToJsonElement(r.body.string()).jsonObject
             if (o.str("Response") == "False") {
-                if (o.str("Error")?.contains("API key", true) == true) throw IOException("Chiave OMDb non valida")
+                if (o.str("Error")?.contains("API key", true) == true) throw IOException(tr("Chiave OMDb non valida"))
                 return@use null
             }
             val rt = (o["Ratings"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }

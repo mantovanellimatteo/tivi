@@ -80,6 +80,7 @@ import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
 
 @Composable
 fun VodPlayerScreen(id: String, startMs: Long, onExit: () -> Unit) {
@@ -272,9 +273,9 @@ private fun VodPlayer(initial: VodItem, userAgent: String?, onExit: () -> Unit) 
             is PlayStatus.Reconnecting -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spinner()
                 Spacer(Modifier.height(14.dp))
-                Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(tr("Riconnessione in corso… (tentativo {0})", st.attempt), color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
-            is PlayStatus.Failed -> CenterMessage("Impossibile riprodurre", st.message + if (touch) "\nTocca per riprovare." else "\nPremi OK per riprovare.")
+            is PlayStatus.Failed -> CenterMessage(tr("Impossibile riprodurre"), st.message + if (touch) tr("\nTocca per riprovare.") else tr("\nPremi OK per riprovare."))
             else -> Unit
         }
 
@@ -345,10 +346,10 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
         if (touch != null) TouchButtons(listOfNotNull(
             TouchAction(Icons.Rounded.Replay10, "−10 s") { touch.seekBy(-1) },
             TouchAction(Icons.Rounded.Forward10, "+10 s") { touch.seekBy(+1) },
-            touch.episodes?.let { TouchAction(Icons.Rounded.VideoLibrary, "Episodi", it) },
-            TouchAction(Icons.Rounded.Tune, "Audio e sottotitoli", touch.options),
+            touch.episodes?.let { TouchAction(Icons.Rounded.VideoLibrary, tr("Episodi"), it) },
+            TouchAction(Icons.Rounded.Tune, tr("Audio e sottotitoli"), touch.options),
         ))
-        else Text("◀ ▶ indietro/avanti   OK pausa   ▼ " + if (item.parentId != null) "episodi, audio e sottotitoli" else "audio, sottotitoli e formato", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+        else Text(tr("◀ ▶ indietro/avanti   OK pausa   ▼ ") + if (item.parentId != null) tr("episodi, audio e sottotitoli") else tr("audio, sottotitoli e formato"), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
     }
 }
 
@@ -380,10 +381,10 @@ private fun NextUpCard(next: VodItem, seconds: Int, modifier: Modifier) {
             RemoteImage(next.image, 192.dp, 108.dp, Modifier.fillMaxHeight().fillMaxWidth(), radius = 16.dp)
         }
         Column(Modifier.weight(1f)) {
-            Text("Prossimo episodio tra $seconds s", style = MaterialTheme.typography.labelLarge, color = AppColors.Primary)
+            Text(tr("Prossimo episodio tra {0} s", seconds), style = MaterialTheme.typography.labelLarge, color = AppColors.Primary)
             Text(next.subtitle ?: next.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
-            Text(if (LocalTouchUi.current) "Tocca per iniziare ora · Indietro per uscire" else "OK per iniziare ora · Indietro per uscire", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+            Text(if (LocalTouchUi.current) tr("Tocca per iniziare ora · Indietro per uscire") else tr("OK per iniziare ora · Indietro per uscire"), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
         }
     }
 }

@@ -67,6 +67,9 @@ import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.perLang
+import com.iptvapp.tv.i18n.groupTitle
 
 /** Una riga dell'elenco: gruppo o canale. [favorite] null = la stella non si mostra. */
 private data class Entry(
@@ -83,7 +86,7 @@ private data class Entry(
 
 private const val FIRST_ROW = "\u0000first"
 
-private val tabs = listOf(ContentKind.LIVE to "Canali live", ContentKind.MOVIE to "Film", ContentKind.SERIES to "Serie TV")
+private val tabs by perLang { listOf(ContentKind.LIVE to tr("Canali live"), ContentKind.MOVIE to tr("Film"), ContentKind.SERIES to tr("Serie TV")) }
 
 /**
  * Impostazioni › Canali e gruppi: nascondere gruppi e canali, preferiti, ordine.
@@ -170,20 +173,20 @@ fun ChannelsPanel() {
     BackHandler(enabled = openGroup != null && moving == null) { closeGroup() }
 
     Column(Modifier.focusProperties { enter = { first } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Canali e gruppi", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Canali e gruppi"), style = MaterialTheme.typography.headlineMedium)
         Text(
-            if (com.iptvapp.tv.ui.player.LocalTouchUi.current) "Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e ✓ per lasciarla."
-            else "Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e OK per lasciarla.",
+            if (com.iptvapp.tv.ui.player.LocalTouchUi.current) tr("Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e ✓ per lasciarla.")
+            else tr("Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e OK per lasciarla."),
             style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
         )
         SwitchRow(
-            "Nascondi i canali che iniziano con un trattino",
-            "Molte liste li usano come titolo di sezione (es. «----Italia----»).",
+            tr("Nascondi i canali che iniziano con un trattino"),
+            tr("Molte liste li usano come titolo di sezione (es. «----Italia----»)."),
             settings.hideDashChannels, first,
         ) { scope.launch { app.settings.setHideDashChannels(!settings.hideDashChannels) } }
         SwitchRow(
-            "Nascondi i contenuti per adulti",
-            "Gruppi con XXX, Adult, Porn o 18+ nel nome: canali, film e serie.",
+            tr("Nascondi i contenuti per adulti"),
+            tr("Gruppi con XXX, Adult, Porn o 18+ nel nome: canali, film e serie."),
             settings.hideAdult, adultFocus, Modifier.focusProperties { down = tabRequesters[tab] },
         ) { scope.launch { app.settings.setHideAdult(!settings.hideAdult) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.focusProperties { down = listFocus }) {
@@ -196,9 +199,9 @@ fun ChannelsPanel() {
         }
         if (openGroup != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PillButton("Gruppi", Icons.AutoMirrored.Rounded.ArrowBack, ::closeGroup, focusRequester = backFocus)
+                PillButton(tr("Gruppi"), Icons.AutoMirrored.Rounded.ArrowBack, ::closeGroup, focusRequester = backFocus)
                 Text(
-                    if (openGroup == FAVORITES_GROUP) "Preferiti" else openGroup!!,
+                    if (openGroup == FAVORITES_GROUP) tr("Preferiti") else openGroup!!,
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -214,9 +217,9 @@ fun ChannelsPanel() {
             if (list != null && list.isEmpty()) item {
                 Text(
                     when {
-                        openGroup == FAVORITES_GROUP -> "Nessun preferito: apri un gruppo e premi ☆ sui canali che vuoi qui."
-                        openGroup != null -> "Nessun canale in questo gruppo."
-                        else -> "Nessun gruppo in questa sorgente."
+                        openGroup == FAVORITES_GROUP -> tr("Nessun preferito: apri un gruppo e premi ☆ sui canali che vuoi qui.")
+                        openGroup != null -> tr("Nessun canale in questo gruppo.")
+                        else -> tr("Nessun gruppo in questa sorgente.")
                     },
                     color = AppColors.TextTertiary,
                 )
@@ -262,21 +265,21 @@ private suspend fun loadEntries(
             val hidden = s.isGroupHidden(kind, g.name)
             val adult = s.isAdultGroup(g.name)
             Entry(
-                g.name, g.name, if (adult) "Escluso: contenuti per adulti" else "${g.count} ${if (kind == ContentKind.LIVE) "canali" else "titoli"}",
+                g.name, groupTitle(g.name), if (adult) tr("Escluso: contenuti per adulti") else "${g.count} ${if (kind == ContentKind.LIVE) tr("canali") else tr("titoli")}",
                 hidden = hidden, hideable = !adult, favorite = null, movable = true, opens = kind == ContentKind.LIVE,
             )
         }
         if (kind == ContentKind.LIVE) listOf(
-            Entry(FAVORITES_GROUP, "★ Preferiti", "${s.favorites.size} canali · sempre per primo", false, hideable = false, favorite = null, movable = false, opens = true),
+            Entry(FAVORITES_GROUP, tr("★ Preferiti"), tr("{0} canali · sempre per primo", s.favorites.size), false, hideable = false, favorite = null, movable = false, opens = true),
         ) + groups else groups
     }
     openGroup == FAVORITES_GROUP -> s.sortFavorites(dao.channelsByIds(s.favorites.take(900))) { it.id }.map { ch ->
-        Entry(ch.id, ch.name, ch.groupName, hidden = !s.isChannelVisible(ch.id, ch.name), hideable = false, favorite = true, movable = true, opens = false)
+        Entry(ch.id, ch.name, groupTitle(ch.groupName), hidden = !s.isChannelVisible(ch.id, ch.name), hideable = false, favorite = true, movable = true, opens = false)
     }
     else -> s.sortChannels(dao.channelsInGroup(sourceId, openGroup), { it.id }, { it.groupName }).map { ch ->
         val sub = when {
-            s.isDashChannel(ch.name) -> "Escluso: inizia con un trattino"
-            ch.number > 0 -> "Canale ${ch.number}"
+            s.isDashChannel(ch.name) -> tr("Escluso: inizia con un trattino")
+            ch.number > 0 -> tr("Canale {0}", ch.number)
             else -> ""
         }
         Entry(ch.id, ch.name, sub, hidden = s.isChannelHidden(ch.id) || s.isDashChannel(ch.name), hideable = true, favorite = s.isFavorite(ch.id), movable = true, opens = false)
@@ -319,12 +322,12 @@ private fun EntryRow(
                     Text(e.title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (e.subtitle.isNotEmpty()) Text(e.subtitle, style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f), maxLines = 1)
                 }
-                if (e.hidden) Text("Nascosto", style = MaterialTheme.typography.labelLarge, color = fg)
+                if (e.hidden) Text(tr("Nascosto"), style = MaterialTheme.typography.labelLarge, color = fg)
                 if (e.opens) Icon(Icons.Rounded.ChevronRight, null, tint = fg, modifier = Modifier.size(22.dp))
             }
         }
-        if (e.favorite != null) RowIcon(if (e.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Preferito", active = e.favorite, onClick = onStar)
-        if (e.hideable) RowIcon(if (e.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, "Visibile", active = !e.hidden, onClick = onEye)
+        if (e.favorite != null) RowIcon(if (e.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, tr("Preferito"), active = e.favorite, onClick = onStar)
+        if (e.hideable) RowIcon(if (e.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, tr("Visibile"), active = !e.hidden, onClick = onEye)
         if (e.movable) {
             // Durante lo spostamento le frecce muovono la riga e OK/Indietro la lasciano.
             val keys = Modifier.onPreviewKeyEvent { ev ->
@@ -339,10 +342,10 @@ private fun EntryRow(
             }
             if (moving && com.iptvapp.tv.ui.player.LocalTouchUi.current) {
                 // Col tocco: frecce per spostare la riga e spunta per lasciarla.
-                RowIcon(Icons.Rounded.KeyboardArrowUp, "Su", active = true, onClick = { onMoveKey(-1) })
-                RowIcon(Icons.Rounded.KeyboardArrowDown, "Giù", active = true, onClick = { onMoveKey(1) })
-                RowIcon(Icons.Rounded.Check, "Fatto", active = true, highlight = true, onClick = onDrop)
-            } else RowIcon(Icons.Rounded.SwapVert, "Sposta", active = moving, highlight = moving, onClick = onMove, modifier = keys)
+                RowIcon(Icons.Rounded.KeyboardArrowUp, tr("Su"), active = true, onClick = { onMoveKey(-1) })
+                RowIcon(Icons.Rounded.KeyboardArrowDown, tr("Giù"), active = true, onClick = { onMoveKey(1) })
+                RowIcon(Icons.Rounded.Check, tr("Fatto"), active = true, highlight = true, onClick = onDrop)
+            } else RowIcon(Icons.Rounded.SwapVert, tr("Sposta"), active = moving, highlight = moving, onClick = onMove, modifier = keys)
         }
     }
 }

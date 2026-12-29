@@ -66,6 +66,9 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.groupTitle
 
 private val LeftScrim = Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.92f), 0.75f to Color.Black.copy(alpha = 0.8f), 1f to Color.Transparent)
 private val RightScrim = Brush.horizontalGradient(0f to Color.Transparent, 0.25f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black.copy(alpha = 0.92f))
@@ -141,7 +144,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
         Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
             // Gruppi
             Column(Modifier.width(260.dp)) {
-                PanelTitle("Gruppi")
+                PanelTitle(tr("Gruppi"))
                 val shownGroups = groups.filter { it.name == current.groupName || !settings.isGroupHidden(ContentKind.LIVE, it.name) }
                 val initial = shownGroups.indexOfFirst { it.name == current.groupName }.coerceAtLeast(0)
                 // Lo stato nasce quando i gruppi sono caricati: così la lista parte già dal gruppo in visione.
@@ -154,7 +157,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
                             onClick = { group = g.name }, onFocus = { group = g.name },
                             focusRequester = if (g.name == current.groupName) groupFocus else null,
                         ) { _, fg ->
-                            Text(if (g.name == FAVORITES_GROUP) "★ Preferiti" else g.name, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(if (g.name == FAVORITES_GROUP) tr("★ Preferiti") else groupTitle(g.name), color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text("${g.count}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -163,7 +166,7 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
             Spacer(Modifier.width(20.dp))
             // Canali del gruppo
             Column(Modifier.width(440.dp)) {
-                PanelTitle(if (group == FAVORITES_GROUP) "Preferiti" else group, channels?.let { "${it.size} canali" })
+                PanelTitle(if (group == FAVORITES_GROUP) tr("Preferiti") else group, channels?.let { tr("{0} canali", it.size) })
                 val list = channels.orEmpty()
                 val start = list.indexOfFirst { it.id == current.id }
                 val focus = remember { FocusRequester() }
@@ -218,13 +221,13 @@ private fun RowScope.ChannelLine(number: Int, name: String, logo: String?, fg: C
 fun HistoryPanel(currentId: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val dao = LocalContext.current.app.userDb.user()
     val items by produceState<List<HistoryEntity>?>(null) { value = dao.history(30) }
-    val fmt = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
+    val fmt = remember { SimpleDateFormat("HH:mm", Lang.locale) }
     Box(modifier.fillMaxHeight().width(620.dp).background(RightScrim), contentAlignment = Alignment.TopEnd) {
         Column(Modifier.width(460.dp).fillMaxHeight().padding(top = 40.dp, end = 36.dp, bottom = 24.dp)) {
-            PanelTitle("Visti di recente")
+            PanelTitle(tr("Visti di recente"))
             val list = items ?: return@Column
             if (list.isEmpty()) {
-                Text("Ancora nessun canale.", color = AppColors.TextSecondary, modifier = Modifier.padding(start = 14.dp))
+                Text(tr("Ancora nessun canale."), color = AppColors.TextSecondary, modifier = Modifier.padding(start = 14.dp))
                 return@Column
             }
             // Il primo è quasi sempre il canale in visione: il fuoco parte dal precedente (zapping avanti/indietro).
@@ -249,10 +252,10 @@ private class TrackChoice(val label: String, val selected: Boolean, val apply: (
 @OptIn(UnstableApi::class)
 private fun trackLabel(f: Format, n: Int): String {
     val lang = f.language?.takeIf { it != "und" && it.isNotBlank() }?.let { code ->
-        Locale.forLanguageTag(code).getDisplayLanguage(Locale.ITALIAN).replaceFirstChar { it.titlecase(Locale.ITALIAN) }.ifBlank { code }
+        Locale.forLanguageTag(code).getDisplayLanguage(Lang.locale).replaceFirstChar { it.titlecase(Lang.locale) }.ifBlank { code }
     }
     val ch = when (f.channelCount) { 1 -> "Mono"; 2 -> "Stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> null }
-    return listOfNotNull(f.label ?: lang ?: "Traccia $n", ch).joinToString(" · ")
+    return listOfNotNull(f.label ?: lang ?: tr("Traccia {0}", n), ch).joinToString(" · ")
 }
 
 @OptIn(UnstableApi::class)
@@ -297,23 +300,23 @@ fun OptionsPanel(
             contentPadding = PaddingValues(top = 40.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            item { PanelTitle("Opzioni", listOfNotNull(session.videoInfo, session.lastStartupMs?.let { "avvio ${it} ms" }).joinToString(" · ").ifBlank { null }) }
+            item { PanelTitle(tr("Opzioni"), listOfNotNull(session.videoInfo, session.lastStartupMs?.let { tr("avvio {0} ms", it) }).joinToString(" · ").ifBlank { null }) }
             if (actions.isNotEmpty()) {
-                item { Section("Azioni") }
+                item { Section(tr("Azioni")) }
                 actions.forEachIndexed { i, (label, run) -> item(key = "x$i") { Choice(label, false, if (i == 0) first else null, run) } }
             }
-            item { Section("Formato immagine") }
+            item { Section(tr("Formato immagine")) }
             AspectMode.entries.forEachIndexed { i, m ->
                 item(key = "a$i") { Choice(m.label, m == aspect, if (i == 0 && actions.isEmpty()) first else null) { onAspect(m) } }
             }
             if (audio.size > 1) {
-                item { Section("Audio") }
+                item { Section(tr("Audio")) }
                 audio.forEachIndexed { i, c -> item(key = "au$i$refresh") { Choice(c.label, c.selected) { c.apply(); refresh++ } } }
             }
             if (text.isNotEmpty()) {
-                item { Section("Sottotitoli") }
+                item { Section(tr("Sottotitoli")) }
                 item(key = "toff$refresh") {
-                    Choice("Disattivati", textOff) {
+                    Choice(tr("Disattivati"), textOff) {
                         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
                         refresh++
                     }
@@ -327,7 +330,7 @@ fun OptionsPanel(
 
 @Composable
 private fun Section(title: String) {
-    Text(title.uppercase(Locale.ITALIAN), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 6.dp))
+    Text(title.uppercase(Lang.locale), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 6.dp))
 }
 
 @Composable
@@ -370,16 +373,16 @@ fun EpisodesPanel(seriesId: String, currentId: String, onPick: (String) -> Unit,
         Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
             // Stagioni (e scorciatoia alle opzioni)
             Column(Modifier.width(260.dp)) {
-                PanelTitle(series?.name ?: "Episodi")
+                PanelTitle(series?.name ?: tr("Episodi"))
                 LazyColumn(Modifier.focusRestorer(seasonFocus), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     item(key = "options") {
                         PanelRow(onClick = onOptions) { _, fg ->
-                            Text("Audio, sottotitoli e formato", color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tr("Audio, sottotitoli e formato"), color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     itemsIndexed(seasons, key = { _, s -> "s$s" }) { _, s ->
                         PanelRow(onClick = { season = s }, onFocus = { season = s }, focusRequester = if (s == shown) seasonFocus else null) { _, fg ->
-                            Text("Stagione $s", color = fg, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(tr("Stagione {0}", s), color = fg, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             Text("${episodes.count { it.season == s }}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
                             if (s == currentSeason) Box(Modifier.size(10.dp).background(AppColors.Live, AppShapes.Pill))
                         }
@@ -390,9 +393,9 @@ fun EpisodesPanel(seriesId: String, currentId: String, onPick: (String) -> Unit,
             // Episodi della stagione
             Column(Modifier.width(560.dp)) {
                 val list = episodes.filter { it.season == shown }
-                PanelTitle(shown?.let { "Stagione $it" } ?: "Episodi", if (data == null) "Carico gli episodi…" else "${list.size} episodi")
+                PanelTitle(shown?.let { tr("Stagione {0}", it) } ?: tr("Episodi"), if (data == null) tr("Carico gli episodi…") else tr("{0} episodi", list.size))
                 if (data != null && episodes.isEmpty()) {
-                    Text("Episodi non disponibili dal server.", color = AppColors.TextSecondary, modifier = Modifier.padding(start = 14.dp))
+                    Text(tr("Episodi non disponibili dal server."), color = AppColors.TextSecondary, modifier = Modifier.padding(start = 14.dp))
                 }
                 val start = list.indexOfFirst { it.id == currentId }
                 val focus = remember { FocusRequester() }
@@ -430,7 +433,7 @@ private fun RowScope.EpisodeLine(
 ) {
     Text("${e.episode}", color = fg.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(36.dp))
     Column(Modifier.weight(1f)) {
-        val title = com.iptvapp.tv.player.VodItems.episodeLabel(e, series).substringAfter(" · ", "Episodio ${e.episode}")
+        val title = com.iptvapp.tv.player.VodItems.episodeLabel(e, series).substringAfter(" · ", tr("Episodio {0}", e.episode))
         Text(title, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // Avanzamento: barra sottile per gli episodi iniziati.
         if (p != null && !p.finished && p.durationMs > 0) {

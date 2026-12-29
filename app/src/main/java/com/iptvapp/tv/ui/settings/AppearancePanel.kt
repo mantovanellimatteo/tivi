@@ -35,6 +35,7 @@ import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Palette
 import com.iptvapp.tv.ui.theme.Palettes
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
 
 /** Scelta della combinazione di colori: si applica subito a tutta l'app (e alle altre TV con la share). */
 @Composable
@@ -44,8 +45,13 @@ fun AppearancePanel(showHeader: Boolean = true) {
     val selected = Palettes.byId(rememberAppSettings().theme)
     val first = remember { FocusRequester() }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (showHeader) Text("Aspetto", style = MaterialTheme.typography.headlineMedium)
-        if (showHeader) Text("Combinazione di colori dell'interfaccia. Il video resta sempre su fondo nero.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+        if (showHeader) Text(tr("Aspetto"), style = MaterialTheme.typography.headlineMedium)
+        if (showHeader) {
+            Text(tr("Lingua"), style = MaterialTheme.typography.titleMedium)
+            LanguageChoice()
+            Text(tr("Colori"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        }
+        if (showHeader) Text(tr("Combinazione di colori dell'interfaccia. Il video resta sempre su fondo nero."), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
         Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Palettes.all.forEachIndexed { i, p ->
                 ThemeRow(p, p.id == selected.id, if (i == 0) first else null) { scope.launch { app.settings.setTheme(p.id) } }
@@ -69,10 +75,10 @@ private fun ThemeRow(p: Palette, checked: Boolean, requester: FocusRequester?, o
                 Box(Modifier.align(Alignment.BottomEnd).size(22.dp, 6.dp).background(p.textPrimary.copy(alpha = 0.7f), AppShapes.Pill))
             }
             Column(Modifier.weight(1f)) {
-                Text(p.name, style = MaterialTheme.typography.titleMedium, color = fg)
-                Text(if (p.festive) "Verde, rosso e oro, con la neve" else if (p.glass) "Effetto vetro, scuro" else if (p.isLight) "Tema chiaro" else "Tema scuro", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
+                Text(tr(p.name), style = MaterialTheme.typography.titleMedium, color = fg)
+                Text(if (p.festive) tr("Verde, rosso e oro, con la neve") else if (p.glass) tr("Effetto vetro, scuro") else if (p.isLight) tr("Tema chiaro") else tr("Tema scuro"), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
             }
-            if (checked) Icon(Icons.Rounded.Check, "In uso", tint = if (focused) fg else AppColors.Primary, modifier = Modifier.size(26.dp))
+            if (checked) Icon(Icons.Rounded.Check, tr("In uso"), tint = if (focused) fg else AppColors.Primary, modifier = Modifier.size(26.dp))
             else Box(Modifier.width(26.dp))
         }
     }

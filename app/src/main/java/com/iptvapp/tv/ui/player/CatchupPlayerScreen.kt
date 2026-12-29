@@ -67,6 +67,9 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
 
 private class CatchupSetup(val channel: ChannelEntity, val userAgent: String?, val timezone: String?, val title: String?)
 
@@ -246,12 +249,12 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
             PlayStatus.Loading, PlayStatus.Buffering -> if (seekTarget == null && !unavailable) Spinner(Modifier.align(Alignment.Center))
             is PlayStatus.Reconnecting -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spinner(); Spacer(Modifier.height(14.dp))
-                Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(tr("Riconnessione in corso… (tentativo {0})", st.attempt), color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
-            is PlayStatus.Failed -> CenterMessage("Registrazione non disponibile", st.message + "\nIl server potrebbe non avere ancora (o non più) questo programma. ${if (touch) "Tocca" else "Premi OK"} per riprovare.")
+            is PlayStatus.Failed -> CenterMessage(tr("Registrazione non disponibile"), st.message + tr("\nIl server potrebbe non avere ancora (o non più) questo programma. {0} per riprovare.", if (touch) tr("Tocca") else tr("Premi OK")))
             else -> Unit
         }
-        if (unavailable) CenterMessage("Catchup non disponibile", "Questo canale non indica come rivedere i programmi passati.")
+        if (unavailable) CenterMessage(tr("Catchup non disponibile"), tr("Questo canale non indica come rivedere i programmi passati."))
 
         AnimatedVisibility(
             visible = controls && !options, enter = fadeIn(tween(150)), exit = fadeOut(tween(300)),
@@ -275,8 +278,8 @@ private fun CatchupPlayer(setup: CatchupSetup, start: Long, stop: Long, onExit: 
 private fun durLabel(min: Int) = if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min"
 
 private val Scrim = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)))
-private val clock = SimpleDateFormat("HH:mm", Locale.ITALIAN)
-private val day = SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN)
+private val clock by perLang { SimpleDateFormat("HH:mm", Lang.locale) }
+private val day by perLang { SimpleDateFormat("EEEE d MMMM", Lang.locale) }
 
 /** Comandi a tocco (solo su telefono e tablet). */
 private class CatchupTouch(val playPause: () -> Unit, val seekBy: (Int) -> Unit, val seekTo: (Float) -> Unit, val options: () -> Unit, val live: () -> Unit)
@@ -293,7 +296,7 @@ private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playin
             Text(setup.title ?: setup.channel.name, style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
-            "${setup.channel.name}  ·  ${day.format(Date(start)).replaceFirstChar { it.titlecase(Locale.ITALIAN) }}  ·  ${clock.format(Date(start))} – ${clock.format(Date(stop))}",
+            "${setup.channel.name}  ·  ${day.format(Date(start)).replaceFirstChar { it.titlecase(Lang.locale) }}  ·  ${clock.format(Date(start))} – ${clock.format(Date(stop))}",
             style = MaterialTheme.typography.titleMedium, color = AppColors.TextSecondary, maxLines = 1,
         )
         Spacer(Modifier.height(22.dp))
@@ -317,9 +320,9 @@ private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playin
         if (touch != null) TouchButtons(listOf(
             TouchAction(Icons.Rounded.Replay30, "−30 s") { touch.seekBy(-1) },
             TouchAction(Icons.Rounded.Forward30, "+30 s") { touch.seekBy(+1) },
-            TouchAction(Icons.Rounded.Tune, "Audio e sottotitoli", touch.options),
-            TouchAction(Icons.Rounded.LiveTv, "Diretta", touch.live),
+            TouchAction(Icons.Rounded.Tune, tr("Audio e sottotitoli"), touch.options),
+            TouchAction(Icons.Rounded.LiveTv, tr("Diretta"), touch.live),
         ))
-        else Text("◀ ▶ indietro/avanti   OK pausa   ▼ opzioni   CH+/CH− torna in diretta", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+        else Text(tr("◀ ▶ indietro/avanti   OK pausa   ▼ opzioni   CH+/CH− torna in diretta"), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
     }
 }

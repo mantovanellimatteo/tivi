@@ -9,6 +9,7 @@ import com.iptvapp.tv.player.VodItems
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.iptvapp.tv.i18n.tr
 
 /** Una card di "Continua a guardare": [p] è l'ultimo punto salvato, [playId] ciò che parte con OK. */
 class ContinueCard(
@@ -64,7 +65,7 @@ suspend fun continueCards(app: IptvApp, all: List<ProgressEntity>): List<Continu
     return all.take(LOOK_BACK).mapNotNull { p ->
         when {
             !p.finished -> ContinueCard(
-                p, p.itemId, p.title, p.subtitle ?: "Restano ${((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)} min", p.image, p.fraction,
+                p, p.itemId, p.title, p.subtitle ?: tr("Restano {0} min", ((p.durationMs - p.positionMs) / 60_000).coerceAtLeast(1)), p.image, p.fraction,
             )
             // Episodio finito: il successivo, se la serie ne ha ancora (vedi [loadMissingEpisodes]).
             p.kind == PlayKind.EPISODE && p.parentId != null -> {
@@ -73,7 +74,7 @@ suspend fun continueCards(app: IptvApp, all: List<ProgressEntity>): List<Continu
                 val i = eps.indexOfFirst { it.id == p.itemId }
                 val e = eps.getOrNull(i + 1)?.takeIf { i >= 0 } ?: return@mapNotNull null
                 val label = VodItems.episodeLabel(e, series)
-                ContinueCard(p, e.id, series.name, "Prossimo: $label", e.poster ?: series.poster ?: p.image, null, label)
+                ContinueCard(p, e.id, series.name, tr("Prossimo: {0}", label), e.poster ?: series.poster ?: p.image, null, label)
             }
             else -> null // film finito
         }

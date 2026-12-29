@@ -28,6 +28,7 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Aggiornamento dall'app: legge l'ultima release su GitHub, scarica l'APK, ne verifica impronta
@@ -88,17 +89,17 @@ class Updater(private val app: IptvApp) {
                 val req = Request.Builder().url(url)
                     .header("Accept", "application/vnd.github+json").header("User-Agent", "TiVi/${BuildConfig.VERSION_NAME}").build()
                 app.http.newCall(req).execute().use { r ->
-                    if (!r.isSuccessful) throw IOException(if (r.code == 404) "Nessuna versione pubblicata" else "GitHub ha risposto ${r.code}")
+                    if (!r.isSuccessful) throw IOException(if (r.code == 404) tr("Nessuna versione pubblicata") else tr("GitHub ha risposto {0}", r.code))
                     r.body.string()
                 }
             }
-            val release = if (wanted) newest(json.decodeFromString<List<Release>>(body)) ?: throw IOException("Nessuna versione pubblicata")
+            val release = if (wanted) newest(json.decodeFromString<List<Release>>(body)) ?: throw IOException(tr("Nessuna versione pubblicata"))
                 else json.decodeFromString<Release>(body)
             prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).putString(KEY_CACHED, json.encodeToString(Release.serializer(), release)).apply()
             decide(release)
         }.onFailure { e ->
             Log.w(TAG, "Controllo aggiornamenti non riuscito: ${e.message}")
-            _state.value = if (auto) State.Idle else State.Error(e.message ?: "Controllo non riuscito")
+            _state.value = if (auto) State.Idle else State.Error(e.message ?: tr("Controllo non riuscito"))
         }
     }
 
@@ -126,7 +127,7 @@ class Updater(private val app: IptvApp) {
             withContext(Dispatchers.IO) {
                 val md = MessageDigest.getInstance("SHA-256")
                 app.http.newCall(Request.Builder().url(info.url).build()).execute().use { r ->
-                    if (!r.isSuccessful) throw IOException("Download non riuscito (${r.code})")
+                    if (!r.isSuccessful) throw IOException(tr("Download non riuscito ({0})", r.code))
                     val total = r.body.contentLength().takeIf { it > 0 } ?: info.size
                     r.body.byteStream().use { input ->
                         file.outputStream().use { out ->
@@ -144,7 +145,7 @@ class Updater(private val app: IptvApp) {
                     }
                 }
                 val hex = md.digest().joinToString("") { "%02x".format(it) }
-                if (info.sha256 != null && hex != info.sha256) throw IOException("Il file scaricato è danneggiato: riprova")
+                if (info.sha256 != null && hex != info.sha256) throw IOException(tr("Il file scaricato è danneggiato: riprova"))
                 checkSignature(file)
                 fetchProfile(info, File(dir, "TiVi-${info.version}.dm"))
             }
@@ -152,7 +153,7 @@ class Updater(private val app: IptvApp) {
             install()
         }.onFailure { e ->
             Log.w(TAG, "Aggiornamento non riuscito: ${e.message}")
-            _state.value = State.Error(e.message ?: "Aggiornamento non riuscito", info)
+            _state.value = State.Error(e.message ?: tr("Aggiornamento non riuscito"), info)
         }
     }
 
@@ -169,7 +170,7 @@ class Updater(private val app: IptvApp) {
                 if (!r.isSuccessful) throw IOException("risposta ${r.code}")
                 val bytes = r.body.bytes()
                 val hex = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-                if (info.dmSha256 != null && hex != info.dmSha256) throw IOException("impronta diversa")
+                if (info.dmSha256 != null && hex != info.dmSha256) throw IOException(tr("impronta diversa"))
                 dest.writeBytes(bytes)
             }
         }.onFailure { e -> dest.delete(); Log.w(TAG, "Profilo di compilazione non scaricato: ${e.message}") }
@@ -183,8 +184,8 @@ class Updater(private val app: IptvApp) {
         @Suppress("DEPRECATION")
         // Servono tutti e due: su Android 9, 10 e 13 la firma di un file APK si legge solo chiedendo anche GET_SIGNATURES.
         val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES else PackageManager.GET_SIGNATURES
-        val apk = pm.getPackageArchiveInfo(file.path, flags) ?: throw IOException("Il file scaricato non è un'app valida")
-        if (apk.packageName != app.packageName) throw IOException("Il file scaricato non è TiVì")
+        val apk = pm.getPackageArchiveInfo(file.path, flags) ?: throw IOException(tr("Il file scaricato non è un'app valida"))
+        if (apk.packageName != app.packageName) throw IOException(tr("Il file scaricato non è TiVì"))
         @Suppress("DEPRECATION")
         fun signers(info: android.content.pm.PackageInfo) =
             ((if (modern) info.signingInfo?.apkContentsSigners else null)?.takeIf { it.isNotEmpty() } ?: info.signatures)
@@ -238,7 +239,7 @@ class Updater(private val app: IptvApp) {
                     s.commit(pi.intentSender)
                 }
             }
-        }.onFailure { e -> _state.value = State.Error(e.message ?: "Installazione non riuscita", ready.info) }
+        }.onFailure { e -> _state.value = State.Error(e.message ?: tr("Installazione non riuscita"), ready.info) }
     }
 
     /** L'ultima installazione aveva il profilo di compilazione: se fallisce, si riprova senza. */
@@ -262,7 +263,7 @@ class Updater(private val app: IptvApp) {
             PackageInstaller.STATUS_SUCCESS -> Unit // l'app viene chiusa e sostituita
             PackageInstaller.STATUS_FAILURE_ABORTED -> _state.value = info?.let { State.Available(it) } ?: State.Idle
             else -> _state.value = State.Error(
-                if (message?.contains("UPDATE_INCOMPATIBLE") == true) DIFFERENT_KEY else message ?: "Installazione non riuscita", info,
+                if (message?.contains("UPDATE_INCOMPATIBLE") == true) DIFFERENT_KEY else message ?: tr("Installazione non riuscita"), info,
             )
         }
     }
@@ -280,8 +281,8 @@ class Updater(private val app: IptvApp) {
         private const val KEY_LAST = "lastCheck"
         private const val KEY_CACHED = "lastRelease"
         private const val KEY_BETA = "beta"
-        private const val DIFFERENT_KEY =
-            "La nuova versione è firmata con una chiave diversa: per passarci disinstalla TiVì e installala di nuovo (una volta sola)."
+        private val DIFFERENT_KEY get() =
+            tr("La nuova versione è firmata con una chiave diversa: per passarci disinstalla TiVì e installala di nuovo (una volta sola).")
 
         /** Solo se entrambe le firme sono note e diverse: una firma non letta non vuol dire "chiave diversa". */
         internal fun differentKey(mine: Set<String>?, theirs: Set<String>?): Boolean =

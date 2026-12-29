@@ -27,6 +27,9 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
 
 /** Quanto prima dell'inizio compare l'avviso. */
 private const val LEAD = 60_000L
@@ -35,10 +38,10 @@ private const val LEAD = 60_000L
 fun reminderAction(app: IptvApp, ch: ChannelEntity, p: ChannelProgramme, now: Long, notify: (String) -> Unit): DialogAction? {
     if (p.start <= now) return null
     val r = app.reminders
-    return if (r.has(ch.id, p.start)) DialogAction("Togli l'avviso", Icons.Rounded.NotificationsOff) {
-        r.remove(ch.id, p.start); notify("Avviso tolto")
-    } else DialogAction("Avvisami quando inizia", Icons.Rounded.NotificationsActive) {
-        r.add(ch, p); notify("Ti avviso alle ${hhmm(maxOf(now, p.start - LEAD))}, con TiVì aperta")
+    return if (r.has(ch.id, p.start)) DialogAction(tr("Togli l'avviso"), Icons.Rounded.NotificationsOff) {
+        r.remove(ch.id, p.start); notify(tr("Avviso tolto"))
+    } else DialogAction(tr("Avvisami quando inizia"), Icons.Rounded.NotificationsActive) {
+        r.add(ch, p); notify(tr("Ti avviso alle {0}, con TiVì aperta", hhmm(maxOf(now, p.start - LEAD))))
     }
 }
 
@@ -68,14 +71,14 @@ fun ReminderHost(onOpenChannel: (String) -> Unit) {
     fun done() { app.reminders.remove(r.channelId, r.start); due = null }
     ActionDialog(
         title = r.title,
-        subtitle = if (r.start > now) "Sta per iniziare su ${r.channelName} (${hhmm(r.start)})" else "È iniziato alle ${hhmm(r.start)} su ${r.channelName}",
+        subtitle = if (r.start > now) tr("Sta per iniziare su {0} ({1})", r.channelName, hhmm(r.start)) else tr("È iniziato alle {0} su {1}", hhmm(r.start), r.channelName),
         actions = listOf(
-            DialogAction("Vai al canale", Icons.Rounded.PlayArrow) { done(); onOpenChannel(r.channelId) },
-            DialogAction("Chiudi", Icons.Rounded.Close) { done() },
+            DialogAction(tr("Vai al canale"), Icons.Rounded.PlayArrow) { done(); onOpenChannel(r.channelId) },
+            DialogAction(tr("Chiudi"), Icons.Rounded.Close) { done() },
         ),
         onDismiss = { done() },
     )
 }
 
-private val fmt = SimpleDateFormat("HH:mm", Locale.ITALIAN)
+private val fmt by perLang { SimpleDateFormat("HH:mm", Lang.locale) }
 private fun hhmm(t: Long) = fmt.format(Date(t))

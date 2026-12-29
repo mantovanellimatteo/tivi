@@ -33,6 +33,7 @@ import com.iptvapp.tv.data.work.RefreshStatus
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.theme.AppColors
 import kotlinx.coroutines.android.awaitFrame
+import com.iptvapp.tv.i18n.tr
 
 /** Decide cosa mostrare all'avvio: benvenuto, caricamento/errore della playlist, oppure la Home. */
 @Composable
@@ -67,8 +68,8 @@ fun HomeRoot(
     val hasData = st != null && st.channels + st.movies + st.series > 0
     if (!hasData) {
         StatusPanel(
-            title = if (refresh.running || st == null) "Carico la playlist…" else "Non riesco a caricare la playlist",
-            message = if (refresh.running || st == null) refresh.message ?: "Un momento, sto contattando il server." else (st.message.ifBlank { "Nessun contenuto trovato." }),
+            title = if (refresh.running || st == null) tr("Carico la playlist…") else tr("Non riesco a caricare la playlist"),
+            message = if (refresh.running || st == null) refresh.message ?: tr("Un momento, sto contattando il server.") else (st.message.ifBlank { tr("Nessun contenuto trovato.") }),
             showActions = !refresh.running && st != null,
             onRetry = { Refresh.runNow(context, manual = true) },
             onSettings = onSettings,
@@ -115,8 +116,8 @@ private fun StatusPanel(title: String, message: String, showActions: Boolean, on
             if (showActions) {
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton("Riprova", Icons.Rounded.Refresh, onRetry, focusRequester = focus)
-                    PillButton("Impostazioni", Icons.Rounded.Settings, onSettings)
+                    PillButton(tr("Riprova"), Icons.Rounded.Refresh, onRetry, focusRequester = focus)
+                    PillButton(tr("Impostazioni"), Icons.Rounded.Settings, onSettings)
                 }
             }
         }

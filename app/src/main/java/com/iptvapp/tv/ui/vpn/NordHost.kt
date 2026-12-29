@@ -25,6 +25,7 @@ import com.iptvapp.tv.ui.components.ActionDialog
 import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.i18n.tr
 
 /** Sopra ogni schermata: avviso mentre si aspetta NordVPN, e scelta se non si è collegata. */
 @Composable
@@ -37,20 +38,20 @@ fun NordHost() {
 
     if (status == VpnStatus.WAITING) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
         Text(
-            "Aspetto NordVPN…", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextPrimary,
+            tr("Aspetto NordVPN…"), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextPrimary,
             modifier = Modifier.background(AppColors.SurfaceHigh, AppShapes.Pill).padding(horizontal = 20.dp, vertical = 10.dp),
         )
     }
     if (status == VpnStatus.FAILED && !closed) ActionDialog(
-        title = "NordVPN non è attiva",
-        subtitle = if (nord.installed()) "Senza VPN canali e film restano fermi. Controlla anche che in NordVPN TiVì non sia fra le app escluse."
-        else "Su questa TV non trovo l'app NordVPN. Installala, oppure spegni l'opzione in Impostazioni › VPN.",
+        title = tr("NordVPN non è attiva"),
+        subtitle = if (nord.installed()) tr("Senza VPN canali e film restano fermi. Controlla anche che in NordVPN TiVì non sia fra le app escluse.")
+        else tr("Su questa TV non trovo l'app NordVPN. Installala, oppure spegni l'opzione in Impostazioni › VPN."),
         actions = buildList {
             if (nord.installed()) {
-                add(DialogAction("Riprova", Icons.Rounded.VpnKey) { nord.launch(activity) })
-                add(DialogAction("Apri NordVPN", null) { nord.openApp(activity) })
+                add(DialogAction(tr("Riprova"), Icons.Rounded.VpnKey) { nord.launch(activity) })
+                add(DialogAction(tr("Apri NordVPN"), null) { nord.openApp(activity) })
             }
-            add(DialogAction("Continua senza VPN", null) { nord.continueWithout() })
+            add(DialogAction(tr("Continua senza VPN"), null) { nord.continueWithout() })
         },
         onDismiss = { closed = true },
     )

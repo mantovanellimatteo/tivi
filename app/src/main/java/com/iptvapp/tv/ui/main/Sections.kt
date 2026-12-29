@@ -89,6 +89,9 @@ import com.iptvapp.tv.ui.components.ActionDialog
 import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.guide.GuideContent
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.perLang
+import com.iptvapp.tv.i18n.groupTitle
 
 /** Identifica i dati da mostrare: cambia quando cambia sorgente o finisce un aggiornamento. */
 data class ContentContext(val sourceId: String, val version: Long)
@@ -125,10 +128,10 @@ fun favoriteAction(
     onDone: (String) -> Unit = {},
 ): DialogAction {
     val fav = app.settingsState.value.isFavorite(channelId)
-    return DialogAction(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", if (fav) Icons.Rounded.StarBorder else Icons.Rounded.Star) {
+    return DialogAction(if (fav) tr("Togli dai preferiti") else tr("Aggiungi ai preferiti"), if (fav) Icons.Rounded.StarBorder else Icons.Rounded.Star) {
         run {
             app.settings.setFavorite(channelId, !fav)
-            onDone(if (fav) "Tolto dai preferiti" else "Aggiunto ai preferiti")
+            onDone(if (fav) tr("Tolto dai preferiti") else tr("Aggiunto ai preferiti"))
         }
     }
 }
@@ -167,9 +170,9 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
         SectionIndex.LIVE -> groups(dao, ctx, ContentKind.LIVE, settings)?.let { list ->
             remember(list, settings.hiddenChannels, settings.hideDashChannels, settings.favorites, settings.channelOrder) {
                 val fav = if (settings.favorites.isEmpty()) emptyList()
-                else listOf<RowSpec>(RowSpec.Channels("fav", "Preferiti") { dao.favoriteChannels(settings) })
+                else listOf<RowSpec>(RowSpec.Channels("fav", tr("Preferiti")) { dao.favoriteChannels(settings) })
                 fav + list.map { g ->
-                    RowSpec.Channels("g:${g.name}", g.name) { settings.sortChannels(visible(dao.channelsInGroup(id, g.name)), { it.id }, { it.groupName }) }
+                    RowSpec.Channels("g:${g.name}", groupTitle(g.name)) { settings.sortChannels(visible(dao.channelsInGroup(id, g.name)), { it.id }, { it.groupName }) }
                 }
             }
         }
@@ -177,16 +180,16 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
             val kind = if (index == SectionIndex.MOVIES) ContentKind.MOVIE else ContentKind.SERIES
             groups(dao, ctx, kind, settings)?.let { list ->
                 remember(list) {
-                    if (list.isEmpty()) emptyList() else listOf<RowSpec>(RowSpec.Vod("recent", "Aggiunti di recente") {
+                    if (list.isEmpty()) emptyList() else listOf<RowSpec>(RowSpec.Vod("recent", tr("Aggiunti di recente")) {
                         dao.visibleRecentVod(id, kind, ROW_LIMIT, settings)
-                    }) + list.map { g -> RowSpec.Vod("g:${g.name}", g.name, group = g.name, kind = kind) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
+                    }) + list.map { g -> RowSpec.Vod("g:${g.name}", groupTitle(g.name), group = g.name, kind = kind) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
                 }
             }
         }
         else -> {
             val st by produceState<List<RowSpec>?>(null, ctx, settings) {
                 value = settings.sortChannels(visible(dao.catchupChannels(id)), { it.id }, { it.groupName }).groupBy { it.groupName }.map { (g, list) ->
-                    RowSpec.Channels("c:$g", g, catchup = true) { list }
+                    RowSpec.Channels("c:$g", groupTitle(g), catchup = true) { list }
                 }
             }
             st
@@ -219,8 +222,8 @@ private fun heroFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
         value = HeroState(true, pick?.let {
             HeroInfo(
                 id = it.id, title = TitleCleaner.display(it.name), rating = it.rating, plot = it.plot, image = it.poster,
-                meta = listOfNotNull(it.year?.toString(), it.groupName, if (it.kind == ContentKind.SERIES) "Serie TV" else "Film"),
-                label = if (personal) "SCELTO PER TE" else "IN EVIDENZA",
+                meta = listOfNotNull(it.year?.toString(), groupTitle(it.groupName), if (it.kind == ContentKind.SERIES) tr("Serie TV") else tr("Film")),
+                label = if (personal) tr("SCELTO PER TE") else tr("IN EVIDENZA"),
             )
         })
     }
@@ -257,7 +260,7 @@ private suspend fun homeRows(
     history: List<HistoryEntity>, visible: (List<ChannelEntity>) -> List<ChannelEntity>,
 ): List<RowSpec> {
     val rows = mutableListOf<RowSpec>()
-    if (history.isNotEmpty()) rows += RowSpec.Channels("mine", "I tuoi canali") {
+    if (history.isNotEmpty()) rows += RowSpec.Channels("mine", tr("I tuoi canali")) {
         val byId = dao.channelsByIds(history.map { it.channelId }).associateBy { it.id }
         visible(history.mapNotNull { byId[it.channelId] })
     }
@@ -268,18 +271,18 @@ private suspend fun homeRows(
         val updated = dao.vodByIds(lastBySeries.keys.toList())
             .filter { it.added > 1_000_000_000_000L && it.added > (lastBySeries[it.id] ?: Long.MAX_VALUE) && !s.isGroupHidden(it.kind, it.groupName) }
             .sortedByDescending { it.added }
-        if (updated.isNotEmpty()) rows += RowSpec.Vod("newEpisodes", "Nuovi episodi delle tue serie") { updated }
+        if (updated.isNotEmpty()) rows += RowSpec.Vod("newEpisodes", tr("Nuovi episodi delle tue serie")) { updated }
     }
     for (v in lastWatched(dao, user)) {
         if (s.isGroupHidden(v.kind, v.groupName)) continue
         val name = TitleCleaner.display(v.name)
-        rows += RowSpec.Vod("because:${v.kind}:${v.id}", "Perché hai guardato $name", group = v.groupName, kind = v.kind) {
+        rows += RowSpec.Vod("because:${v.kind}:${v.id}", tr("Perché hai guardato {0}", name), group = v.groupName, kind = v.kind) {
             similarTo(dao, user, sourceId, v, ROW_LIMIT)
         }
     }
     if (rows.isEmpty()) {
-        rows += RowSpec.Vod("rm", "Film aggiunti di recente") { dao.visibleRecentVod(sourceId, ContentKind.MOVIE, ROW_LIMIT, s) }
-        rows += RowSpec.Vod("rs", "Serie aggiunte di recente") { dao.visibleRecentVod(sourceId, ContentKind.SERIES, ROW_LIMIT, s) }
+        rows += RowSpec.Vod("rm", tr("Film aggiunti di recente")) { dao.visibleRecentVod(sourceId, ContentKind.MOVIE, ROW_LIMIT, s) }
+        rows += RowSpec.Vod("rs", tr("Serie aggiunte di recente")) { dao.visibleRecentVod(sourceId, ContentKind.SERIES, ROW_LIMIT, s) }
     }
     return rows
 }
@@ -307,14 +310,14 @@ private const val MAX_SQL_ARGS = 900
 
 private class HeroState(val loaded: Boolean, val hero: HeroInfo?)
 
-private val emptyText = listOf(
-    "Nessun contenuto da mostrare.",
-    "Nessun canale in questa playlist.",
+private val emptyText by perLang { listOf(
+    tr("Nessun contenuto da mostrare."),
+    tr("Nessun canale in questa playlist."),
     "",
-    "Nessun film in questa playlist.",
-    "Nessuna serie in questa playlist.",
-    "Nessun canale con catchup in questa playlist.",
-)
+    tr("Nessun film in questa playlist."),
+    tr("Nessuna serie in questa playlist."),
+    tr("Nessun canale con catchup in questa playlist."),
+) }
 
 /** Bersaglio del menu "tieni premuto OK". */
 private sealed interface MenuTarget {
@@ -482,22 +485,22 @@ fun SectionContent(
 
     when (val m = menu) {
         is MenuTarget.Channel -> ActionDialog(
-            m.ch.name, m.ch.groupName,
+            m.ch.name, groupTitle(m.ch.groupName),
             listOf(
                 // Togliendo, la card della riga Preferiti sparisce: il fuoco torna nella pagina.
                 if (settings.isFavorite(m.ch.id)) favoriteAction(app, m.ch.id, run = { hide(it) }) else favoriteAction(app, m.ch.id),
-                DialogAction("Nascondi canale", Icons.Rounded.VisibilityOff) { hide { app.settings.setChannelHidden(m.ch.id, true) } },
-                DialogAction("Nascondi gruppo «${m.ch.groupName}»", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(ContentKind.LIVE, m.ch.groupName, true) } },
-                DialogAction("Annulla", null) {},
+                DialogAction(tr("Nascondi canale"), Icons.Rounded.VisibilityOff) { hide { app.settings.setChannelHidden(m.ch.id, true) } },
+                DialogAction(tr("Nascondi gruppo «{0}»", groupTitle(m.ch.groupName)), Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(ContentKind.LIVE, m.ch.groupName, true) } },
+                DialogAction(tr("Annulla"), null) {},
             ),
             onDismiss = { menu = null },
         )
         is MenuTarget.Progress -> ActionDialog(
             m.c.title, m.c.subtitle,
             listOfNotNull(
-                if (m.c.progress != null) DialogAction("Guarda dall'inizio", Icons.Rounded.Replay) { onRestart(m.c.playId) } else null,
-                DialogAction("Dettagli", Icons.Rounded.Info) { onOpenItem(m.c.key) },
-                DialogAction(if (m.c.p.parentId != null) "Segna l'episodio come visto" else "Segna come visto", Icons.Rounded.Check) {
+                if (m.c.progress != null) DialogAction(tr("Guarda dall'inizio"), Icons.Rounded.Replay) { onRestart(m.c.playId) } else null,
+                DialogAction(tr("Dettagli"), Icons.Rounded.Info) { onOpenItem(m.c.key) },
+                DialogAction(if (m.c.p.parentId != null) tr("Segna l'episodio come visto") else tr("Segna come visto"), Icons.Rounded.Check) {
                     scope.launch {
                         val user = app.userDb.user()
                         val seen = suspend { user.upsertProgress(m.c.watched()) }
@@ -507,8 +510,8 @@ fun SectionContent(
                         if (i >= 0 && i < eps.lastIndex) seen() else removeFromRow("continue", m.focusNeighbour, seen)
                     }
                 },
-                DialogAction("Rimuovi da Continua a guardare", Icons.Rounded.DeleteOutline) { m.remove() },
-                DialogAction("Annulla", null) {},
+                DialogAction(tr("Rimuovi da Continua a guardare"), Icons.Rounded.DeleteOutline) { m.remove() },
+                DialogAction(tr("Annulla"), null) {},
             ),
             onDismiss = { menu = null },
         )
@@ -516,28 +519,28 @@ fun SectionContent(
             val listedIds = com.iptvapp.tv.data.watch.Watchlist.idsFor(m.v, watchEntries, settings.watchlist)
             val listed = listedIds.isNotEmpty()
             ActionDialog(
-                TitleCleaner.display(m.v.name), m.v.groupName,
+                TitleCleaner.display(m.v.name), groupTitle(m.v.groupName),
                 listOfNotNull(
-                    if (listed) DialogAction("Togli da Da guardare", Icons.Rounded.Close) {
+                    if (listed) DialogAction(tr("Togli da Da guardare"), Icons.Rounded.Close) {
                         scope.launch {
                             val remove = suspend { app.settings.removeFromWatchlist(listedIds) }
                             // Da una riga di categoria la card resta dov'è: il fuoco non si sposta.
                             m.focusNeighbour?.let { removeFromRow("watchlist", it, remove) } ?: remove()
                         }
-                    } else DialogAction("Aggiungi a Da guardare", Icons.Rounded.BookmarkBorder) {
+                    } else DialogAction(tr("Aggiungi a Da guardare"), Icons.Rounded.BookmarkBorder) {
                         scope.launch { app.settings.addToWatchlist(m.v.id) }
                     },
-                    DialogAction("Nascondi categoria «${m.v.groupName}»", Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.v.kind, m.v.groupName, true) } },
-                    DialogAction("Annulla", null) {},
+                    DialogAction(tr("Nascondi categoria «{0}»", groupTitle(m.v.groupName)), Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.v.kind, m.v.groupName, true) } },
+                    DialogAction(tr("Annulla"), null) {},
                 ),
                 onDismiss = { menu = null },
             )
         }
         is MenuTarget.Recent -> ActionDialog(
-            m.h.name, "Canali recenti",
+            m.h.name, tr("Canali recenti"),
             listOf(
-                DialogAction("Rimuovi dai canali recenti", Icons.Rounded.Close) { hide { app.userDb.user().removeHistory(m.h.channelId) } },
-                DialogAction("Annulla", null) {},
+                DialogAction(tr("Rimuovi dai canali recenti"), Icons.Rounded.Close) { hide { app.userDb.user().removeHistory(m.h.channelId) } },
+                DialogAction(tr("Annulla"), null) {},
             ),
             onDismiss = { menu = null },
         )
@@ -564,7 +567,7 @@ private fun ChannelRow(spec: RowSpec.Channels, ctx: ContentContext, prefix: Stri
             val p = now[ch.id]
             ChannelCard(
                 name = ch.name, number = ch.number, logo = ch.logo,
-                subtitle = p?.title ?: if (spec.catchup) "Catchup ${ch.catchupDays} giorni" else null,
+                subtitle = p?.title ?: if (spec.catchup) tr("Catchup {0} giorni", ch.catchupDays) else null,
                 progress = p?.progress(t),
                 badge = if (!spec.catchup && ch.catchupDays > 0) "↺" else null,
                 focusKey = "$prefix/${spec.key}/${ch.id}", onClick = { onOpen(ch.id) },
@@ -614,7 +617,7 @@ private fun WatchlistRow(prefix: String, list: List<VodEntity>, onOpen: (String)
     val window = androidx.compose.ui.platform.LocalWindowInfo.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     if (list.isEmpty()) return
-    ContentRow("Da guardare") {
+    ContentRow(tr("Da guardare")) {
         items(list, key = { it.id }) { v ->
             PosterCard(
                 TitleCleaner.display(v.name), v.poster, "$prefix/watchlist/${v.id}", onClick = { onOpen(v.id) },
@@ -683,7 +686,7 @@ private fun ContinueRow(
         onDispose { pending?.let { c -> app.appScope.launch { app.userDb.user().upsertProgress(ContinueRemoval.marker(c.p)) } } }
     }
 
-    ContentRow("Continua a guardare", compact = compact, firstFocus = requester((list.firstOrNull { it.key == lastKey } ?: list.first()).key)) {
+    ContentRow(tr("Continua a guardare"), compact = compact, firstFocus = requester((list.firstOrNull { it.key == lastKey } ?: list.first()).key)) {
         items(list, key = { it.key }) { c ->
             val cardFocus = requester(c.key)
             val actionFocus = remember { FocusRequester() }
@@ -705,7 +708,7 @@ private fun ContinueRow(
                 },
             ) {
                 WideCard(
-                    title = c.title, subtitle = if (removing) "Rimosso" else c.subtitle,
+                    title = c.title, subtitle = if (removing) tr("Rimosso") else c.subtitle,
                     image = c.image, progress = c.progress, focusKey = "$prefix/continue/${c.key}",
                     onClick = { if (removing) pending = null else onPlay(c.playId) },
                     focusRequester = cardFocus, small = compact,
@@ -721,11 +724,11 @@ private fun ContinueRow(
                 ) {
                     if (active || removing) {
                         val hasRestart = !removing && c.progress != null
-                        if (hasRestart) CardAction(Icons.Rounded.Replay, "Dall'inizio", { onRestart(c.playId) }, Modifier.focusRequester(actionFocus))
-                        if (!removing) CardAction(Icons.Rounded.Info, "Dettagli", { onInfo(c.key) }, if (hasRestart) Modifier else Modifier.focusRequester(actionFocus))
+                        if (hasRestart) CardAction(Icons.Rounded.Replay, tr("Dall'inizio"), { onRestart(c.playId) }, Modifier.focusRequester(actionFocus))
+                        if (!removing) CardAction(Icons.Rounded.Info, tr("Dettagli"), { onInfo(c.key) }, if (hasRestart) Modifier else Modifier.focusRequester(actionFocus))
                         // Lo stesso pulsante diventa "Annulla": il fuoco non si sposta.
                         CardAction(
-                            if (removing) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.DeleteOutline, if (removing) "Annulla" else "Rimuovi",
+                            if (removing) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.DeleteOutline, if (removing) tr("Annulla") else tr("Rimuovi"),
                             onClick = { if (removing) pending = null else remove() },
                             modifier = if (removing) Modifier.focusRequester(actionFocus) else Modifier, alwaysLabel = removing,
                         )
@@ -766,7 +769,7 @@ private fun RecentChannelsRow(prefix: String, onOpen: (String) -> Unit, onClear:
     val flow = remember { app.userDb.user().observeHistory(20) }
     val list = flow.collectAsState(initial = emptyList()).value
     if (list.isEmpty()) return
-    ContentRow("Canali recenti", action = { ClearButton(onClear) }) {
+    ContentRow(tr("Canali recenti"), action = { ClearButton(onClear) }) {
         items(list, key = { it.channelId }) { h ->
             ChannelCard(
                 name = h.name, number = h.number, logo = h.logo, subtitle = null,
@@ -781,7 +784,7 @@ private val ALL_VOD = listOf(PlayKind.MOVIE, PlayKind.EPISODE)
 /** Pulsantino cestino accanto al titolo della riga: azzera la cronologia di quella sezione. */
 @Composable
 private fun ClearButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    com.iptvapp.tv.ui.components.IconPill(Icons.Rounded.DeleteSweep, "Azzera cronologia", onClick, modifier)
+    com.iptvapp.tv.ui.components.IconPill(Icons.Rounded.DeleteSweep, tr("Azzera cronologia"), onClick, modifier)
 }
 
 /**

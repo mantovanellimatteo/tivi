@@ -98,6 +98,10 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
+import com.iptvapp.tv.i18n.groupTitle
 
 private const val MIN = 60_000L
 private const val SLOT = 30 * MIN
@@ -111,7 +115,7 @@ private const val GRID_KEY = "guide/grid"
 
 /** Filtro speciale: solo i canali che hanno la guida. */
 private const val WITH_EPG = "\u0000epg"
-internal fun groupLabel(g: String?) = when (g) { null -> "Tutti i canali"; WITH_EPG -> "Solo con guida TV"; FAVORITES_GROUP -> "Preferiti"; else -> g }
+internal fun groupLabel(g: String?) = when (g) { null -> tr("Tutti i canali"); WITH_EPG -> tr("Solo con guida TV"); FAVORITES_GROUP -> tr("Preferiti"); else -> groupTitle(g) }
 
 private fun floorSlot(t: Long) = t - Math.floorMod(t, SLOT)
 
@@ -265,19 +269,19 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                 when {
                     p == null || (p.start <= now && p.stop > now) -> open(ch.id)
                     p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> { preview?.stop(); catchupNav.play(ch.id, p.start, p.stop) }
-                    p.stop <= now && ch.catchupDays > 0 -> notice = "Troppo vecchio: il catchup di questo canale copre ${ch.catchupDays} giorni."
-                    p.stop <= now -> notice = "Programma già andato in onda: questo canale non ha il catchup."
+                    p.stop <= now && ch.catchupDays > 0 -> notice = tr("Troppo vecchio: il catchup di questo canale copre {0} giorni.", ch.catchupDays)
+                    p.stop <= now -> notice = tr("Programma già andato in onda: questo canale non ha il catchup.")
                     else -> progMenu = ch to p
                 }
             }
             // Numero digitato: dopo una breve pausa si va alla riga di quel canale (nel gruppo mostrato).
             LaunchedEffect(digits) {
                 if (digits.isEmpty()) return@LaunchedEffect
-                notice = "Canale $digits…"
+                notice = tr("Canale {0}…", digits)
                 delay(1_200)
                 val n = digits.toInt()
                 val idx = list.indexOfFirst { it.number == n }
-                notice = if (idx >= 0) { moveRow(idx); null } else "Il canale $n non c'è in questo gruppo"
+                notice = if (idx >= 0) { moveRow(idx); null } else tr("Il canale {0} non c'è in questo gruppo", n)
                 digits = ""
             }
             fun openMenu(ch: ChannelEntity, cell: Cell) {
@@ -318,7 +322,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                         if (gridRequester.requestFocus()) memory.pending = null
                     }
                 }
-                TimeHeader(viewStart, spanMin, now, "${list.size} canali")
+                TimeHeader(viewStart, spanMin, now, tr("{0} canali", list.size))
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -403,21 +407,21 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     }
     chMenu?.let { ch ->
         ActionDialog(
-            ch.name, "Nessun programma in questo orario",
-            listOf(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { open(ch.id) }, favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" })),
+            ch.name, tr("Nessun programma in questo orario"),
+            listOf(DialogAction(tr("Guarda in diretta"), Icons.Rounded.PlayArrow) { open(ch.id) }, favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" })),
             onDismiss = { chMenu = null },
         )
     }
     progMenu?.let { (ch, p) ->
         val t = System.currentTimeMillis()
         val actions = buildList {
-            if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { open(ch.id) })
-            if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction("Guarda", Icons.Rounded.PlayArrow) { preview?.stop(); catchupNav.play(ch.id, p.start, p.stop) })
+            if (p.start <= t && p.stop > t) add(DialogAction(tr("Guarda in diretta"), Icons.Rounded.PlayArrow) { open(ch.id) })
+            if (p.stop <= t && Catchup.isAvailable(ch, p.start, t)) add(DialogAction(tr("Guarda"), Icons.Rounded.PlayArrow) { preview?.stop(); catchupNav.play(ch.id, p.start, p.stop) })
             addAll(recActions(app, ch, p, t) { notice = it })
             com.iptvapp.tv.ui.reminder.reminderAction(app, ch, p, t) { notice = it }?.let { add(it) }
             add(favoriteAction(app, ch.id, onDone = { notice = "${ch.name}: ${it.lowercase()}" }))
         }
-        if (actions.isEmpty()) { progMenu = null; notice = "Programma già andato in onda: questo canale non ha il catchup." }
+        if (actions.isEmpty()) { progMenu = null; notice = tr("Programma già andato in onda: questo canale non ha il catchup.") }
         else ActionDialog(
             p.title, "${ch.name} · ${dayLabel(p.start, t)} ${hhmm(p.start)} – ${hhmm(p.stop)}",
             actions, onDismiss = { progMenu = null },
@@ -429,26 +433,26 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 private fun EmptyGuide(message: String?) {
     Text(
         when {
-            message != null -> "Guida TV non disponibile: $message. Puoi indicare l'URL di una guida XMLTV in Impostazioni › Guida TV."
-            else -> "Nessuna guida TV per questa sorgente. Puoi indicare l'URL di una guida XMLTV in Impostazioni › Guida TV."
+            message != null -> tr("Guida TV non disponibile: {0}. Puoi indicare l'URL di una guida XMLTV in Impostazioni › Guida TV.", message)
+            else -> tr("Nessuna guida TV per questa sorgente. Puoi indicare l'URL di una guida XMLTV in Impostazioni › Guida TV.")
         },
         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
         modifier = Modifier.padding(horizontal = Spacing.ScreenH, vertical = 6.dp),
     )
 }
 
-private val timeFmt = SimpleDateFormat("HH:mm", Locale.ITALIAN)
-private val dayFmt = SimpleDateFormat("EEE d MMM", Locale.ITALIAN)
+private val timeFmt by perLang { SimpleDateFormat("HH:mm", Lang.locale) }
+private val dayFmt by perLang { SimpleDateFormat("EEE d MMM", Lang.locale) }
 private fun hhmm(t: Long) = timeFmt.format(Date(t))
 
 private fun dayLabel(t: Long, now: Long): String {
     val c = Calendar.getInstance().apply { timeInMillis = now; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
     val diff = Math.floorDiv(t - c.timeInMillis, EpgImporter.DAY)
     return when (diff) {
-        0L -> "Oggi"
-        -1L -> "Ieri"
-        1L -> "Domani"
-        else -> dayFmt.format(Date(t)).replaceFirstChar { it.titlecase(Locale.ITALIAN) }
+        0L -> tr("Oggi")
+        -1L -> tr("Ieri")
+        1L -> tr("Domani")
+        else -> dayFmt.format(Date(t)).replaceFirstChar { it.titlecase(Lang.locale) }
     }
 }
 
@@ -462,7 +466,7 @@ private fun ProgrammeInfo(ch: ChannelEntity?, p: ChannelProgramme?, now: Long, n
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (p != null) {
                     val live = p.start <= now && p.stop > now
-                    if (live) Text("IN ONDA", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.background(AppColors.Live, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp))
+                    if (live) Text(tr("IN ONDA"), style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.background(AppColors.Live, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp))
                     else if (p.stop <= now && (ch?.catchupDays ?: 0) > 0) Text("↺ CATCHUP", style = MaterialTheme.typography.labelMedium, color = AppColors.OnPrimary, modifier = Modifier.background(AppColors.Primary, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp))
                     Text(
                         listOfNotNull(
@@ -472,7 +476,7 @@ private fun ProgrammeInfo(ch: ChannelEntity?, p: ChannelProgramme?, now: Long, n
                         style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 } else if (ch != null) {
-                    Text("Nessuna informazione per questo orario", style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary)
+                    Text(tr("Nessuna informazione per questo orario"), style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -539,7 +543,7 @@ private fun GuideRow(
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(
-                        if (!loaded) "" else "Nessuna informazione", style = MaterialTheme.typography.bodySmall,
+                        if (!loaded) "" else tr("Nessuna informazione"), style = MaterialTheme.typography.bodySmall,
                         color = if (focused != null) AppColors.OnFocusFill else AppColors.TextTertiary, maxLines = 1,
                     )
                 }

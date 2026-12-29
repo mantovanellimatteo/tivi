@@ -29,6 +29,7 @@ import com.iptvapp.tv.data.vpn.NordVpn
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.LocalPalette
+import com.iptvapp.tv.i18n.tr
 
 /** Stato e azione della chiave: piena e gialla = VPN collegata, solo sagoma = no. */
 class VpnKeyState(val on: Boolean, val toggle: () -> Unit)
@@ -45,11 +46,11 @@ fun rememberVpnKey(): VpnKeyState? {
     if (!installed) return null
     return remember(on, activity) {
         VpnKeyState(on) {
-            val hint = if (on) { if (nord.disconnect(activity)) "Per scollegare premi «Disconnetti» in NordVPN" else "NordVPN non si apre" }
+            val hint = if (on) { if (nord.disconnect(activity)) tr("Per scollegare premi «Disconnetti» in NordVPN") else tr("NordVPN non si apre") }
             else when (nord.launch(activity)) {
                 NordVpn.Launch.CONNECT -> null
-                NordVpn.Launch.APP -> "Premi «Connetti» in NordVPN"
-                NordVpn.Launch.MISSING -> "NordVPN non si apre"
+                NordVpn.Launch.APP -> tr("Premi «Connetti» in NordVPN")
+                NordVpn.Launch.MISSING -> tr("NordVPN non si apre")
             }
             hint?.let { Toast.makeText(activity, it, Toast.LENGTH_LONG).show() }
         }
@@ -57,7 +58,7 @@ fun rememberVpnKey(): VpnKeyState? {
 }
 
 internal fun vpnIcon(on: Boolean): ImageVector = if (on) Icons.Rounded.VpnKey else Icons.Outlined.VpnKey
-internal fun vpnLabel(on: Boolean) = if (on) "VPN attiva" else "VPN spenta"
+internal fun vpnLabel(on: Boolean) = if (on) tr("VPN attiva") else tr("VPN spenta")
 
 /** Giallo acceso sugli sfondi scuri, più carico dove lo sfondo è chiaro. */
 @Composable

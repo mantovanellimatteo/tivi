@@ -19,6 +19,7 @@ import java.util.Locale
 import java.util.TimeZone
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Cartella "TiVì" sul Google Drive dell'utente. La crea l'app: a una TV Google non dà accesso agli altri file.
@@ -38,7 +39,7 @@ class DriveStore(private val http: OkHttpClient, private val token: (renew: Bool
     suspend fun <T> use(block: SyncFolder.() -> T): T = withContext(Dispatchers.IO) {
         try { Folder(place()).block() } catch (e: IOException) {
             place = null // cartella o chiave possono essere sparite: la prossima volta si ricercano
-            throw if (e is java.net.UnknownHostException) IOException("Google Drive non raggiungibile: controlla internet", e) else e
+            throw if (e is java.net.UnknownHostException) IOException(tr("Google Drive non raggiungibile: controlla internet"), e) else e
         }
     }
 
@@ -48,7 +49,7 @@ class DriveStore(private val http: OkHttpClient, private val token: (renew: Bool
         existing() ?: run {
             val key = ByteArray(32).also { SecureRandom().nextBytes(it) }.toByteString().base64()
             create(NewFile("TiVì", mimeType = FOLDER, appProperties = mapOf("tivi" to "sync", KEY to key)), null)
-            existing() ?: throw IOException("Cartella su Google Drive non trovata: riprova")
+            existing() ?: throw IOException(tr("Cartella su Google Drive non trovata: riprova"))
         }
     }.also { place = it }
 
@@ -116,9 +117,9 @@ class DriveStore(private val http: OkHttpClient, private val token: (renew: Bool
                     r.code == 401 && !renew -> Unit
                     r.code == 401 -> throw DriveAccessLost()
                     r.code == 404 && single -> return null
-                    "storageQuotaExceeded" in why -> throw IOException("Spazio esaurito su Google Drive")
-                    r.code == 429 || "ateLimitExceeded" in why -> throw IOException("Google Drive è occupato: si riprova fra poco")
-                    else -> throw IOException("Google Drive ha risposto ${r.code}")
+                    "storageQuotaExceeded" in why -> throw IOException(tr("Spazio esaurito su Google Drive"))
+                    r.code == 429 || "ateLimitExceeded" in why -> throw IOException(tr("Google Drive è occupato: si riprova fra poco"))
+                    else -> throw IOException(tr("Google Drive ha risposto {0}", r.code))
                 }
             }
         }

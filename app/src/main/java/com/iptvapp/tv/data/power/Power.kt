@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Permesso "amministratore del dispositivo" limitato al blocco dello schermo: serve solo a
@@ -35,7 +36,7 @@ object PowerControl {
             .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, component(context))
             .putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                "TiVì usa solo il blocco dello schermo, per mettere in standby la TV allo scadere del timer di spegnimento.",
+                tr("TiVì usa solo il blocco dello schermo, per mettere in standby la TV allo scadere del timer di spegnimento."),
             )
             .takeIf { it.resolveActivity(context.packageManager) != null }
 

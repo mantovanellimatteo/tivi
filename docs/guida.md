@@ -1,3 +1,5 @@
+<p align="right"><b>🇮🇹 Italiano</b> · <a href="en/guide.md">🇬🇧 English</a></p>
+
 # Guida a TiVì
 
 TiVì riproduce la **tua** playlist IPTV su Google TV e Android TV. Non contiene canali né abbonamenti: servono un link M3U oppure server, utente e password Xtream Codes.
@@ -16,6 +18,7 @@ Le funzioni segnate con **(beta)** ci sono solo nelle [versioni beta](#aggiornam
 - [VPN (beta)](#vpn-beta)
 - [TiVì Launcher (beta)](#tivì-launcher-beta)
 - [Salvaschermo e spegnimento](#salvaschermo-e-spegnimento)
+- [Lingua (beta)](#lingua-beta)
 - [Aggiornamenti e beta](#aggiornamenti-e-beta)
 
 ## Installare
@@ -116,7 +119,7 @@ Da sapere:
 
 Le TV si allineano all'apertura dell'app e poi ogni 5 minuti; ognuna pubblica anche quando la chiudi. Nella stessa pagina dai un nome alla TV e dimentichi quelle che non usi più. Le TV ferme da 60 giorni si dimenticano da sole; l'intervallo si cambia lì.
 
-Restano su ogni TV: collegamento alla share o a Drive, nome, VPN, buffer, anteprima nella guida, riga nella Home, avvisi e canale beta.
+Restano su ogni TV: collegamento alla share o a Drive, nome, lingua, VPN, buffer, anteprima nella guida, riga nella Home, avvisi e canale beta.
 
 I dettagli tecnici sono in [Come funziona la sincronizzazione](sincronizzazione.md).
 
@@ -138,6 +141,12 @@ I dettagli tecnici sono in [Come funziona la sincronizzazione](sincronizzazione.
 - **Salvaschermo**: orologio, meteo e ultime aggiunte. Parte solo nei menu, mai sopra un video.
 - **Timer di spegnimento**: per mandare davvero la TV in standby serve un permesso di Android, che TiVì usa solo per bloccare lo schermo. **Prima di disinstallare l'app va tolto.**
 - **Mostra nella Home della TV**: ultimo canale, film e serie iniziati nella riga «Continua a guardare» del sistema.
+
+## Lingua (beta)
+
+TiVì è in italiano e in inglese. Una nuova installazione segue la lingua della TV: italiano se la TV è in italiano, altrimenti inglese. Chi aggiorna da una versione precedente la ritrova in italiano. Si cambia in **Impostazioni › Aspetto › Lingua** e vale solo per quella TV.
+
+Nomi di canali, gruppi e programmi restano quelli della playlist e della guida. Trame e generi di TMDB seguono la lingua scelta.
 
 ## Aggiornamenti e beta
 

@@ -16,6 +16,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
+import com.iptvapp.tv.i18n.tr
 
 /** Esito dell'ultima misura della connessione verso il server dei flussi (resta su questa TV). */
 @Serializable
@@ -50,12 +51,12 @@ object NetGrade {
     }
 
     fun describe(grade: String) = when (grade) {
-        "A" -> "Eccellente: anche il 4K parte e scorre senza esitazioni"
-        "B" -> "Ottima: 4K e Full HD fluidi"
-        "C" -> "Buona: Full HD fluido, il 4K può bloccarsi"
-        "D" -> "Sufficiente: HD fluido, il Full HD può bloccarsi"
-        "E" -> "Scarsa: vanno bene solo i canali più leggeri"
-        else -> "Insufficiente: attese e blocchi frequenti"
+        "A" -> tr("Eccellente: anche il 4K parte e scorre senza esitazioni")
+        "B" -> tr("Ottima: 4K e Full HD fluidi")
+        "C" -> tr("Buona: Full HD fluido, il 4K può bloccarsi")
+        "D" -> tr("Sufficiente: HD fluido, il Full HD può bloccarsi")
+        "E" -> tr("Scarsa: vanno bene solo i canali più leggeri")
+        else -> tr("Insufficiente: attese e blocchi frequenti")
     }
 
     /** Il buffer "automatico" diventa ampio da D in giù. */
@@ -73,30 +74,30 @@ class NetTester(private val app: IptvApp) {
     suspend fun run(onProgress: (Progress) -> Unit): Result<NetResult> = withContext(Dispatchers.IO) {
         runCatching {
             val s = app.settings.current()
-            val src = s.activeSource ?: throw IOException("Nessuna sorgente configurata")
+            val src = s.activeSource ?: throw IOException(tr("Nessuna sorgente configurata"))
             val busy = app.recordings.state.value.items.count { it.status == RecStatus.RECORDING }
-            if (busy >= s.recConnections) throw IOException("Registrazione in corso: il test userebbe un'altra connessione col server e l'abbonamento non lo permette")
+            if (busy >= s.recConnections) throw IOException(tr("Registrazione in corso: il test userebbe un'altra connessione col server e l'abbonamento non lo permette"))
             val dao = app.db.content()
             // Qualche film di riserva: sul server gli ultimi aggiunti a volte sono file vuoti o segnaposto.
             val movies = dao.recentVod(src.id, ContentKind.MOVIE, 5).mapNotNull { it.url?.toHttpUrlOrNull() }
             val channel = if (movies.isNotEmpty()) null else (app.userDb.user().history(10).firstNotNullOfOrNull { h -> dao.channel(h.channelId)?.takeIf { it.sourceId == src.id } }
                 ?: dao.firstChannels(src.id, 1).firstOrNull())?.url?.toHttpUrlOrNull()
             val urls = movies.ifEmpty { listOfNotNull(channel) }
-            val url = urls.firstOrNull() ?: throw IOException("Nessun contenuto da usare per la misura: aggiorna la sorgente")
+            val url = urls.firstOrNull() ?: throw IOException(tr("Nessun contenuto da usare per la misura: aggiorna la sorgente"))
 
-            onProgress(Progress("Misuro il tempo di risposta del server…", 0.05f))
+            onProgress(Progress(tr("Misuro il tempo di risposta del server…"), 0.05f))
             val addr = InetAddress.getByName(url.host)
             val pings = (1..6).map { i ->
                 coroutineContext.ensureActive()
                 val t = SystemClock.elapsedRealtime()
                 Socket().use { it.connect(InetSocketAddress(addr, url.port), 4_000) }
-                onProgress(Progress("Misuro il tempo di risposta del server…", 0.02f * i))
+                onProgress(Progress(tr("Misuro il tempo di risposta del server…"), 0.02f * i))
                 (SystemClock.elapsedRealtime() - t).toInt()
             }.sorted()
             val latency = pings[pings.size / 2]
             val jitter = pings.map { kotlin.math.abs(it - latency) }.average().toInt()
 
-            onProgress(Progress("Misuro la velocità di scaricamento…", 0.15f))
+            onProgress(Progress(tr("Misuro la velocità di scaricamento…"), 0.15f))
             val client = app.http.newBuilder().readTimeout(8, TimeUnit.SECONDS).build()
             val buckets = mutableListOf<Long>()
             var measured = 0L
@@ -109,8 +110,8 @@ class NetTester(private val app: IptvApp) {
                 val start = SystemClock.elapsedRealtime()
                 client.newCall(req).execute().use { r ->
                     if (!r.isSuccessful) throw IOException(when (r.code) {
-                        401, 403 -> "Il server rifiuta la connessione (${r.code}): forse stai già usando tutte quelle permesse"
-                        else -> "Il server ha risposto ${r.code}"
+                        401, 403 -> tr("Il server rifiuta la connessione ({0}): forse stai già usando tutte quelle permesse", r.code)
+                        else -> tr("Il server ha risposto {0}", r.code)
                     })
                     val input = r.body.byteStream()
                     val buf = ByteArray(64 * 1024)
@@ -127,7 +128,7 @@ class NetTester(private val app: IptvApp) {
                         if (now - bucketStart >= BUCKET_MS) {
                             if (now - start >= WARMUP_MS + BUCKET_MS) buckets += bucketBytes * 1000 / (now - bucketStart)
                             bucketStart = now; bucketBytes = 0
-                            onProgress(Progress("Misuro la velocità di scaricamento…", 0.15f + 0.85f * ((now - start).toFloat() / DURATION_MS).coerceAtMost(1f)))
+                            onProgress(Progress(tr("Misuro la velocità di scaricamento…"), 0.15f + 0.85f * ((now - start).toFloat() / DURATION_MS).coerceAtMost(1f)))
                         }
                         if (now - start >= DURATION_MS || total >= MAX_BYTES) break
                     }
@@ -135,7 +136,7 @@ class NetTester(private val app: IptvApp) {
                 elapsed = (SystemClock.elapsedRealtime() - start - WARMUP_MS).coerceAtLeast(1)
                 if (measured >= MIN_BYTES) break
             }
-            if (measured < MIN_BYTES) throw IOException("Il server ha inviato troppo pochi dati per una misura")
+            if (measured < MIN_BYTES) throw IOException(tr("Il server ha inviato troppo pochi dati per una misura"))
             val down = measured * 8.0 / elapsed / 1000.0
             val low = buckets.sorted().let { if (it.isEmpty()) down else it[(it.size * 0.1).toInt()] * 8.0 / 1_000_000 }
             NetResult(

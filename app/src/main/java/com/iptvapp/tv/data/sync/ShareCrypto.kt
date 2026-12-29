@@ -10,6 +10,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import com.iptvapp.tv.i18n.tr
 
 /** Dati cifrati come stanno nel file sulla share (tutto in Base64). */
 @Serializable
@@ -28,7 +29,7 @@ object ShareCrypto {
     private val ownSalt: ByteArray by lazy { ByteArray(16).also { random.nextBytes(it) } }
 
     private fun material(cfg: ShareConfig): String {
-        val loc = cfg.location ?: error("Percorso della share non valido")
+        val loc = cfg.location ?: error(tr("Percorso della share non valido"))
         return listOf("tivi-sync-v1", loc.host.lowercase(), loc.port, loc.share.lowercase(), loc.folder.trim('/').lowercase(), cfg.username.trim().lowercase(), cfg.password)
             .joinToString("\n")
     }
@@ -77,7 +78,7 @@ object ShareCrypto {
     fun open(cfg: ShareConfig, s: Sealed): ByteArray = open(key(cfg, unb64(s.salt)), s)
 
     fun open(key: SecretKey, s: Sealed): ByteArray {
-        require(s.v == 1) { "Formato cifrato sconosciuto" }
+        require(s.v == 1) { tr("Formato cifrato sconosciuto") }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, unb64(s.iv)))
         return c.doFinal(unb64(s.data))
@@ -132,7 +133,7 @@ object ShareCrypto {
     fun openStream(cfg: ShareConfig, input: java.io.InputStream): java.io.InputStream {
         val din = java.io.DataInputStream(input)
         val magic = ByteArray(4).also { din.readFully(it) }
-        if (!magic.contentEquals(STREAM_MAGIC)) throw java.io.IOException("Formato cifrato sconosciuto")
+        if (!magic.contentEquals(STREAM_MAGIC)) throw java.io.IOException(tr("Formato cifrato sconosciuto"))
         val salt = ByteArray(16).also { din.readFully(it) }
         val prefix = ByteArray(8).also { din.readFully(it) }
         val key = key(cfg, salt)
@@ -145,9 +146,9 @@ object ShareCrypto {
                 while (pos >= chunk.size) {
                     if (done) return false
                     val flag = din.read()
-                    if (flag < 0) throw java.io.IOException("File cifrato troncato")
+                    if (flag < 0) throw java.io.IOException(tr("File cifrato troncato"))
                     val len = din.readInt()
-                    if (len < 16 || len > STREAM_CHUNK + 16) throw java.io.IOException("Blocco cifrato non valido")
+                    if (len < 16 || len > STREAM_CHUNK + 16) throw java.io.IOException(tr("Blocco cifrato non valido"))
                     val enc = ByteArray(len).also { din.readFully(it) }
                     val c = Cipher.getInstance("AES/GCM/NoPadding")
                     c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce(prefix, counter++)))
@@ -176,5 +177,5 @@ object ShareCrypto {
 
     // Base64 di okio (già presente con OkHttp): stesso formato di java.util.Base64, che però c'è solo da Android 8.
     private fun b64(b: ByteArray): String = b.toByteString().base64()
-    private fun unb64(s: String): ByteArray = s.decodeBase64()?.toByteArray() ?: throw IllegalArgumentException("Base64 non valido")
+    private fun unb64(s: String): ByteArray = s.decodeBase64()?.toByteArray() ?: throw IllegalArgumentException(tr("Base64 non valido"))
 }

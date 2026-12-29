@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URLDecoder
 import java.net.URLEncoder
+import com.iptvapp.tv.i18n.tr
 
 /** Dove porta una card della Home della TV. Solo l'id: mai l'indirizzo del flusso, che contiene le credenziali. */
 data class HomeLink(val live: Boolean, val id: String) {
@@ -130,7 +131,7 @@ class HomeRow(private val app: IptvApp) {
             val ch = dao.channel(h.channelId)?.takeIf { it.sourceId == src.id && !s.isGroupHidden(ContentKind.LIVE, it.groupName) && s.isChannelVisible(it.id, it.name) } ?: return@let null
             HomeItem(
                 // Una card per canale: molti launcher non ridisegnano una card già nota, nemmeno se cambia titolo.
-                "live:${ch.id}", HomeLink(true, ch.id), ch.name, "Ultimo canale", safeImage(ch.logo, src) ?: noImage, portrait = false, episode = false,
+                "live:${ch.id}", HomeLink(true, ch.id), ch.name, tr("Ultimo canale"), safeImage(ch.logo, src) ?: noImage, portrait = false, episode = false,
                 season = null, number = null, next = false, positionMs = 0, durationMs = 0, at = h.watchedAt,
             )
         }

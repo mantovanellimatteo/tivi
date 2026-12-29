@@ -37,6 +37,7 @@ import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Servizio in primo piano che registra: resta attivo anche con la TV in standby (sveglia esatta,
@@ -80,11 +81,11 @@ class RecorderService : Service() {
                 RecStatus.RECORDING ->
                     if (r.type != RecType.CATCHUP && Recordings.endAt(r, s, now) > now) start(r)
                     else if (r.bytes > 0) finishLocal(r.id)
-                    else rec.edit(r.id) { it.copy(status = RecStatus.FAILED, message = "Interrotta: TiVì è stata chiusa") }
+                    else rec.edit(r.id) { it.copy(status = RecStatus.FAILED, message = tr("Interrotta: TiVì è stata chiusa")) }
                 RecStatus.PENDING -> {
                     if (Recordings.startAt(r, s) > now) continue
                     if (r.type != RecType.CATCHUP && Recordings.endAt(r, s, now) <= now) {
-                        rec.edit(r.id) { it.copy(status = RecStatus.FAILED, message = "Non registrata: la TV era spenta o senza rete all'orario previsto") }
+                        rec.edit(r.id) { it.copy(status = RecStatus.FAILED, message = tr("Non registrata: la TV era spenta o senza rete all'orario previsto")) }
                         continue
                     }
                     val players = rec.playersActive.value
@@ -94,7 +95,7 @@ class RecorderService : Service() {
                         players > 0 && jobs.size < s.recConnections -> ask(r)
                         else -> {
                             waiting = true
-                            if (r.message == null) rec.edit(r.id) { it.copy(message = "In attesa di una connessione libera") }
+                            if (r.message == null) rec.edit(r.id) { it.copy(message = tr("In attesa di una connessione libera")) }
                         }
                     }
                 }
@@ -137,7 +138,7 @@ class RecorderService : Service() {
                 Log.i(Recordings.TAG, "Visione interrotta per registrare ${r.title}")
                 checkLock.withLock { start(r) }
             } else {
-                rec.edit(r.id) { it.copy(status = RecStatus.FAILED, message = "Saltata: stavi guardando la TV") }
+                rec.edit(r.id) { it.copy(status = RecStatus.FAILED, message = tr("Saltata: stavi guardando la TV")) }
             }
             asking = false
             checkLock.withLock { check() }
@@ -159,7 +160,7 @@ class RecorderService : Service() {
             jobs.remove(r.id)
             Log.i(Recordings.TAG, "Fine: ${r.title}, ${result.bytes / 1_048_576} MB${result.error?.let { " ($it)" } ?: ""}")
             if (result.bytes > 0) finishLocal(r.id)
-            else app.recordings.edit(r.id) { it.copy(status = RecStatus.FAILED, message = result.error ?: "Nessun dato ricevuto") }
+            else app.recordings.edit(r.id) { it.copy(status = RecStatus.FAILED, message = result.error ?: tr("Nessun dato ricevuto")) }
             app.recordings.libraryVersion.value++
             checkLock.withLock { check() }
         }
@@ -188,10 +189,10 @@ class RecorderService : Service() {
 
     private fun goForeground() {
         val nm = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Registrazioni", NotificationManager.IMPORTANCE_LOW))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Registrazioni"), NotificationManager.IMPORTANCE_LOW))
         val n = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this))
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("TiVì sta registrando")
+            .setContentTitle(tr("TiVì sta registrando"))
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -240,16 +241,16 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
 
     fun run(): Result {
         val cfg = runBlocking { app.shareConfig.current() }
-        if (!cfg.active) return Result(0, if (runBlocking { app.sync.onDrive() }) Recordings.NO_REC_DRIVE else "Share di rete non configurata")
+        if (!cfg.active) return Result(0, if (runBlocking { app.sync.onDrive() }) Recordings.NO_REC_DRIVE else tr("Share di rete non configurata"))
         val store = SmbStore(cfg)
         val file = rec.file!!
-        val ch = runBlocking { app.db.content().channel(rec.channelId) } ?: return Result(0, "Canale non più presente nella playlist")
+        val ch = runBlocking { app.db.content().channel(rec.channelId) } ?: return Result(0, tr("Canale non più presente nella playlist"))
         val ua = runBlocking { app.settings.current() }.sources.firstOrNull { it.id == ch.sourceId }?.userAgent?.takeIf { it.isNotBlank() } ?: "IptvApp/0.1 (Android TV)"
         val url = if (rec.type == RecType.CATCHUP) {
             val from = rec.start - before * 60_000L
             val aligned = from - Math.floorMod(from, 60_000L)
             val tz = runBlocking { app.db.content().state(ch.sourceId)?.serverTimezone }
-            Catchup.url(ch, aligned, (((rec.stop - aligned) / 60_000L).toInt() + after).coerceAtLeast(5), tz) ?: return Result(0, "Questo canale non permette il catchup")
+            Catchup.url(ch, aligned, (((rec.stop - aligned) / 60_000L).toInt() + after).coerceAtLeast(5), tz) ?: return Result(0, tr("Questo canale non permette il catchup"))
         } else ch.url
 
         bytes = runCatching { store.blocking { size(file) } }.getOrDefault(-1L).coerceAtLeast(0)
@@ -284,7 +285,7 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
             // Flusso live chiuso dal server prima della fine: si riapre (con una pausa per non martellarlo).
             if (!timeUp()) Thread.sleep(1_000)
         }
-        runCatching { store.blocking { writeInfo(this, complete = true, message = error?.takeIf { bytes > 0 }?.let { "Possibili interruzioni: $it" }) } }
+        runCatching { store.blocking { writeInfo(this, complete = true, message = error?.takeIf { bytes > 0 }?.let { tr("Possibili interruzioni: {0}", it) }) } }
         save()
         return Result(bytes, error)
     }
@@ -305,8 +306,8 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
         val req = Request.Builder().url(url).header("User-Agent", ua).apply { if (offset > 0) header("Range", "bytes=$offset-") }.build()
         val c = client.newCall(req).also { call = it }
         c.execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("Il server risponde ${resp.code}")
-            if (offset > 0 && resp.code != 206) throw IOException("Il server non permette di riprendere il download")
+            if (!resp.isSuccessful) throw IOException(tr("Il server risponde {0}", resp.code))
+            if (offset > 0 && resp.code != 206) throw IOException(tr("Il server non permette di riprendere il download"))
             val type = resp.header("Content-Type").orEmpty().lowercase()
             if (".m3u8" in resp.request.url.encodedPath || "mpegurl" in type) {
                 hls(resp.body.string(), resp.request.url, ua, out, tick)
@@ -328,7 +329,7 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
     private fun fetch(url: HttpUrl, ua: String): okhttp3.Response {
         val c = client.newCall(Request.Builder().url(url).header("User-Agent", ua).build()).also { call = it }
         val r = c.execute()
-        if (!r.isSuccessful) { r.close(); throw IOException("Il server risponde ${r.code}") }
+        if (!r.isSuccessful) { r.close(); throw IOException(tr("Il server risponde {0}", r.code)) }
         return r
     }
 
@@ -342,14 +343,14 @@ class RecJob(private val app: IptvApp, private val rec: Recording, private val e
             val best = lines.indices.filter { lines[it].startsWith("#EXT-X-STREAM-INF") }
                 .maxByOrNull { Regex("BANDWIDTH=(\\d+)").find(lines[it])?.groupValues?.get(1)?.toLongOrNull() ?: 0 }
                 ?.let { i -> lines.drop(i + 1).firstOrNull { it.isNotBlank() && !it.startsWith("#") } }
-                ?: throw IOException("Playlist HLS senza flussi")
-            base = base.resolve(best.trim()) ?: throw IOException("Indirizzo HLS non valido")
+                ?: throw IOException(tr("Playlist HLS senza flussi"))
+            base = base.resolve(best.trim()) ?: throw IOException(tr("Indirizzo HLS non valido"))
             text = fetch(base, ua).use { it.body.string() }
         }
         var lastSeq = -1L
         while (!timeUp()) {
-            if ("#EXT-X-MAP" in text) throw IOException("Formato HLS non supportato per la registrazione (fMP4)")
-            if (Regex("#EXT-X-KEY:.*METHOD=(?!NONE)").containsMatchIn(text)) throw IOException("Flusso cifrato: non si può registrare")
+            if ("#EXT-X-MAP" in text) throw IOException(tr("Formato HLS non supportato per la registrazione (fMP4)"))
+            if (Regex("#EXT-X-KEY:.*METHOD=(?!NONE)").containsMatchIn(text)) throw IOException(tr("Flusso cifrato: non si può registrare"))
             val lines = text.lines()
             var seq = lines.firstOrNull { it.startsWith("#EXT-X-MEDIA-SEQUENCE:") }?.substringAfter(':')?.trim()?.toLongOrNull() ?: 0L
             val target = lines.firstOrNull { it.startsWith("#EXT-X-TARGETDURATION:") }?.substringAfter(':')?.trim()?.toDoubleOrNull() ?: 6.0

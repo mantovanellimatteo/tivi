@@ -54,6 +54,9 @@ import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
 
 /** Versione installata e aggiornamento dall'app. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -80,22 +83,20 @@ fun InfoPanel(focusAction: Boolean = false) {
     val action = remember { FocusRequester() }
     // Si entra sempre dal pulsante principale: per geometria toccherebbe all'interruttore delle beta.
     Column(Modifier.focusProperties { enter = { action } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Informazioni", style = MaterialTheme.typography.headlineMedium)
-        Text("TiVì versione ${updater.installedVersion}", style = MaterialTheme.typography.titleLarge)
+        Text(tr("Informazioni"), style = MaterialTheme.typography.headlineMedium)
+        Text(tr("TiVì versione {0}", updater.installedVersion), style = MaterialTheme.typography.titleLarge)
         val line: String = when (val s = st) {
-            State.Idle -> "Gli aggiornamenti si controllano da soli all'avvio, al massimo due volte al giorno."
-            State.Checking -> "Controllo in corso…"
-            State.UpToDate -> "Hai già l'ultima versione."
-            is State.Available -> "È disponibile la versione ${s.info.version}."
-            is State.Downloading -> "Download della versione ${s.info.version}: ${(s.progress * 100).toInt()}%"
-            is State.Ready -> if (canInstall) "Versione ${s.info.version} pronta: avvio dell'installazione…"
+            State.Idle -> tr("Gli aggiornamenti si controllano da soli all'avvio, al massimo due volte al giorno.")
+            State.Checking -> tr("Controllo in corso…")
+            State.UpToDate -> tr("Hai già l'ultima versione.")
+            is State.Available -> tr("È disponibile la versione {0}.", s.info.version)
+            is State.Downloading -> tr("Download della versione {0}: {1}%", s.info.version, (s.progress * 100).toInt())
+            is State.Ready -> if (canInstall) tr("Versione {0} pronta: avvio dell'installazione…", s.info.version)
                 else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
-                    "Versione ${s.info.version} scaricata. Per installarla consenti a TiVì di installare app " +
-                        "(Impostazioni › App › Sicurezza e limitazioni › Origini sconosciute), poi torna qui."
+                    tr("Versione {0} scaricata. Per installarla consenti a TiVì di installare app (Impostazioni › App › Sicurezza e limitazioni › Origini sconosciute), poi torna qui.", s.info.version)
                 // Fino ad Android 7.1 il permesso è uno solo, per tutte le app.
-                else "Versione ${s.info.version} scaricata. Per installarla attiva le origini sconosciute " +
-                    "(Impostazioni › Sicurezza e limitazioni › Origini sconosciute), poi torna qui."
-            is State.Installing -> "Conferma l'installazione nella schermata di sistema. Al termine riapri TiVì."
+                else tr("Versione {0} scaricata. Per installarla attiva le origini sconosciute (Impostazioni › Sicurezza e limitazioni › Origini sconosciute), poi torna qui.", s.info.version)
+            is State.Installing -> tr("Conferma l'installazione nella schermata di sistema. Al termine riapri TiVì.")
             is State.Error -> s.message
         }
         Text(line, style = MaterialTheme.typography.bodyLarge, color = if (st is State.Error) AppColors.Live else AppColors.TextSecondary)
@@ -116,27 +117,27 @@ fun InfoPanel(focusAction: Boolean = false) {
         // Un solo pulsante principale che cambia testo e azione, anche "Cerca aggiornamenti": sostituirlo
         // farebbe perdere il fuoco, che finirebbe sulla prima categoria (e il pannello cambierebbe).
         val main: Triple<String, androidx.compose.ui.graphics.vector.ImageVector, () -> Unit> = when (val s = st) {
-            is State.Available -> Triple("Scarica e installa", Icons.Rounded.Download) { scope.launch { updater.download(s.info) } }
-            is State.Downloading -> Triple("Download in corso…", Icons.Rounded.Download) {}
-            is State.Ready -> if (canInstall) Triple("Installa", Icons.Rounded.InstallMobile) { scope.launch { updater.install() } }
-                else Triple("Apri impostazioni", Icons.Rounded.Settings) { updater.openInstallPermission(context) }
-            is State.Installing -> Triple("In attesa di conferma…", Icons.Rounded.InstallMobile) {}
-            is State.Error -> if (s.info != null) Triple("Riprova", Icons.Rounded.Refresh) { scope.launch { updater.download(s.info) } }
-                else Triple("Cerca aggiornamenti", Icons.Rounded.Refresh) { scope.launch { updater.check() } }
-            State.Checking -> Triple("Controllo in corso…", Icons.Rounded.Refresh) {}
-            State.Idle, State.UpToDate -> Triple("Cerca aggiornamenti", Icons.Rounded.Refresh) { scope.launch { updater.check() } }
+            is State.Available -> Triple(tr("Scarica e installa"), Icons.Rounded.Download) { scope.launch { updater.download(s.info) } }
+            is State.Downloading -> Triple(tr("Download in corso…"), Icons.Rounded.Download) {}
+            is State.Ready -> if (canInstall) Triple(tr("Installa"), Icons.Rounded.InstallMobile) { scope.launch { updater.install() } }
+                else Triple(tr("Apri impostazioni"), Icons.Rounded.Settings) { updater.openInstallPermission(context) }
+            is State.Installing -> Triple(tr("In attesa di conferma…"), Icons.Rounded.InstallMobile) {}
+            is State.Error -> if (s.info != null) Triple(tr("Riprova"), Icons.Rounded.Refresh) { scope.launch { updater.download(s.info) } }
+                else Triple(tr("Cerca aggiornamenti"), Icons.Rounded.Refresh) { scope.launch { updater.check() } }
+            State.Checking -> Triple(tr("Controllo in corso…"), Icons.Rounded.Refresh) {}
+            State.Idle, State.UpToDate -> Triple(tr("Cerca aggiornamenti"), Icons.Rounded.Refresh) { scope.launch { updater.check() } }
         }
         Row(Modifier.padding(top = 4.dp).onFocusChanged { if (it.hasFocus) panelFocused = true }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PillButton(main.first, main.second, onClick = main.third, focusRequester = action)
-            if (st is State.Ready && !canInstall) PillButton("Installa", Icons.Rounded.InstallMobile, onClick = { scope.launch { updater.install() } })
+            if (st is State.Ready && !canInstall) PillButton(tr("Installa"), Icons.Rounded.InstallMobile, onClick = { scope.launch { updater.install() } })
         }
 
         if (context.app.launcherInstaller.supported) LauncherCard(resumed, canInstall)
 
         SourcesStatus()
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Diagnostica", Icons.Rounded.BugReport, onClick = { diagnostics = true })
-            if (installedNotes != null) PillButton("Novità di questa versione", Icons.Rounded.AutoAwesome, onClick = { readingNews = true })
+            PillButton(tr("Diagnostica"), Icons.Rounded.BugReport, onClick = { diagnostics = true })
+            if (installedNotes != null) PillButton(tr("Novità di questa versione"), Icons.Rounded.AutoAwesome, onClick = { readingNews = true })
         }
 
         val notes = when (val s = st) {
@@ -148,16 +149,16 @@ fun InfoPanel(focusAction: Boolean = false) {
             else -> null
         }
         if (!notes.isNullOrBlank()) {
-            Text("Novità", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(tr("Novità"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             Text(WhatsNew.plainNotes(notes), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                 maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.heightIn(max = 220.dp))
         }
 
         SwitchRow(
-            "Ricevi le versioni beta", "Funzioni nuove in anteprima, ancora in prova: potrebbero avere difetti", beta, null, Modifier.padding(top = 8.dp),
+            tr("Ricevi le versioni beta"), tr("Funzioni nuove in anteprima, ancora in prova: potrebbero avere difetti"), beta, null, Modifier.padding(top = 8.dp),
         ) { scope.launch { updater.setBeta(!beta) } }
         Text(
-            if (beta) "Vale solo per questa TV. Se la spegni, la beta installata resta fino alla prossima versione stabile." else "Vale solo per questa TV.",
+            if (beta) tr("Vale solo per questa TV. Se la spegni, la beta installata resta fino alla prossima versione stabile.") else tr("Vale solo per questa TV."),
             style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
         )
     }
@@ -181,32 +182,31 @@ private fun LauncherCard(resumed: Int, canInstall: Boolean) {
             Icon(Icons.Rounded.Home, null, tint = AppColors.Primary, modifier = Modifier.size(28.dp))
             Text("TiVì Launcher", style = MaterialTheme.typography.headlineSmall)
             if (!installed) Text(
-                "NOVITÀ", style = MaterialTheme.typography.labelMedium, color = AppColors.OnBright,
+                tr("NOVITÀ"), style = MaterialTheme.typography.labelMedium, color = AppColors.OnBright,
                 modifier = Modifier.background(AppColors.Bright, AppShapes.Pill).padding(horizontal = 10.dp, vertical = 3.dp),
             )
         }
         Text(
             when (val s = st) {
-                is LauncherInstaller.State.Downloading -> "Download: ${(s.progress * 100).toInt()}%"
-                is LauncherInstaller.State.Ready -> if (canInstall) "Pronto: avvio dell'installazione…"
-                    else "Scaricato. Per installarlo consenti a TiVì di installare app, poi torna qui."
-                LauncherInstaller.State.Installing -> "Conferma l'installazione nella schermata di sistema."
+                is LauncherInstaller.State.Downloading -> tr("Download: {0}%", (s.progress * 100).toInt())
+                is LauncherInstaller.State.Ready -> if (canInstall) tr("Pronto: avvio dell'installazione…")
+                    else tr("Scaricato. Per installarlo consenti a TiVì di installare app, poi torna qui.")
+                LauncherInstaller.State.Installing -> tr("Conferma l'installazione nella schermata di sistema.")
                 is LauncherInstaller.State.Error -> s.message
-                LauncherInstaller.State.Idle -> if (installed) "Installato. Tema, canali preferiti e impostazioni condivise arrivano da TiVì."
-                    else "La schermata Home della TV fatta per TiVì: i tuoi canali preferiti con il programma in onda, lo stesso tema e le ultime aggiunte nel salvaschermo. " +
-                        "Niente da configurare: prende tutto da TiVì."
+                LauncherInstaller.State.Idle -> if (installed) tr("Installato. Tema, canali preferiti e impostazioni condivise arrivano da TiVì.")
+                    else tr("La schermata Home della TV fatta per TiVì: i tuoi canali preferiti con il programma in onda, lo stesso tema e le ultime aggiunte nel salvaschermo. Niente da configurare: prende tutto da TiVì.")
             },
             style = MaterialTheme.typography.bodyMedium, color = if (st is LauncherInstaller.State.Error) AppColors.Live else AppColors.TextSecondary,
         )
         // Un solo pulsante che cambia testo e azione: sostituirlo farebbe perdere il fuoco.
         val (label, icon, action) = when {
-            st is LauncherInstaller.State.Downloading -> Triple("Download in corso…", Icons.Rounded.Download) {}
-            st is LauncherInstaller.State.Installing -> Triple("In attesa di conferma…", Icons.Rounded.InstallMobile) {}
-            st is LauncherInstaller.State.Ready -> if (canInstall) Triple("Installa", Icons.Rounded.InstallMobile) { scope.launch { launcher.install() }; Unit }
-                else Triple("Apri impostazioni", Icons.Rounded.Settings) { context.app.updater.openInstallPermission(context) }
-            installed -> Triple("Apri TiVì Launcher", Icons.Rounded.Home) { launcher.open(context); Unit }
-            st is LauncherInstaller.State.Error -> Triple("Riprova", Icons.Rounded.Refresh) { scope.launch { launcher.download() }; Unit }
-            else -> Triple("Installa TiVì Launcher", Icons.Rounded.Download) { scope.launch { launcher.download() }; Unit }
+            st is LauncherInstaller.State.Downloading -> Triple(tr("Download in corso…"), Icons.Rounded.Download) {}
+            st is LauncherInstaller.State.Installing -> Triple(tr("In attesa di conferma…"), Icons.Rounded.InstallMobile) {}
+            st is LauncherInstaller.State.Ready -> if (canInstall) Triple(tr("Installa"), Icons.Rounded.InstallMobile) { scope.launch { launcher.install() }; Unit }
+                else Triple(tr("Apri impostazioni"), Icons.Rounded.Settings) { context.app.updater.openInstallPermission(context) }
+            installed -> Triple(tr("Apri TiVì Launcher"), Icons.Rounded.Home) { launcher.open(context); Unit }
+            st is LauncherInstaller.State.Error -> Triple(tr("Riprova"), Icons.Rounded.Refresh) { scope.launch { launcher.download() }; Unit }
+            else -> Triple(tr("Installa TiVì Launcher"), Icons.Rounded.Download) { scope.launch { launcher.download() }; Unit }
         }
         PillButton(label, icon, onClick = action)
     }
@@ -233,37 +233,37 @@ private fun SourcesStatus() {
 
     val rows = buildList {
         add("Playlist" to when {
-            src == null -> "nessuna sorgente" to false
-            playlist == null -> "mai scaricata" to false
-            !playlist.ok -> "errore: ${playlist.message}" + (if (playlist.lastRefresh > 0) " (dati del ${whenText(playlist.lastRefresh)})" else "") to true
-            else -> "aggiornata ${whenText(playlist.lastRefresh)}" + (if (playlist.message == via) " dalla share" else "") + " · ${playlist.channels} canali" to false
+            src == null -> tr("nessuna sorgente") to false
+            playlist == null -> tr("mai scaricata") to false
+            !playlist.ok -> tr("errore: {0}", playlist.message) + (if (playlist.lastRefresh > 0) tr(" (dati del {0})", whenText(playlist.lastRefresh)) else "") to true
+            else -> tr("aggiornata {0}", whenText(playlist.lastRefresh)) + (if (playlist.message == via) tr(" dalla share") else "") + tr(" · {0} canali", playlist.channels) to false
         })
-        add("Guida TV" to when (val e = epg) {
-            null -> "non scaricata" to false
-            else -> if (!e.ok) "errore: ${e.message}" to true
-                else "aggiornata ${whenText(e.lastRefresh)}" + (if (e.message == via) " dalla share" else "") + " · ${e.matched} canali con i programmi" to false
+        add(tr("Guida TV") to when (val e = epg) {
+            null -> tr("non scaricata") to false
+            else -> if (!e.ok) tr("errore: {0}", e.message) to true
+                else tr("aggiornata {0}", whenText(e.lastRefresh)) + (if (e.message == via) tr(" dalla share") else "") + tr(" · {0} canali con i programmi", e.matched) to false
         })
-        add("Share" to when {
-            shareCfg?.active != true -> "non collegata" to false
-            share.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> "errore: ${share.message}" to true
-            share.lastSync > 0 -> "sincronizzata ${whenText(share.lastSync)}" to false
-            else -> "collegata" to false
+        add(tr("Share") to when {
+            shareCfg?.active != true -> tr("non collegata") to false
+            share.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> tr("errore: {0}", share.message) to true
+            share.lastSync > 0 -> tr("sincronizzata {0}", whenText(share.lastSync)) to false
+            else -> tr("collegata") to false
         })
         if (driveCfg?.active == true) add("Google Drive" to when {
-            drive.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> "errore: ${drive.message}" to true
-            drive.lastSync > 0 -> "sincronizzato ${whenText(drive.lastSync)}" to false
-            else -> "collegato" to false
+            drive.state == com.iptvapp.tv.data.sync.SyncManager.State.ERROR -> tr("errore: {0}", drive.message) to true
+            drive.lastSync > 0 -> tr("sincronizzato {0}", whenText(drive.lastSync)) to false
+            else -> tr("collegato") to false
         })
         val next = playlist?.lastRefresh?.takeIf { it > 0 && settings.refreshHours > 0 }?.plus(settings.refreshHours * 3_600_000L)
-        add("Aggiornamento" to when {
-            refresh.running -> "in corso: ${refresh.message ?: "…"}" to false
-            settings.refreshHours <= 0 -> "automatico spento" to false
-            next != null -> "il prossimo: ${whenText(if (next > System.currentTimeMillis()) next else System.currentTimeMillis())}" to false
-            else -> "automatico ogni ${settings.refreshHours} ore" to false
+        add(tr("Aggiornamento") to when {
+            refresh.running -> tr("in corso: {0}", refresh.message ?: "…") to false
+            settings.refreshHours <= 0 -> tr("automatico spento") to false
+            next != null -> tr("il prossimo: {0}", whenText(if (next > System.currentTimeMillis()) next else System.currentTimeMillis())) to false
+            else -> tr("automatico ogni {0} ore", settings.refreshHours) to false
         })
     }
     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Stato", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Stato"), style = MaterialTheme.typography.titleMedium)
         rows.forEach { (label, v) ->
             val (text, error) = v
             Row {
@@ -274,16 +274,16 @@ private fun SourcesStatus() {
     }
 }
 
-private val statusTime = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ITALIAN)
-private val statusDay = java.text.SimpleDateFormat("d MMM 'alle' HH:mm", java.util.Locale.ITALIAN)
+private val statusTime by perLang { java.text.SimpleDateFormat("HH:mm", Lang.locale) }
+private val statusDay by perLang { java.text.SimpleDateFormat(tr("d MMM 'alle' HH:mm"), Lang.locale) }
 
 /** "oggi alle 19:51", "ieri alle 7:00", "domani alle 7:51", "16 dic alle 20:00". */
 private fun whenText(t: Long): String {
     val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
     return when (Math.floorDiv(t - c.timeInMillis, 86_400_000L)) {
-        0L -> "oggi alle ${statusTime.format(java.util.Date(t))}"
-        -1L -> "ieri alle ${statusTime.format(java.util.Date(t))}"
-        1L -> "domani alle ${statusTime.format(java.util.Date(t))}"
-        else -> "il " + statusDay.format(java.util.Date(t))
+        0L -> tr("oggi alle {0}", statusTime.format(java.util.Date(t)))
+        -1L -> tr("ieri alle {0}", statusTime.format(java.util.Date(t)))
+        1L -> tr("domani alle {0}", statusTime.format(java.util.Date(t)))
+        else -> tr("il ") + statusDay.format(java.util.Date(t))
     }
 }

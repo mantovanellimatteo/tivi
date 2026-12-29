@@ -62,6 +62,8 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.ui.settings.DRIVE_AVAILABLE
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.perLang
 
 /** Da alzare quando il tutorial cambia in modo importante: chi l'ha già visto lo rivede una volta. */
 const val TUTORIAL_VERSION = 1
@@ -89,32 +91,32 @@ private enum class Scene { PerTe, Catalog, Christmas, Home, Sources, Player, Cha
 
 private class Page(val title: String, val text: String, val scene: Scene, val keys: Set<RKey> = emptySet(), val hold: Boolean = false)
 
-private val pages = listOf(
-    Page("Ciao, sono TiVì!", "In pochi passi ti mostro come si usa l'app. Con ◀ ▶ sfogli le schede, OK va avanti, Indietro chiude il tutorial.", Scene.Home, setOf(RKey.Left, RKey.Right, RKey.Ok)),
-    Page("Aggiungi la tua playlist", "Vai in Impostazioni › Sorgenti e premi «Aggiungi sorgente»: incolla l'indirizzo M3U, oppure server, utente e password Xtream. Puoi anche scriverli dal telefono con il QR sullo schermo.", Scene.Sources, setOf(RKey.Ok)),
-    Page("Cambiare canale", "Durante la diretta ▲ ▼ (o CH+ e CH−) passano al canale successivo o precedente. Se conosci il numero, digitalo con i tasti numerici.", Scene.Player, setOf(RKey.Up, RKey.Down, RKey.Ch)),
-    Page("La lista dei canali", "In diretta premi ◀: si apre la lista dei canali. Premi ancora ◀ per scegliere il gruppo, ▲ ▼ per scorrere e OK per guardare.", Scene.ChannelList, setOf(RKey.Left, RKey.Ok)),
-    Page("I canali recenti", "In diretta premi ▶: vedi gli ultimi canali guardati, per tornarci al volo. Li trovi anche in Live TV, nella riga «Canali recenti».", Scene.History, setOf(RKey.Right)),
-    Page("I canali preferiti", "Nella lista dei canali tieni premuto OK su un canale: diventa preferito ★ e lo ritrovi nel gruppo «Preferiti», sempre in cima. In diretta: OK due volte e «Aggiungi ai preferiti».", Scene.Favorites, setOf(RKey.Ok), hold = true),
-    Page("Guida TV e catchup", "In Guida TV scorri canali e orari. I programmi con ↺ si possono rivedere anche se sono già passati: aprili con OK. Mentre li guardi, ◀ ▶ saltano indietro e avanti.", Scene.Guide, setOf(RKey.Ok, RKey.Left, RKey.Right)),
-    Page("Film e serie da guardare", "Nella scheda di un film o di una serie premi «Da guardare», oppure tieni premuto OK sulla copertina. Li ritrovi nella riga «Da guardare» di Per te, Film e Serie TV.", Scene.Detail, setOf(RKey.Ok), hold = true),
-    Page("Stagioni ed episodi", "Mentre guardi una serie premi ▼ due volte: compaiono stagioni ed episodi, per saltare a quello che vuoi. Dove eri rimasto lo trovi in «Continua a guardare».", Scene.Episodes, setOf(RKey.Down)),
-    Page("Nascondere e ordinare i gruppi", "In Impostazioni › Canali e gruppi scegli Canali live, Film o Serie TV. Su ogni gruppo l'occhio lo nasconde e ⇅ lo sposta. Apri un gruppo per fare lo stesso con i suoi canali.", Scene.Groups, setOf(RKey.Ok)),
-    Page("Contenuti per adulti", "Sono già nascosti all'inizio: i gruppi con XXX, Adult, 18+ e simili non compaiono. Puoi cambiarlo in Impostazioni › Canali e gruppi › «Nascondi i contenuti per adulti».", Scene.Adult, setOf(RKey.Ok)),
-    Page("Registrare", "In diretta premi OK due volte e scegli «Registra». Dalla Guida TV tieni premuto OK su un programma: puoi registrarlo, anche più avanti, o registrare tutti gli episodi. Vanno sulla share di rete e le trovi nella sezione Registrazioni." + (if (DRIVE_AVAILABLE) " Con Google Drive non si può registrare." else ""), Scene.Recording, setOf(RKey.Ok), hold = true),
-    Page("Scrivi dal telefono", "Dove vedi un QR, inquadralo col telefono: si apre una pagina per scrivere indirizzi e password comodamente.", Scene.Phone),
-    Page("Tutte le TV allineate", if (DRIVE_AVAILABLE) "Impostazioni, preferiti e punti di visione passano da una TV all'altra. Hai un NAS? Scegli la share di rete: ci vanno anche le registrazioni. Non ce l'hai? Collega Google Drive. Scegli in Impostazioni › Condivisione."
-        else "Con una cartella condivisa sul NAS (Impostazioni › Condivisione) le TV di casa condividono impostazioni, preferiti, liste e punti di visione. Lì vanno anche le registrazioni.", Scene.Sync),
-    Page("Aggiornare l'app", "Quando esce una nuova versione compare una freccia in alto a destra: premila e scegli «Scarica e installa». Puoi controllare anche da Impostazioni › Informazioni.", Scene.Update, setOf(RKey.Ok)),
-    Page("Tutto qui!", "Puoi rivedere questo tutorial quando vuoi da Impostazioni › Tutorial. Buona visione!", Scene.Home, setOf(RKey.Ok)),
-)
+private val pages by perLang { listOf(
+    Page(tr("Ciao, sono TiVì!"), tr("In pochi passi ti mostro come si usa l'app. Con ◀ ▶ sfogli le schede, OK va avanti, Indietro chiude il tutorial."), Scene.Home, setOf(RKey.Left, RKey.Right, RKey.Ok)),
+    Page(tr("Aggiungi la tua playlist"), tr("Vai in Impostazioni › Sorgenti e premi «Aggiungi sorgente»: incolla l'indirizzo M3U, oppure server, utente e password Xtream. Puoi anche scriverli dal telefono con il QR sullo schermo."), Scene.Sources, setOf(RKey.Ok)),
+    Page(tr("Cambiare canale"), tr("Durante la diretta ▲ ▼ (o CH+ e CH−) passano al canale successivo o precedente. Se conosci il numero, digitalo con i tasti numerici."), Scene.Player, setOf(RKey.Up, RKey.Down, RKey.Ch)),
+    Page(tr("La lista dei canali"), tr("In diretta premi ◀: si apre la lista dei canali. Premi ancora ◀ per scegliere il gruppo, ▲ ▼ per scorrere e OK per guardare."), Scene.ChannelList, setOf(RKey.Left, RKey.Ok)),
+    Page(tr("I canali recenti"), tr("In diretta premi ▶: vedi gli ultimi canali guardati, per tornarci al volo. Li trovi anche in Live TV, nella riga «Canali recenti»."), Scene.History, setOf(RKey.Right)),
+    Page(tr("I canali preferiti"), tr("Nella lista dei canali tieni premuto OK su un canale: diventa preferito ★ e lo ritrovi nel gruppo «Preferiti», sempre in cima. In diretta: OK due volte e «Aggiungi ai preferiti»."), Scene.Favorites, setOf(RKey.Ok), hold = true),
+    Page(tr("Guida TV e catchup"), tr("In Guida TV scorri canali e orari. I programmi con ↺ si possono rivedere anche se sono già passati: aprili con OK. Mentre li guardi, ◀ ▶ saltano indietro e avanti."), Scene.Guide, setOf(RKey.Ok, RKey.Left, RKey.Right)),
+    Page(tr("Film e serie da guardare"), tr("Nella scheda di un film o di una serie premi «Da guardare», oppure tieni premuto OK sulla copertina. Li ritrovi nella riga «Da guardare» di Per te, Film e Serie TV."), Scene.Detail, setOf(RKey.Ok), hold = true),
+    Page(tr("Stagioni ed episodi"), tr("Mentre guardi una serie premi ▼ due volte: compaiono stagioni ed episodi, per saltare a quello che vuoi. Dove eri rimasto lo trovi in «Continua a guardare»."), Scene.Episodes, setOf(RKey.Down)),
+    Page(tr("Nascondere e ordinare i gruppi"), tr("In Impostazioni › Canali e gruppi scegli Canali live, Film o Serie TV. Su ogni gruppo l'occhio lo nasconde e ⇅ lo sposta. Apri un gruppo per fare lo stesso con i suoi canali."), Scene.Groups, setOf(RKey.Ok)),
+    Page(tr("Contenuti per adulti"), tr("Sono già nascosti all'inizio: i gruppi con XXX, Adult, 18+ e simili non compaiono. Puoi cambiarlo in Impostazioni › Canali e gruppi › «Nascondi i contenuti per adulti»."), Scene.Adult, setOf(RKey.Ok)),
+    Page(tr("Registrare"), tr("In diretta premi OK due volte e scegli «Registra». Dalla Guida TV tieni premuto OK su un programma: puoi registrarlo, anche più avanti, o registrare tutti gli episodi. Vanno sulla share di rete e le trovi nella sezione Registrazioni.") + (if (DRIVE_AVAILABLE) tr(" Con Google Drive non si può registrare.") else ""), Scene.Recording, setOf(RKey.Ok), hold = true),
+    Page(tr("Scrivi dal telefono"), tr("Dove vedi un QR, inquadralo col telefono: si apre una pagina per scrivere indirizzi e password comodamente."), Scene.Phone),
+    Page(tr("Tutte le TV allineate"), if (DRIVE_AVAILABLE) tr("Impostazioni, preferiti e punti di visione passano da una TV all'altra. Hai un NAS? Scegli la share di rete: ci vanno anche le registrazioni. Non ce l'hai? Collega Google Drive. Scegli in Impostazioni › Condivisione.")
+        else tr("Con una cartella condivisa sul NAS (Impostazioni › Condivisione) le TV di casa condividono impostazioni, preferiti, liste e punti di visione. Lì vanno anche le registrazioni."), Scene.Sync),
+    Page(tr("Aggiornare l'app"), tr("Quando esce una nuova versione compare una freccia in alto a destra: premila e scegli «Scarica e installa». Puoi controllare anche da Impostazioni › Informazioni."), Scene.Update, setOf(RKey.Ok)),
+    Page(tr("Tutto qui!"), tr("Puoi rivedere questo tutorial quando vuoi da Impostazioni › Tutorial. Buona visione!"), Scene.Home, setOf(RKey.Ok)),
+) }
 
 /** Le novità (tutorial breve, accanto a quello completo). */
-private val newsPages = listOf(
-    Page("Per te è tutto tuo", "In cima trovi «Continua a guardare»: film ed episodi iniziati, e il prossimo episodio delle serie che segui. Sotto, un titolo scelto in base a ciò che guardi, la tua lista, i tuoi canali con cosa va in onda, i nuovi episodi e «Perché hai guardato…».", Scene.PerTe, setOf(RKey.Down)),
-    Page("Film e Serie TV", "Sono la vetrina: in alto un titolo in evidenza, poi gli ultimi arrivati. Subito sotto ritrovi i film o le serie che hai iniziato, poi «Da guardare» e tutte le categorie.", Scene.Catalog, setOf(RKey.Up, RKey.Down)),
-    Page("Buone feste!", "C'è un tema di Natale: verde, rosso e oro, con una leggera nevicata sulle schermate principali. Lo attivi in Impostazioni › Aspetto › Natale.", Scene.Christmas, setOf(RKey.Ok)),
-)
+private val newsPages by perLang { listOf(
+    Page(tr("Per te è tutto tuo"), tr("In cima trovi «Continua a guardare»: film ed episodi iniziati, e il prossimo episodio delle serie che segui. Sotto, un titolo scelto in base a ciò che guardi, la tua lista, i tuoi canali con cosa va in onda, i nuovi episodi e «Perché hai guardato…»."), Scene.PerTe, setOf(RKey.Down)),
+    Page(tr("Film e Serie TV"), tr("Sono la vetrina: in alto un titolo in evidenza, poi gli ultimi arrivati. Subito sotto ritrovi i film o le serie che hai iniziato, poi «Da guardare» e tutte le categorie."), Scene.Catalog, setOf(RKey.Up, RKey.Down)),
+    Page(tr("Buone feste!"), tr("C'è un tema di Natale: verde, rosso e oro, con una leggera nevicata sulle schermate principali. Lo attivi in Impostazioni › Aspetto › Natale."), Scene.Christmas, setOf(RKey.Ok)),
+) }
 
 /** Quale tutorial mostrare. */
 enum class TutorialKind { Full, News }
@@ -154,7 +156,7 @@ fun TutorialScreen(onDone: () -> Unit, kind: TutorialKind = TutorialKind.Full) {
             .padding(horizontal = 36.dp, vertical = 30.dp),
     ) {
         Column(Modifier.fillMaxSize()) {
-            Text("${if (kind == TutorialKind.News) "NOVITÀ" else "TUTORIAL"}  ·  ${index + 1} di ${pages.size}", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+            Text(tr("{0}  ·  {1} di {2}", if (kind == TutorialKind.News) tr("NOVITÀ") else "TUTORIAL", index + 1, pages.size), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 // Fumetto e mascotte
@@ -176,7 +178,7 @@ fun TutorialScreen(onDone: () -> Unit, kind: TutorialKind = TutorialKind.Full) {
                     Remote(page.keys, Modifier.size(96.dp, 270.dp))
                     if (page.hold) {
                         Spacer(Modifier.height(8.dp))
-                        Text("tieni premuto OK", style = MaterialTheme.typography.labelSmall, color = AppColors.Primary, textAlign = TextAlign.Center)
+                        Text(tr("tieni premuto OK"), style = MaterialTheme.typography.labelSmall, color = AppColors.Primary, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -184,12 +186,12 @@ fun TutorialScreen(onDone: () -> Unit, kind: TutorialKind = TutorialKind.Full) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Dots(index, pages.size)
                 Spacer(Modifier.weight(1f))
-                Text("◀ ▶ sfoglia    OK ${if (last) "fine" else "avanti"}    Indietro esci", style = MaterialTheme.typography.labelLarge, color = AppColors.TextSecondary)
+                Text(tr("◀ ▶ sfoglia    OK {0}    Indietro esci", if (last) tr("fine") else tr("avanti")), style = MaterialTheme.typography.labelLarge, color = AppColors.TextSecondary)
                 Spacer(Modifier.width(18.dp))
                 // Toccabili (telefoni e tablet); con il telecomando bastano i tasti.
-                if (index > 0) TouchPill("Indietro") { prev() }
-                if (!last) TouchPill("Salta") { onDone() }
-                TouchPill(if (last) "Fine" else "Avanti", primary = true) { next() }
+                if (index > 0) TouchPill(tr("Indietro")) { prev() }
+                if (!last) TouchPill(tr("Salta")) { onDone() }
+                TouchPill(if (last) tr("Fine") else tr("Avanti"), primary = true) { next() }
             }
         }
     }
@@ -380,7 +382,7 @@ private fun MiniHero(label: String, h: Dp, modifier: Modifier = Modifier) {
             Tiny(label, Hi(), 6, true)
             Box(Modifier.size(70.dp, 6.dp).background(Ink, AppShapes.Pill))
             Spacer(Modifier.height(3.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { MiniButton("▶ Riproduci", on = true); MiniButton("Dettagli") }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { MiniButton(tr("▶ Riproduci"), on = true); MiniButton(tr("Dettagli")) }
         }
         Box(Modifier.size(h * 0.55f, h - 10.dp).background(Dim, RoundedCornerShape(3.dp)))
     }
@@ -403,7 +405,7 @@ private fun Snow() {
 private fun TopBar(selected: String?, arrow: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Tiny("TiVì", Hi(), 8, true)
-        for (t in listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV")) {
+        for (t in listOf(tr("Per te"), "Live TV", tr("Guida TV"), tr("Film"), tr("Serie TV"))) {
             Tiny(t, if (t == selected) Color.White else Dim, bold = t == selected,
                 modifier = if (t == selected) Modifier.background(Hi(), AppShapes.Pill).padding(horizontal = 4.dp, vertical = 1.dp) else Modifier)
         }
@@ -421,7 +423,7 @@ private fun BoxScope.Video(banner: Boolean = true) {
         Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0xAA000000)).padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Tiny("5", Dim, 9, true); Tiny("Canale 5", bold = true, size = 8); Tiny("Telegiornale  ·  20:00 – 20:40", Dim)
+        Tiny("5", Dim, 9, true); Tiny("Canale 5", bold = true, size = 8); Tiny(tr("Telegiornale  ·  20:00 – 20:40"), Dim)
     }
 }
 
@@ -442,9 +444,9 @@ private fun SidePanel(title: String, lines: List<String>, mark: Int, modifier: M
 private fun SettingsMock(category: String, panel: @Composable () -> Unit) {
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(92.dp).fillMaxSize().background(Color(0xFF161A21)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Tiny("Impostazioni", bold = true, size = 8)
+            Tiny(tr("Impostazioni"), bold = true, size = 8)
             Spacer(Modifier.height(2.dp))
-            for (c in listOf("Sorgenti", "Guida TV", "Canali e gruppi", "Copertine e trame", "Riproduzione", "Condivisione", "Informazioni", "Tutorial")) {
+            for (c in listOf(tr("Sorgenti"), tr("Guida TV"), tr("Canali e gruppi"), tr("Copertine e trame"), tr("Riproduzione"), tr("Condivisione"), tr("Informazioni"), tr("Tutorial"))) {
                 Tiny(c, if (c == category) Color.White else Dim, bold = c == category,
                     modifier = Modifier.fillMaxWidth().background(if (c == category) Hi() else Color.Transparent, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp, vertical = 1.dp))
             }
@@ -462,19 +464,19 @@ private fun MiniButton(text: String, on: Boolean = false) {
 private fun Mock(scene: Scene) {
     when (scene) {
         Scene.PerTe -> Column {
-            TopBar("Per te")
+            TopBar(tr("Per te"))
             Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                CardRow("Continua a guardare", 5, mark = 0, w = 44.dp, h = 22.dp, markLabel = "▶")
-                MiniHero("SCELTO PER TE", 42.dp)
-                CardRow("I tuoi canali", 6, w = 36.dp, h = 20.dp)
+                CardRow(tr("Continua a guardare"), 5, mark = 0, w = 44.dp, h = 22.dp, markLabel = "▶")
+                MiniHero(tr("SCELTO PER TE"), 42.dp)
+                CardRow(tr("I tuoi canali"), 6, w = 36.dp, h = 20.dp)
             }
         }
         Scene.Catalog -> Column {
-            TopBar("Film")
-            MiniHero("IN EVIDENZA", 58.dp, Modifier.padding(horizontal = 8.dp))
+            TopBar(tr("Film"))
+            MiniHero(tr("IN EVIDENZA"), 58.dp, Modifier.padding(horizontal = 8.dp))
             Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                CardRow("Aggiunti di recente", 7, w = 30.dp, h = 22.dp)
-                CardRow("Continua a guardare", 4, mark = 0, w = 44.dp, h = 22.dp)
+                CardRow(tr("Aggiunti di recente"), 7, w = 30.dp, h = 22.dp)
+                CardRow(tr("Continua a guardare"), 4, mark = 0, w = 44.dp, h = 22.dp)
             }
         }
         Scene.Christmas -> Box(Modifier.fillMaxSize().background(
@@ -483,29 +485,29 @@ private fun Mock(scene: Scene) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Tiny("TiVì", Color(0xFFE6C36A), 8, true)
-                    Tiny("Per te", Color(0xFF1C1505), bold = true, modifier = Modifier.background(Color(0xFFF4E2A8), AppShapes.Pill).padding(horizontal = 4.dp, vertical = 1.dp))
-                    for (t in listOf("Live TV", "Film", "Serie TV")) Tiny(t, Dim)
+                    Tiny(tr("Per te"), Color(0xFF1C1505), bold = true, modifier = Modifier.background(Color(0xFFF4E2A8), AppShapes.Pill).padding(horizontal = 4.dp, vertical = 1.dp))
+                    for (t in listOf("Live TV", tr("Film"), tr("Serie TV"))) Tiny(t, Dim)
                 }
                 Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tiny("Buone feste da TiVì", Color(0xFFE6C36A), 11, true)
-                    CardRow("Continua a guardare", 4, mark = 0, w = 50.dp, h = 28.dp)
+                    Tiny(tr("Buone feste da TiVì"), Color(0xFFE6C36A), 11, true)
+                    CardRow(tr("Continua a guardare"), 4, mark = 0, w = 50.dp, h = 28.dp)
                 }
             }
             Snow()
         }
         Scene.Home -> Column {
-            TopBar("Per te")
+            TopBar(tr("Per te"))
             Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CardRow("Continua a guardare", 4, mark = 0, w = 58.dp, h = 33.dp)
-                CardRow("Da guardare", 6, w = 34.dp, h = 48.dp)
+                CardRow(tr("Continua a guardare"), 4, mark = 0, w = 58.dp, h = 33.dp)
+                CardRow(tr("Da guardare"), 6, w = 34.dp, h = 48.dp)
             }
         }
-        Scene.Sources -> SettingsMock("Sorgenti") {
-            Tiny("Sorgenti", bold = true, size = 9)
-            MiniButton("+ Aggiungi sorgente", on = true)
+        Scene.Sources -> SettingsMock(tr("Sorgenti")) {
+            Tiny(tr("Sorgenti"), bold = true, size = 9)
+            MiniButton(tr("+ Aggiungi sorgente"), on = true)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 QrDots(Modifier.size(34.dp))
-                Column { Tiny("Più comodo dal telefono", bold = true); Tiny("Inquadra il QR", Dim) }
+                Column { Tiny(tr("Più comodo dal telefono"), bold = true); Tiny(tr("Inquadra il QR"), Dim) }
             }
         }
         Scene.Player -> Box(Modifier.fillMaxSize()) {
@@ -517,23 +519,23 @@ private fun Mock(scene: Scene) {
         Scene.ChannelList -> Box(Modifier.fillMaxSize()) {
             Video(banner = false)
             Row(Modifier.fillMaxSize()) {
-                SidePanel("Gruppi", listOf("★ Preferiti", "Italia", "Sport", "Cinema", "Bambini"), 1, Modifier.width(78.dp).fillMaxSize())
-                SidePanel("Italia", listOf("1  Rai 1", "2  Rai 2", "3  Rai 3", "4  Rete 4", "5  Canale 5"), 4, Modifier.width(110.dp).fillMaxSize())
+                SidePanel(tr("Gruppi"), listOf(tr("★ Preferiti"), tr("Italia"), tr("Sport"), tr("Cinema"), tr("Bambini")), 1, Modifier.width(78.dp).fillMaxSize())
+                SidePanel(tr("Italia"), listOf("1  Rai 1", "2  Rai 2", "3  Rai 3", "4  Rete 4", "5  Canale 5"), 4, Modifier.width(110.dp).fillMaxSize())
             }
         }
         Scene.History -> Box(Modifier.fillMaxSize()) {
             Video(banner = false)
-            SidePanel("Visti di recente", listOf("5  Canale 5   21:10", "1  Rai 1   20:30", "7  La7   19:45", "8  TV8   18:02"), 1, Modifier.align(Alignment.CenterEnd).width(130.dp).fillMaxSize())
+            SidePanel(tr("Visti di recente"), listOf("5  Canale 5   21:10", "1  Rai 1   20:30", "7  La7   19:45", "8  TV8   18:02"), 1, Modifier.align(Alignment.CenterEnd).width(130.dp).fillMaxSize())
         }
         Scene.Favorites -> Box(Modifier.fillMaxSize()) {
             Video(banner = false)
             Row(Modifier.fillMaxSize()) {
-                SidePanel("Gruppi", listOf("★ Preferiti", "Italia", "Sport", "Cinema"), 0, Modifier.width(78.dp).fillMaxSize())
-                SidePanel("Italia", listOf("1  Rai 1", "2  Rai 2", "5  Canale 5", "7  La7"), 2, Modifier.width(110.dp).fillMaxSize(), star = 2)
+                SidePanel(tr("Gruppi"), listOf(tr("★ Preferiti"), tr("Italia"), tr("Sport"), tr("Cinema")), 0, Modifier.width(78.dp).fillMaxSize())
+                SidePanel(tr("Italia"), listOf("1  Rai 1", "2  Rai 2", "5  Canale 5", "7  La7"), 2, Modifier.width(110.dp).fillMaxSize(), star = 2)
             }
         }
         Scene.Guide -> Column {
-            TopBar("Guida TV")
+            TopBar(tr("Guida TV"))
             Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row { Spacer(Modifier.width(44.dp)); for (t in listOf("20:00", "20:30", "21:00", "21:30")) Tiny(t, Dim, modifier = Modifier.width(56.dp)) }
                 val rows = listOf("Rai 1" to listOf(1f, 2f, 1f), "Rai 2" to listOf(2f, 2f), "Rai 3" to listOf(1f, 1f, 2f), "Rete 4" to listOf(3f, 1f), "Canale 5" to listOf(2f, 1f, 1f))
@@ -543,7 +545,7 @@ private fun Mock(scene: Scene) {
                         blocks.forEachIndexed { b, span ->
                             val on = r == 1 && b == 0
                             Box(Modifier.size(28.dp * span - 2.dp, 15.dp).background(if (on) Hi() else Block, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp)) {
-                                if (b == 0) Tiny("↺ Programma", if (on) Color.White else Dim, modifier = Modifier.align(Alignment.CenterStart))
+                                if (b == 0) Tiny(tr("↺ Programma"), if (on) Color.White else Dim, modifier = Modifier.align(Alignment.CenterStart))
                             }
                         }
                     }
@@ -553,49 +555,49 @@ private fun Mock(scene: Scene) {
         Scene.Detail -> Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF0E1116), Color(0xFF3B2F4A))), RoundedCornerShape(9.dp)))
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Tiny("Il film della serata", bold = true, size = 11)
-                Tiny("★ 7,8   2024  ·  2 h  ·  Avventura", Dim)
-                Tiny("Una storia da non perdere, con un cast stellare…", Dim)
+                Tiny(tr("Il film della serata"), bold = true, size = 11)
+                Tiny(tr("★ 7,8   2024  ·  2 h  ·  Avventura"), Dim)
+                Tiny(tr("Una storia da non perdere, con un cast stellare…"), Dim)
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { MiniButton("▶ Riproduci"); MiniButton("🔖 Da guardare", on = true); MiniButton("Trailer") }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { MiniButton(tr("▶ Riproduci")); MiniButton(tr("🔖 Da guardare"), on = true); MiniButton("Trailer") }
             }
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(52.dp, 76.dp).background(Color(0x33FFFFFF), RoundedCornerShape(5.dp)))
         }
         Scene.Episodes -> Box(Modifier.fillMaxSize()) {
             Video(banner = false)
             Row(Modifier.fillMaxSize().background(Color(0xCC0B0E12)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SidePanel("Stagioni", listOf("Stagione 1", "Stagione 2", "Stagione 3"), -1, Modifier.width(80.dp))
-                SidePanel("Stagione 1", listOf("1  Il pilota  ✓", "2  Il ritorno  ✓", "3  La scelta", "4  Il segreto"), 2, Modifier.width(140.dp))
+                SidePanel(tr("Stagioni"), listOf(tr("Stagione 1"), tr("Stagione 2"), tr("Stagione 3")), -1, Modifier.width(80.dp))
+                SidePanel(tr("Stagione 1"), listOf(tr("1  Il pilota  ✓"), tr("2  Il ritorno  ✓"), tr("3  La scelta"), tr("4  Il segreto")), 2, Modifier.width(140.dp))
             }
         }
-        Scene.Groups -> SettingsMock("Canali e gruppi") {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { MiniButton("● Canali live", on = true); MiniButton("Film"); MiniButton("Serie TV") }
-            for ((g, on) in listOf("Italia" to false, "Sport" to true, "Cinema" to false, "Bambini" to false)) {
+        Scene.Groups -> SettingsMock(tr("Canali e gruppi")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { MiniButton(tr("● Canali live"), on = true); MiniButton(tr("Film")); MiniButton(tr("Serie TV")) }
+            for ((g, on) in listOf(tr("Italia") to false, tr("Sport") to true, tr("Cinema") to false, tr("Bambini") to false)) {
                 Row(Modifier.width(170.dp).background(if (on) Hi() else Block, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 2.dp)) {
                     Tiny(g, Color.White, modifier = Modifier.weight(1f)); Tiny("👁   ⇅", Color.White)
                 }
             }
         }
-        Scene.Adult -> SettingsMock("Canali e gruppi") {
+        Scene.Adult -> SettingsMock(tr("Canali e gruppi")) {
             Row(Modifier.width(180.dp).background(Hi(), RoundedCornerShape(4.dp)).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Tiny("Nascondi i contenuti per adulti", Color.White, bold = true, modifier = Modifier.weight(1f))
+                Tiny(tr("Nascondi i contenuti per adulti"), Color.White, bold = true, modifier = Modifier.weight(1f))
                 Box(Modifier.size(20.dp, 11.dp).background(Color.White, AppShapes.Pill)) { Box(Modifier.align(Alignment.CenterEnd).padding(1.5.dp).size(8.dp).background(Hi(), AppShapes.Pill)) }
             }
-            for (g in listOf("XXX Adult", "18+ Notte")) Row(Modifier.width(180.dp).background(Block, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                Tiny(g, Dim, modifier = Modifier.weight(1f)); Tiny("escluso", Dim)
+            for (g in listOf("XXX Adult", tr("18+ Notte"))) Row(Modifier.width(180.dp).background(Block, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 2.dp)) {
+                Tiny(g, Dim, modifier = Modifier.weight(1f)); Tiny(tr("escluso"), Dim)
             }
         }
         Scene.Recording -> Box(Modifier.fillMaxSize()) {
             Video()
             Column(Modifier.align(Alignment.Center).width(150.dp).background(Color(0xF0161A21), RoundedCornerShape(8.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Tiny("Telegiornale", bold = true, size = 8)
-                MiniButton("● Registra", on = true); MiniButton("● Registra tutti gli episodi"); MiniButton("Annulla")
+                Tiny(tr("Telegiornale"), bold = true, size = 8)
+                MiniButton(tr("● Registra"), on = true); MiniButton(tr("● Registra tutti gli episodi")); MiniButton(tr("Annulla"))
             }
             Tiny("● REC", Color.White, 8, true, Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0xFFFF5449), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
         }
         Scene.Phone -> Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(150.dp, 100.dp).background(Color(0xFF161A21), RoundedCornerShape(6.dp)).padding(8.dp)) {
-                Column { Tiny("Più comodo dal telefono", bold = true); Spacer(Modifier.height(4.dp)); QrDots(Modifier.size(52.dp)) }
+                Column { Tiny(tr("Più comodo dal telefono"), bold = true); Spacer(Modifier.height(4.dp)); QrDots(Modifier.size(52.dp)) }
             }
             Box(Modifier.size(62.dp, 120.dp).background(Color(0xFF2A2F38), RoundedCornerShape(10.dp)).padding(5.dp)) {
                 Column(Modifier.fillMaxSize().background(Color(0xFFF2F4F7), RoundedCornerShape(6.dp)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -605,22 +607,22 @@ private fun Mock(scene: Scene) {
                 }
             }
         }
-        Scene.Sync -> SettingsMock("Condivisione") {
-            for ((name, text) in listOf("Share di rete" to "Impostazioni, preferiti e registrazioni") + if (DRIVE_AVAILABLE) listOf("Google Drive" to "Senza NAS, niente registrazioni") else emptyList()) {
-                Column(Modifier.width(180.dp).background(if (name == "Share di rete") Hi() else Block, RoundedCornerShape(4.dp)).padding(6.dp)) {
-                    Tiny(name, if (name == "Share di rete") Color.White else Ink, bold = true, size = 8)
-                    Tiny(text, if (name == "Share di rete") Color.White else Dim)
+        Scene.Sync -> SettingsMock(tr("Condivisione")) {
+            for ((name, text) in listOf(tr("Share di rete") to tr("Impostazioni, preferiti e registrazioni")) + if (DRIVE_AVAILABLE) listOf("Google Drive" to tr("Senza NAS, niente registrazioni")) else emptyList()) {
+                Column(Modifier.width(180.dp).background(if (name == tr("Share di rete")) Hi() else Block, RoundedCornerShape(4.dp)).padding(6.dp)) {
+                    Tiny(name, if (name == tr("Share di rete")) Color.White else Ink, bold = true, size = 8)
+                    Tiny(text, if (name == tr("Share di rete")) Color.White else Dim)
                 }
             }
-            Tiny("Salotto  ⇄  Camera  ⇄  Cucina", bold = true)
+            Tiny(tr("Salotto  ⇄  Camera  ⇄  Cucina"), bold = true)
         }
         Scene.Update -> Column {
-            TopBar("Per te", arrow = true)
+            TopBar(tr("Per te"), arrow = true)
             Box(Modifier.align(Alignment.End).padding(end = 6.dp).width(150.dp).background(Color(0xF0161A21), RoundedCornerShape(8.dp)).padding(8.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Tiny("Nuova versione di TiVì", bold = true, size = 8)
-                    Tiny("È disponibile la versione nuova.", Dim)
-                    MiniButton("Scarica e installa", on = true); MiniButton("Più tardi")
+                    Tiny(tr("Nuova versione di TiVì"), bold = true, size = 8)
+                    Tiny(tr("È disponibile la versione nuova."), Dim)
+                    MiniButton(tr("Scarica e installa"), on = true); MiniButton(tr("Più tardi"))
                 }
             }
         }

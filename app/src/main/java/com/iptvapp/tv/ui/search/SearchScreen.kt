@@ -49,6 +49,10 @@ import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
+import com.iptvapp.tv.i18n.groupTitle
 
 private class Results(
     val channels: List<ChannelEntity>,
@@ -103,7 +107,7 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
         item {
             Row(Modifier.padding(horizontal = Spacing.ScreenH), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TvTextField(
-                    "Cerca", query, placeholder = "Canali, programmi, film, serie…", focusRequester = focus,
+                    tr("Cerca"), query, placeholder = tr("Canali, programmi, film, serie…"), focusRequester = focus,
                     startEditing = autoKeyboard, onSearch = { saveQuery() },
                     modifier = Modifier.weight(1f),
                 )
@@ -114,41 +118,41 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
         when {
             r == null && recent.isNotEmpty() && query.text.isBlank() -> item(key = "h") {
                 val first = remember { FocusRequester() }
-                ContentRow("Ricerche recenti", firstFocus = first) {
+                ContentRow(tr("Ricerche recenti"), firstFocus = first) {
                     items(recent, key = { it }) { q ->
                         PillButton(q, Icons.Rounded.History, onClick = { query.setTextAndPlaceCursorAtEnd(q) }, focusRequester = if (q == recent.first()) first else null)
                     }
                     item(key = "clear") {
-                        PillButton("Cancella cronologia", Icons.Rounded.DeleteSweep, onClick = { history.clear(); recent = emptyList() })
+                        PillButton(tr("Cancella cronologia"), Icons.Rounded.DeleteSweep, onClick = { history.clear(); recent = emptyList() })
                     }
                 }
             }
             r == null -> item {
                 Text(
-                    if (com.iptvapp.tv.ui.player.LocalTouchUi.current) "Scrivi almeno due lettere: tocca il campo per aprire la tastiera." else "Scrivi almeno due lettere. Premi OK per aprire la tastiera o usa il microfono del telecomando.",
+                    if (com.iptvapp.tv.ui.player.LocalTouchUi.current) tr("Scrivi almeno due lettere: tocca il campo per aprire la tastiera.") else tr("Scrivi almeno due lettere. Premi OK per aprire la tastiera o usa il microfono del telecomando."),
                     style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary,
                     modifier = Modifier.padding(horizontal = Spacing.ScreenH),
                 )
             }
             r.channels.isEmpty() && r.tv.isEmpty() && r.movies.isEmpty() && r.series.isEmpty() -> item {
-                Text("Nessun risultato.", style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.padding(horizontal = Spacing.ScreenH))
+                Text(tr("Nessun risultato."), style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.padding(horizontal = Spacing.ScreenH))
             }
             else -> {
                 if (r.channels.isNotEmpty()) item(key = "c") {
-                    ContentRow("Canali") {
+                    ContentRow(tr("Canali")) {
                         items(r.channels, key = { it.id }) { ch ->
-                            ChannelCard(ch.name, ch.number, ch.logo, ch.groupName, "s/${ch.id}", onClick = { saveQuery(); onOpenChannel(ch.id) })
+                            ChannelCard(ch.name, ch.number, ch.logo, groupTitle(ch.groupName), "s/${ch.id}", onClick = { saveQuery(); onOpenChannel(ch.id) })
                         }
                     }
                 }
                 if (r.tv.isNotEmpty()) item(key = "t") {
                     val now = System.currentTimeMillis()
-                    ContentRow("In TV") {
+                    ContentRow(tr("In TV")) {
                         items(r.tv, key = { (ch, p) -> "${ch.id}/${p.start}" }) { (ch, p) ->
                             val live = p.start <= now && p.stop > now
                             ChannelCard(
                                 p.title, ch.number, ch.logo, "${ch.name} · ${whenLabel(p.start, now)}", "s/t/${ch.id}/${p.start}",
-                                badge = if (live) "IN ONDA" else if (reminders.any { it.channelId == ch.id && it.start == p.start }) "AVVISO" else null,
+                                badge = if (live) tr("IN ONDA") else if (reminders.any { it.channelId == ch.id && it.start == p.start }) tr("AVVISO") else null,
                                 onClick = { saveQuery(); if (live) onOpenChannel(ch.id) else menu = ch to p },
                                 onLongClick = { saveQuery(); menu = ch to p },
                             )
@@ -156,10 +160,10 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
                     }
                 }
                 if (r.movies.isNotEmpty()) item(key = "m") {
-                    ContentRow("Film") { items(r.movies, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { saveQuery(); onOpenItem(v.id) }) } }
+                    ContentRow(tr("Film")) { items(r.movies, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { saveQuery(); onOpenItem(v.id) }) } }
                 }
                 if (r.series.isNotEmpty()) item(key = "s") {
-                    ContentRow("Serie TV") { items(r.series, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { saveQuery(); onOpenItem(v.id) }) } }
+                    ContentRow(tr("Serie TV")) { items(r.series, key = { it.id }) { v -> PosterCard(TitleCleaner.display(v.name), v.poster, "s/${v.id}", onClick = { saveQuery(); onOpenItem(v.id) }) } }
                 }
             }
         }
@@ -168,7 +172,7 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
     menu?.let { (ch, p) ->
         val t = System.currentTimeMillis()
         val actions = buildList {
-            if (p.start <= t && p.stop > t) add(DialogAction("Guarda in diretta", Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) })
+            if (p.start <= t && p.stop > t) add(DialogAction(tr("Guarda in diretta"), Icons.Rounded.PlayArrow) { onOpenChannel(ch.id) })
             addAll(recActions(app, ch, p, t) { notice = it })
             reminderAction(app, ch, p, t) { notice = it }?.let { add(it) }
         }
@@ -220,16 +224,16 @@ private suspend fun searchGuide(app: com.iptvapp.tv.IptvApp, sourceId: String, q
         .map { chans.getValue(it.channelId) to it.toProgramme() }
 }
 
-private val timeFmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ITALIAN)
-private val dayFmt = java.text.SimpleDateFormat("EEE d", java.util.Locale.ITALIAN)
+private val timeFmt by perLang { java.text.SimpleDateFormat("HH:mm", Lang.locale) }
+private val dayFmt by perLang { java.text.SimpleDateFormat("EEE d", Lang.locale) }
 
 /** "Oggi 21:30", "Domani 6:00", "Sab 20 21:00". */
 private fun whenLabel(t: Long, now: Long): String {
     val c = java.util.Calendar.getInstance().apply { timeInMillis = now; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
     val day = when (Math.floorDiv(t - c.timeInMillis, DAY)) {
-        0L -> "Oggi"
-        1L -> "Domani"
-        else -> dayFmt.format(java.util.Date(t)).replaceFirstChar { it.titlecase(java.util.Locale.ITALIAN) }
+        0L -> tr("Oggi")
+        1L -> tr("Domani")
+        else -> dayFmt.format(java.util.Date(t)).replaceFirstChar { it.titlecase(Lang.locale) }
     }
     return "$day ${timeFmt.format(java.util.Date(t))}"
 }

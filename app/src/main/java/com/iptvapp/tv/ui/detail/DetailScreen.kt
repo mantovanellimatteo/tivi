@@ -86,6 +86,9 @@ import com.iptvapp.tv.ui.components.WideCard
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.android.awaitFrame
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.groupTitle
 
 /** Scheda di un film o di una serie: dati del provider subito, poi TMDB (trama, cast, sfondo, trailer). */
 @Composable
@@ -134,9 +137,9 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
             val eps = episodes
             if (v.kind == ContentKind.SERIES) {
                 if (eps == null) {
-                    item { Text("Carico gli episodi…", color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH)) }
+                    item { Text(tr("Carico gli episodi…"), color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH)) }
                 } else if (eps.isEmpty()) {
-                    item { Text("Nessun episodio disponibile.", color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH)) }
+                    item { Text(tr("Nessun episodio disponibile."), color = AppColors.TextSecondary, modifier = Modifier.padding(start = Spacing.ScreenH)) }
                 } else {
                     val seasons = eps.map { it.season }.distinct().sorted()
                     val current = if (season in seasons) season else seasons.first()
@@ -147,7 +150,7 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 items(seasons) { s ->
-                                    PillButton("Stagione $s", null, selected = s == current, onClick = { season = s }, onFocus = { season = s })
+                                    PillButton(tr("Stagione {0}", s), null, selected = s == current, onClick = { season = s }, onFocus = { season = s })
                                 }
                             }
                         }
@@ -156,12 +159,12 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
                         val epMeta by produceState<Map<Int, EpisodeMeta>>(emptyMap(), current, m?.tmdbId) {
                             if (m?.tmdbId != null) value = app.meta.season(v, current)
                         }
-                        ContentRow("Stagione $current") {
+                        ContentRow(tr("Stagione {0}", current)) {
                             items(eps.filter { it.season == current }, key = { it.id }) { e ->
                                 val em = epMeta[e.episode]
                                 val providerTitle = e.title.removePrefix(v.name).trim(' ', '-', '.', ':')
-                                val generic = providerTitle.isBlank() || Regex("""(?i)^(s\d+\s*e\d+|episodio\s*\d+)$""").matches(providerTitle)
-                                val title = (if (generic) em?.title else null) ?: providerTitle.ifBlank { em?.title ?: "Episodio ${e.episode}" }
+                                val generic = providerTitle.isBlank() || Regex("""(?i)^(s\d+\s*e\d+|(episodio|episode)\s*\d+)$""").matches(providerTitle)
+                                val title = (if (generic) em?.title else null) ?: providerTitle.ifBlank { em?.title ?: tr("Episodio {0}", e.episode) }
                                 WideCard(
                                     title = "${e.episode}. $title",
                                     subtitle = (e.durationSec?.div(60) ?: em?.runtimeMin)?.let { "$it min" },
@@ -176,7 +179,7 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
             }
             if (cast.isNotEmpty()) {
                 item(key = "cast") {
-                    ContentRow("Cast") {
+                    ContentRow(tr("Cast")) {
                         items(cast, key = { "${it.name}/${it.role}" }) { c -> CastCard(c) }
                     }
                 }
@@ -213,19 +216,19 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
             Ratings(m?.tmdbRating ?: v.rating, m?.imdbRating, m?.rtRating, m?.certification)
             Spacer(Modifier.height(8.dp))
             val runtime = m?.runtimeMin?.let { if (it >= 60 && !series) "${it / 60} h" + (if (it % 60 > 0) " ${it % 60} min" else "") else "$it min" }
-            val seasons = m?.seasons?.let { if (it == 1) "1 stagione" else "$it stagioni" }
+            val seasons = m?.seasons?.let { if (it == 1) tr("1 stagione") else tr("{0} stagioni", it) }
             Text(
-                listOfNotNull((m?.year ?: v.year)?.toString(), seasons ?: runtime, m?.genres ?: v.groupName).joinToString("  ·  "),
+                listOfNotNull((m?.year ?: v.year)?.toString(), seasons ?: runtime, m?.genres ?: groupTitle(v.groupName)).joinToString("  ·  "),
                 style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                m?.overview ?: v.plot ?: "Trama non disponibile.",
+                m?.overview ?: v.plot ?: tr("Trama non disponibile."),
                 style = MaterialTheme.typography.bodyLarge, color = AppColors.TextPrimary.copy(alpha = 0.85f), maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
             m?.director?.let {
                 Spacer(Modifier.height(8.dp))
-                Text((if (series) "Ideata da " else "Regia di ") + it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text((if (series) tr("Ideata da ") else tr("Regia di ")) + it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(22.dp))
             // Con tutti i pulsanti e un tempo lungo la riga può non bastare: l'ultimo va a capo.
@@ -233,14 +236,14 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
                 val resume = movieProgress?.takeIf { !it.finished && it.positionMs > 30_000 }
                 // Serie: il player sceglie l'episodio (ultimo iniziato o successivo). Film: riprende dal punto salvato.
                 PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (series || resume != null) -1 else 0) }, focusRequester = playFocus, onFocus = onHeaderFocus)
-                if (resume != null) PillButton("Dall'inizio", Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) }, onFocus = onHeaderFocus)
+                if (resume != null) PillButton(tr("Dall'inizio"), Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) }, onFocus = onHeaderFocus)
                 val app = context.app
                 val listedIds = com.iptvapp.tv.data.watch.Watchlist.idsFor(
                     v, com.iptvapp.tv.data.watch.rememberWatchEntries(), com.iptvapp.tv.ui.components.rememberAppSettings().watchlist,
                 )
                 val listed = listedIds.isNotEmpty()
                 PillButton(
-                    if (listed) "Nella lista" else "Da guardare",
+                    if (listed) tr("Nella lista") else tr("Da guardare"),
                     if (listed) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                     onFocus = onHeaderFocus,
                     onClick = {
@@ -248,9 +251,9 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
                     },
                 )
                 m?.trailerKey?.let { key ->
-                    val label = when (m.trailerLang) { "it" -> "Trailer"; "en" -> "Trailer (EN)"; else -> "Trailer" }
+                    val label = if (m.trailerLang != Lang.code && m.trailerLang in setOf("it", "en")) "Trailer (${m.trailerLang!!.uppercase()})" else "Trailer"
                     PillButton(label, Icons.Rounded.Movie, onFocus = onHeaderFocus, onClick = {
-                        if (!openYouTube(context, key)) Toast.makeText(context, "YouTube non è installato", Toast.LENGTH_SHORT).show()
+                        if (!openYouTube(context, key)) Toast.makeText(context, tr("YouTube non è installato"), Toast.LENGTH_SHORT).show()
                     })
                 }
             }
@@ -323,13 +326,13 @@ private fun openYouTube(context: Context, key: String): Boolean {
 /** Testo del pulsante principale: "Riproduci", "Riprendi (12:34)" o "Riprendi S1 E3". */
 private fun playLabel(v: VodEntity, episodes: List<EpisodeEntity>?, progress: Map<String, ProgressEntity>): String {
     if (v.kind != ContentKind.SERIES) {
-        val p = progress[v.id]?.takeIf { !it.finished && it.positionMs > 30_000 } ?: return "Riproduci"
-        return "Riprendi da ${formatTime(p.positionMs)}"
+        val p = progress[v.id]?.takeIf { !it.finished && it.positionMs > 30_000 } ?: return tr("Riproduci")
+        return tr("Riprendi da {0}", formatTime(p.positionMs))
     }
-    val eps = episodes ?: return "Riproduci"
-    val last = progress.values.maxByOrNull { it.updatedAt } ?: return "Riproduci S1 E1".takeIf { eps.firstOrNull()?.let { it.season == 1 && it.episode == 1 } == true } ?: "Riproduci"
+    val eps = episodes ?: return tr("Riproduci")
+    val last = progress.values.maxByOrNull { it.updatedAt } ?: return tr("Riproduci S1 E1").takeIf { eps.firstOrNull()?.let { it.season == 1 && it.episode == 1 } == true } ?: tr("Riproduci")
     val i = eps.indexOfFirst { it.id == last.itemId }
-    if (i < 0) return "Riproduci"
+    if (i < 0) return tr("Riproduci")
     val e = if (last.finished) eps.getOrNull(i + 1) ?: eps[i] else eps[i]
-    return (if (last.finished) "Riproduci" else "Riprendi") + " S${e.season} E${e.episode}"
+    return (if (last.finished) tr("Riproduci") else tr("Riprendi")) + " S${e.season} E${e.episode}"
 }

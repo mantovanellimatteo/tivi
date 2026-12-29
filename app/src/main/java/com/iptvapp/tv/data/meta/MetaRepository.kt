@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import com.iptvapp.tv.i18n.Lang
 
 /**
  * Metadati di film e serie: prima i dati del provider (Xtream), poi TMDB in italiano
@@ -144,12 +145,13 @@ class MetaRepository(private val app: IptvApp) {
         val director = if (tv) names(o["created_by"]).joinToString(", ").ifBlank { null }
         else (credits?.get("crew") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             .filter { it.str("job") == "Director" }.mapNotNull { it.str("name") }.distinct().joinToString(", ").ifBlank { null }
+        val country = if (Lang.code == Lang.IT) "IT" else "US"
         val certification = if (tv) {
             ((o["content_ratings"] as? JsonObject)?.get("results") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-                .firstOrNull { it.str("iso_3166_1") == "IT" }?.str("rating")
+                .firstOrNull { it.str("iso_3166_1") == country }?.str("rating")
         } else {
             ((o["release_dates"] as? JsonObject)?.get("results") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-                .firstOrNull { it.str("iso_3166_1") == "IT" }?.get("release_dates")?.let { it as? JsonArray }.orEmpty()
+                .firstOrNull { it.str("iso_3166_1") == country }?.get("release_dates")?.let { it as? JsonArray }.orEmpty()
                 .mapNotNull { (it as? JsonObject)?.str("certification") }.firstOrNull()
         }
         val (trailer, lang) = pickTrailer(o["videos"] as? JsonObject) ?: (base.trailerKey to base.trailerLang)
@@ -175,12 +177,12 @@ class MetaRepository(private val app: IptvApp) {
         )
     }
 
-    /** Trailer YouTube: prima in italiano, poi in inglese; ufficiale e "Trailer" prima di "Teaser". */
+    /** Trailer YouTube: prima nella lingua dell'app, poi nell'altra; ufficiale e "Trailer" prima di "Teaser". */
     private fun pickTrailer(videos: JsonObject?): Pair<String, String>? {
         val list = (videos?.get("results") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             .filter { it.str("site") == "YouTube" && it.str("key") != null && it.str("type") in setOf("Trailer", "Teaser") }
         val best = list.minByOrNull { v ->
-            val lang = when (v.str("iso_639_1")) { "it" -> 0; "en" -> 10; else -> 20 }
+            val lang = when (v.str("iso_639_1")) { Lang.code -> 0; "en", "it" -> 10; else -> 20 }
             val type = if (v.str("type") == "Trailer") 0 else 4
             val official = if (v.str("official") == "true") 0 else 2
             lang + type + official

@@ -81,7 +81,7 @@ data class AppSettings(
     val forgetDays: Int = 60,
     /** Lingua audio preferita: "it", "en" oppure "orig" (quella indicata dal flusso). */
     val audioLang: String = "it",
-    /** Sottotitoli: "off" (solo quelli forzati), "it", "it_en" (italiano, altrimenti inglese). */
+    /** Sottotitoli: "off" (solo quelli forzati), "it", "en" (dalla 1.0: le versioni prima lo leggono come "it"), "it_en" (italiano, altrimenti inglese). */
     val subtitles: String = "it",
     // ── Solo su questa TV (non sincronizzati: dipendono dalla sua connessione) ──
     /** Buffer del player: "auto", "short", "normal", "large". */

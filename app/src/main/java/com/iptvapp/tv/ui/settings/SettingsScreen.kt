@@ -51,22 +51,24 @@ import com.iptvapp.tv.ui.sources.SourcesPanel
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.perLang
 
 private data class Category(val title: String, val icon: ImageVector, val description: String)
 
-private val categories = listOf(
-    Category("Sorgenti", Icons.Rounded.Link, "Playlist M3U o server Xtream: URL completo oppure URL base con utente e password."),
-    Category("Guida TV", Icons.Rounded.CalendarMonth, "URL della guida XMLTV e intervallo di aggiornamento automatico."),
-    Category("Canali e gruppi", Icons.Rounded.VisibilityOff, "Nascondi e riordina gruppi e canali, scegli i canali preferiti."),
-    Category("Copertine e trame", Icons.Rounded.Movie, "Chiavi TMDB e OMDb per trame, cast, voti e trailer."),
-    Category("Riproduzione", Icons.Rounded.PlayCircle, "Test della connessione, buffer, lingua audio e sottotitoli predefiniti."),
-    Category("Condivisione", Icons.Rounded.Sync, "Share di rete o Google Drive: impostazioni e punti di visione uguali su tutte le TV."),
-    Category("Aspetto", Icons.Rounded.Palette, "Combinazione di colori dell'interfaccia."),
-    Category("Avvio e spegnimento", Icons.Rounded.PowerSettingsNew, "Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento."),
-    Category("Informazioni", Icons.Rounded.Info, "Versione dell'app e aggiornamenti."),
-    Category("VPN", Icons.Rounded.VpnKey, "Avvia NordVPN quando apri TiVì."),
-    Category("Tutorial", Icons.Rounded.School, "Rivedi la guida a fumetti su come si usa TiVì."),
-)
+private val categories by perLang { listOf(
+    Category(tr("Sorgenti"), Icons.Rounded.Link, tr("Playlist M3U o server Xtream: URL completo oppure URL base con utente e password.")),
+    Category(tr("Guida TV"), Icons.Rounded.CalendarMonth, tr("URL della guida XMLTV e intervallo di aggiornamento automatico.")),
+    Category(tr("Canali e gruppi"), Icons.Rounded.VisibilityOff, tr("Nascondi e riordina gruppi e canali, scegli i canali preferiti.")),
+    Category(tr("Copertine e trame"), Icons.Rounded.Movie, tr("Chiavi TMDB e OMDb per trame, cast, voti e trailer.")),
+    Category(tr("Riproduzione"), Icons.Rounded.PlayCircle, tr("Test della connessione, buffer, lingua audio e sottotitoli predefiniti.")),
+    Category(tr("Condivisione"), Icons.Rounded.Sync, tr("Share di rete o Google Drive: impostazioni e punti di visione uguali su tutte le TV.")),
+    Category(tr("Aspetto"), Icons.Rounded.Palette, tr("Lingua e colori dell'interfaccia.")),
+    Category(tr("Avvio e spegnimento"), Icons.Rounded.PowerSettingsNew, tr("Ultimo canale all'apertura, salvaschermo, meteo e timer di spegnimento.")),
+    Category(tr("Informazioni"), Icons.Rounded.Info, tr("Versione dell'app e aggiornamenti.")),
+    Category("VPN", Icons.Rounded.VpnKey, tr("Avvia NordVPN quando apri TiVì.")),
+    Category(tr("Tutorial"), Icons.Rounded.School, tr("Rivedi la guida a fumetti su come si usa TiVì.")),
+) }
 
 /** Impostazioni a due colonne: categorie a sinistra, dettaglio a destra (stile Google TV). */
 @Composable
@@ -85,7 +87,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
                 .padding(start = Spacing.ScreenH, end = 20.dp, top = Spacing.ScreenV),
         ) {
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Impostazioni", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                Text(tr("Impostazioni"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 VpnKey() // qui, e non a destra: là scorrono i pannelli
             }
             Spacer(Modifier.height(14.dp))
@@ -144,13 +146,12 @@ private fun SettingsEntry(c: Category, selected: Boolean, onFocus: () -> Unit, r
 @Composable
 private fun TutorialPanel(onStart: (news: Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Tutorial", style = MaterialTheme.typography.headlineMedium)
-        Text("Una guida a fumetti, scheda per scheda: cambiare canale, recenti e preferiti, guida TV e catchup, " +
-            "film e serie da guardare, gruppi da nascondere o riordinare, registrazioni, telefono e share, aggiornamenti.",
+        Text(tr("Tutorial"), style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Una guida a fumetti, scheda per scheda: cambiare canale, recenti e preferiti, guida TV e catchup, film e serie da guardare, gruppi da nascondere o riordinare, registrazioni, telefono e share, aggiornamenti."),
             style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.width(620.dp))
         androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            com.iptvapp.tv.ui.components.PillButton("Avvia il tutorial", Icons.Rounded.School, onClick = { onStart(false) })
-            com.iptvapp.tv.ui.components.PillButton("Novità: sezioni e tema di Natale", Icons.Rounded.School, onClick = { onStart(true) })
+            com.iptvapp.tv.ui.components.PillButton(tr("Avvia il tutorial"), Icons.Rounded.School, onClick = { onStart(false) })
+            com.iptvapp.tv.ui.components.PillButton(tr("Novità: sezioni e tema di Natale"), Icons.Rounded.School, onClick = { onStart(true) })
         }
     }
 }

@@ -76,6 +76,9 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.groupTitle
 
 private enum class LiveOverlay { None, Banner, Channels, History, Options }
 
@@ -178,16 +181,16 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
     var recNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(recNotice) { if (recNotice != null) { delay(4_000); recNotice = null } }
     val liveActions = buildList<Pair<String, () -> Unit>> {
-        restartable()?.let { p -> add("⟲  Ricomincia dall'inizio (${p.title})" to { catchupNav.play(current.id, p.start, p.stop) }) }
-        if (current.catchupDays > 0) add("↺  Programmi precedenti" to { catchupNav.channel(current.id) })
+        restartable()?.let { p -> add(tr("⟲  Ricomincia dall'inizio ({0})", p.title) to { catchupNav.play(current.id, p.start, p.stop) }) }
+        if (current.catchupDays > 0) add(tr("↺  Programmi precedenti") to { catchupNav.channel(current.id) })
         val fav = app.settingsState.value.isFavorite(current.id)
-        add((if (fav) "☆  Togli dai preferiti" else "★  Aggiungi ai preferiti") to {
+        add((if (fav) tr("☆  Togli dai preferiti") else tr("★  Aggiungi ai preferiti")) to {
             val ch = current
-            scope.launch { app.settings.setFavorite(ch.id, !fav); recNotice = if (fav) "${ch.name} tolto dai preferiti" else "${ch.name} aggiunto ai preferiti" }
+            scope.launch { app.settings.setFavorite(ch.id, !fav); recNotice = if (fav) tr("{0} tolto dai preferiti", ch.name) else tr("{0} aggiunto ai preferiti", ch.name) }
         })
         // Registra per ultima: con un doppio OK sul banner non deve partire per sbaglio.
-        if (recording != null) add("■  Ferma la registrazione" to { scope.launch { app.recordings.cancel(recording.id); recNotice = "Registrazione fermata: quanto registrato è sulla share" } })
-        else add("●  Registra" + (nowNext.firstOrNull()?.takeIf { it.start <= System.currentTimeMillis() }?.let { " fino alle ${SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(it.stop))}" } ?: " (un'ora)") to {
+        if (recording != null) add(tr("■  Ferma la registrazione") to { scope.launch { app.recordings.cancel(recording.id); recNotice = tr("Registrazione fermata: quanto registrato è sulla share") } })
+        else add(tr("●  Registra") + (nowNext.firstOrNull()?.takeIf { it.start <= System.currentTimeMillis() }?.let { tr(" fino alle {0}", SimpleDateFormat("HH:mm", Lang.locale).format(Date(it.stop))) } ?: tr(" (un'ora)")) to {
             val ch = current
             // Se i flussi non bastano per guardare e registrare insieme, compare la domanda se chiudere il video.
             scope.launch { recNotice = app.recordings.recordNow(ch) }
@@ -254,10 +257,10 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
             is PlayStatus.Reconnecting -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spinner()
                 Spacer(Modifier.height(14.dp))
-                Text("Riconnessione in corso… (tentativo ${st.attempt})", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(tr("Riconnessione in corso… (tentativo {0})", st.attempt), color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text(st.reason, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
             }
-            is PlayStatus.Failed -> CenterMessage("Canale non disponibile", st.message + if (touch) "\nTocca per riprovare, scorri in alto o in basso per cambiare canale." else "\nPremi OK per riprovare, ▲▼ per cambiare canale.")
+            is PlayStatus.Failed -> CenterMessage(tr("Canale non disponibile"), st.message + if (touch) tr("\nTocca per riprovare, scorri in alto o in basso per cambiare canale.") else tr("\nPremi OK per riprovare, ▲▼ per cambiare canale."))
             else -> Unit
         }
 
@@ -268,11 +271,11 @@ private fun LivePlayer(source: Source?, startChannel: ChannelEntity) {
             ChannelBanner(
                 current, list, session.videoInfo, nowNext,
                 touch = if (!touch) null else listOf(
-                    TouchAction(Icons.Rounded.KeyboardArrowUp, "Canale +") { zap(+1) },
-                    TouchAction(Icons.Rounded.KeyboardArrowDown, "Canale −") { zap(-1) },
-                    TouchAction(Icons.Rounded.List, "Canali") { overlay = LiveOverlay.Channels },
-                    TouchAction(Icons.Rounded.History, "Recenti") { overlay = LiveOverlay.History },
-                    TouchAction(Icons.Rounded.Tune, "Opzioni") { overlay = LiveOverlay.Options },
+                    TouchAction(Icons.Rounded.KeyboardArrowUp, tr("Canale +")) { zap(+1) },
+                    TouchAction(Icons.Rounded.KeyboardArrowDown, tr("Canale −")) { zap(-1) },
+                    TouchAction(Icons.Rounded.List, tr("Canali")) { overlay = LiveOverlay.Channels },
+                    TouchAction(Icons.Rounded.History, tr("Recenti")) { overlay = LiveOverlay.History },
+                    TouchAction(Icons.Rounded.Tune, tr("Opzioni")) { overlay = LiveOverlay.Options },
                 ),
             )
         }
@@ -314,7 +317,7 @@ private val BannerScrim = Brush.verticalGradient(listOf(Color.Transparent, Color
 @Composable
 private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInfo: String?, nowNext: List<ChannelProgramme>, touch: List<TouchAction>? = null) {
     val favorite = LocalContext.current.app.settingsState.collectAsState().value.isFavorite(ch.id)
-    val clock = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
+    val clock = remember { SimpleDateFormat("HH:mm", Lang.locale) }
     val pos = list.indexOfFirst { it.id == ch.id }
     val t = System.currentTimeMillis()
     val on = nowNext.firstOrNull()?.takeIf { it.start <= t }
@@ -336,10 +339,10 @@ private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInf
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Chip("LIVE", AppColors.Live)
                     if (videoInfo != null) Chip(videoInfo, Color.White.copy(alpha = 0.16f))
-                    if (ch.catchupDays > 0) Chip("Catchup ${ch.catchupDays} gg", Color.White.copy(alpha = 0.16f))
-                    if (favorite) Chip("★ Preferito", Color.White.copy(alpha = 0.16f))
+                    if (ch.catchupDays > 0) Chip(tr("Catchup {0} gg", ch.catchupDays), Color.White.copy(alpha = 0.16f))
+                    if (favorite) Chip(tr("★ Preferito"), Color.White.copy(alpha = 0.16f))
                     Text(
-                        ch.groupName + if (pos >= 0 && list.size > 1) "  ·  ${pos + 1} di ${list.size}" else "",
+                        groupTitle(ch.groupName) + if (pos >= 0 && list.size > 1) tr("  ·  {0} di {1}", pos + 1, list.size) else "",
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                     )
                 }
@@ -354,11 +357,11 @@ private fun ChannelBanner(ch: ChannelEntity, list: List<ChannelEntity>, videoInf
                 }
                 if (next != null) {
                     Spacer(Modifier.height(6.dp))
-                    Text("Dopo  ${clock.format(Date(next.start))}  ${next.title}", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Dopo  {0}  {1}", clock.format(Date(next.start)), next.title), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(8.dp))
                 if (touch != null) TouchButtons(touch, Modifier.padding(top = 6.dp))
-                else Text("▲▼ cambia canale   ◀ elenco canali   ▶ recenti   OK opzioni", style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
+                else Text(tr("▲▼ cambia canale   ◀ elenco canali   ▶ recenti   OK opzioni"), style = MaterialTheme.typography.labelMedium, color = AppColors.TextTertiary)
             }
             Text(clock.format(Date()), style = MaterialTheme.typography.headlineSmall, color = Color.White)
         }
@@ -377,6 +380,6 @@ private fun Chip(text: String, bg: Color) {
 private fun NumberEntry(digits: String, miss: Boolean, modifier: Modifier) {
     Column(modifier.background(Color.Black.copy(alpha = 0.75f), AppShapes.Card).padding(horizontal = 22.dp, vertical = 12.dp), horizontalAlignment = Alignment.End) {
         Text(digits, style = MaterialTheme.typography.displaySmall, color = if (miss) AppColors.Live else Color.White)
-        if (miss) Text("Nessun canale", style = MaterialTheme.typography.labelMedium, color = AppColors.TextSecondary)
+        if (miss) Text(tr("Nessun canale"), style = MaterialTheme.typography.labelMedium, color = AppColors.TextSecondary)
     }
 }

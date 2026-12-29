@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.iptvapp.tv.i18n.Lang
 
 /** Lo stato di TiVì su questa TV, per capire da lontano che cosa non va. Niente indirizzi, credenziali o chiavi ([Redact]). */
 object Diagnostics {
@@ -51,6 +52,7 @@ object Diagnostics {
     private fun tv(app: IptvApp, name: String) = Section("Questa TV", buildList {
         add(Row("Nome", name))
         add(Row("TiVì", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"))
+        add(Row("Lingua", Lang.code))
         add(Row("Modello", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})"))
         // Con l'ora sbagliata le modifiche di questa TV vincono, o perdono, sempre.
         add(Row("Ora della TV", "${time(System.currentTimeMillis())} (${TimeZone.getDefault().id})"))

@@ -13,6 +13,7 @@ import com.iptvapp.tv.data.rec.Recordings
 import com.iptvapp.tv.data.sync.SmbStore
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Legge le registrazioni dalla share (indirizzi tivirec:///percorso). Legge a blocchi da 1 MB:
@@ -32,14 +33,14 @@ class ShareDataSource(private val app: IptvApp) : BaseDataSource(/* isNetwork = 
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
         transferInitializing(dataSpec)
-        val rel = dataSpec.uri.path?.trimStart('/') ?: throw IOException("Registrazione non valida")
+        val rel = dataSpec.uri.path?.trimStart('/') ?: throw IOException(tr("Registrazione non valida"))
         val cfg = runBlocking { app.shareConfig.current() }
-        if (!cfg.active) throw IOException("Share di rete non configurata")
+        if (!cfg.active) throw IOException(tr("Share di rete non configurata"))
         val o = SmbStore(cfg).open().also { opened = it }
         val f = o.folder.openRead(rel).also { file = it }
         val size = f.fileInformation.standardInformation.endOfFile
         pos = dataSpec.position
-        if (pos > size) throw IOException("Posizione oltre la fine del file")
+        if (pos > size) throw IOException(tr("Posizione oltre la fine del file"))
         remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else size - pos
         bufLen = 0
         transferStarted(dataSpec)
@@ -50,7 +51,7 @@ class ShareDataSource(private val app: IptvApp) : BaseDataSource(/* isNetwork = 
         if (length == 0) return 0
         if (remaining <= 0) return C.RESULT_END_OF_INPUT
         if (pos < bufStart || pos >= bufStart + bufLen) {
-            val f = file ?: throw IOException("File chiuso")
+            val f = file ?: throw IOException(tr("File chiuso"))
             bufStart = pos
             bufLen = f.read(buf, pos, 0, minOf(buf.size.toLong(), remaining).toInt()).coerceAtLeast(0)
             if (bufLen == 0) return C.RESULT_END_OF_INPUT

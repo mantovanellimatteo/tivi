@@ -56,6 +56,7 @@ import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
 
 /** Righe per riquadro: ognuno prende il fuoco, così col telecomando si scorre fino in fondo. */
 private const val ROWS = 6
@@ -98,7 +99,7 @@ fun DiagnosticsPanel(onBack: () -> Unit) {
             val code = ReportSender.newCode()
             val error = ReportSender(app.http).send(code, ReportSender.compose(code, what, Diagnostics.note(app, note.text.toString()), Diagnostics.text(s)))
             sending = false
-            sent = (error ?: "Inviato. Il codice del rapporto è $code: comunicalo a chi ti aiuta.") to (error == null)
+            sent = (error ?: tr("Inviato. Il codice del rapporto è {0}: comunicalo a chi ti aiuta.", code)) to (error == null)
             if (error == null) { runCatching { first.requestFocus() }; asking = false; topic = null; note.clearText() }
         }
     }
@@ -121,49 +122,48 @@ fun DiagnosticsPanel(onBack: () -> Unit) {
         item {
             LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Diagnostica", style = MaterialTheme.typography.headlineMedium)
+                Text(tr("Diagnostica"), style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Se qualcosa non va, manda il rapporto a chi ti aiuta. Password e indirizzi non ci sono; i titoli visti di recente sì.",
+                    tr("Se qualcosa non va, manda il rapporto a chi ti aiuta. Password e indirizzi non ci sono; i titoli visti di recente sì."),
                     style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PillButton(
-                        if (sections == null) "Raccolgo i dati…" else "Invia rapporto", Icons.AutoMirrored.Rounded.Send, focusRequester = first,
+                        if (sections == null) tr("Raccolgo i dati…") else tr("Invia rapporto"), Icons.AutoMirrored.Rounded.Send, focusRequester = first,
                         onClick = { if (sections != null) { server?.stop(); server = null; sent = null; asking = true } },
                     )
                     PillButton(
-                        if (server != null) "Chiudi il codice QR" else "Apri dal telefono", if (server != null) Icons.Rounded.Close else Icons.Rounded.QrCode2, onClick = ::toggle,
+                        if (server != null) tr("Chiudi il codice QR") else tr("Apri dal telefono"), if (server != null) Icons.Rounded.Close else Icons.Rounded.QrCode2, onClick = ::toggle,
                     )
-                    PillButton("Indietro", Icons.AutoMirrored.Rounded.ArrowBack, onClick = onBack)
+                    PillButton(tr("Indietro"), Icons.AutoMirrored.Rounded.ArrowBack, onClick = onBack)
                 }
                 if (asking) Column(
                     Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.Card).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // Il fuoco va sulla prima scelta e non sulla conferma: un doppio OK non deve spedire nulla.
                     LaunchedEffect(Unit) { awaitFrame(); runCatching { topicFocus.requestFocus() } }
-                    Text("Che cosa non funziona?", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Che cosa non funziona?"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Arriva per email a chi sviluppa TiVì. Contiene i titoli visti di recente, anche sulle altre TV collegate, lo stato che vedi qui sotto e gli ultimi eventi dell'app. " +
-                            "Informativa: mantovanelli.org/tivi/privacy.html",
+                        tr("Arriva per email a chi sviluppa TiVì. Contiene i titoli visti di recente, anche sulle altre TV collegate, lo stato che vedi qui sotto e gli ultimi eventi dell'app. Informativa: mantovanelli.org/tivi/privacy.html"),
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                     )
                     FlowRow(Modifier.focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) noteFocus.requestFocus() } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         ReportSender.TOPICS.forEachIndexed { i, t ->
-                            PillButton(t, null, onClick = { if (!sending) { topic = t; sent = null } }, selected = topic == t, focusRequester = if (i == 0) topicFocus else null)
+                            PillButton(tr(t), null, onClick = { if (!sending) { topic = t; sent = null } }, selected = topic == t, focusRequester = if (i == 0) topicFocus else null)
                         }
                     }
-                    TvTextField(if (topic == ReportSender.OTHER) "Descrivi il problema" else "Dettagli (facoltativi, ma aiutano)", note, placeholder = "Es. la serie iniziata in sala non compare in camera", focusRequester = noteFocus)
+                    TvTextField(if (topic == ReportSender.OTHER) tr("Descrivi il problema") else tr("Dettagli (facoltativi, ma aiutano)"), note, placeholder = tr("Es. la serie iniziata in sala non compare in camera"), focusRequester = noteFocus)
                     sent?.let { (text, _) -> Text(text, style = MaterialTheme.typography.bodyLarge, color = AppColors.Live) }
                     Row(Modifier.focusProperties {
                         onEnter = { confirmFocus.requestFocus() }
                         onExit = { if (requestedFocusDirection == FocusDirection.Up) noteFocus.requestFocus() }
                     }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PillButton(if (sending) "Invio in corso…" else "Conferma e invia", Icons.Rounded.Check, onClick = ::send, focusRequester = confirmFocus)
-                        PillButton("Annulla", Icons.Rounded.Close, onClick = { if (!sending) { runCatching { first.requestFocus() }; asking = false } })
+                        PillButton(if (sending) tr("Invio in corso…") else tr("Conferma e invia"), Icons.Rounded.Check, onClick = ::send, focusRequester = confirmFocus)
+                        PillButton(tr("Annulla"), Icons.Rounded.Close, onClick = { if (!sending) { runCatching { first.requestFocus() }; asking = false } })
                     }
                 }
                 if (!asking) sent?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.titleMedium, color = if (ok) AppColors.TextPrimary else AppColors.Live) }
-                if (failed) Text("Questa TV non risulta collegata alla rete di casa: il rapporto non si può aprire dal telefono.", style = MaterialTheme.typography.bodyMedium, color = AppColors.Live)
+                if (failed) Text(tr("Questa TV non risulta collegata alla rete di casa: il rapporto non si può aprire dal telefono."), style = MaterialTheme.typography.bodyMedium, color = AppColors.Live)
                 server?.address?.let { a ->
                     Row(
                         Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.Card).padding(14.dp),
@@ -171,9 +171,9 @@ fun DiagnosticsPanel(onBack: () -> Unit) {
                     ) {
                         QrCode(a, 132.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Inquadra il codice con il telefono", style = MaterialTheme.typography.titleMedium)
-                            Text("Il telefono deve usare la stessa rete Wi-Fi della TV. Scarica il file o copia il testo, poi invialo a chi ti aiuta.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
-                            Text("La pagina si chiude quando esci da qui.", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+                            Text(tr("Inquadra il codice con il telefono"), style = MaterialTheme.typography.titleMedium)
+                            Text(tr("Il telefono deve usare la stessa rete Wi-Fi della TV. Scarica il file o copia il testo, poi invialo a chi ti aiuta."), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+                            Text(tr("La pagina si chiude quando esci da qui."), style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
                         }
                     }
                 }

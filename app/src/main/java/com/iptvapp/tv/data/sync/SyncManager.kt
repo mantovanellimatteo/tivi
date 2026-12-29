@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Sincronizzazione tramite la share oppure Google Drive: impostazioni e punti di visione.
@@ -80,7 +81,7 @@ class SyncManager(private val app: IptvApp) {
         abstract suspend fun <T> use(block: SyncFolder.() -> T): T
     }
 
-    private val share = Place(sealProgress = false, mismatch = "quella TV usa utente o password diversi per la share") {
+    private val share = Place(sealProgress = false, mismatch = { tr("quella TV usa utente o password diversi per la share") }) {
         val cfg = app.shareConfig.current()
         val id = app.tv.id()
         if (!cfg.active) null else object : Target(id, cfg.deviceId, cfg.location.toString()) {
@@ -90,7 +91,7 @@ class SyncManager(private val app: IptvApp) {
         }
     }
     // Su Drive anche i punti di visione sono cifrati: raccontano che cosa si guarda.
-    private val drive = Place(sealProgress = true, mismatch = "su quella TV scollega e ricollega Google Drive") {
+    private val drive = Place(sealProgress = true, mismatch = { tr("su quella TV scollega e ricollega Google Drive") }) {
         val cfg = app.driveConfig.current()
         val id = app.tv.id()
         if (!cfg.active || !app.googleAuth.available || app.shareConfig.current().active) null else object : Target(id, cfg.deviceId, "Google Drive") {
@@ -135,7 +136,7 @@ class SyncManager(private val app: IptvApp) {
     /** Pubblica subito lo stato di questa TV (es. quando l'app va in secondo piano). */
     suspend fun push(settings: Boolean = true, progress: Boolean = true) { share.push(settings, progress); drive.push(settings, progress) }
 
-    private inner class Place(private val sealProgress: Boolean, private val mismatch: String, private val target: suspend () -> Target?) {
+    private inner class Place(private val sealProgress: Boolean, private val mismatch: () -> String, private val target: suspend () -> Target?) {
         private val _status = MutableStateFlow(Status())
         val status: StateFlow<Status> = _status
         private val mutex = Mutex()
@@ -175,7 +176,7 @@ class SyncManager(private val app: IptvApp) {
                         .mapNotNull { n -> read(n)?.let { b -> runCatching { json.decodeFromString<SettingsFile>(b.decodeToString()) }.getOrNull() } }
                         .filter { l -> secure.none { it.deviceId == l.deviceId } }
                     warning = unreadable.takeIf { it.isNotEmpty() }?.let {
-                        "Impostazioni di ${it.joinToString()} non leggibili: $mismatch"
+                        tr("Impostazioni di {0} non leggibili: {1}", it.joinToString(), mismatch())
                     }
                     val others = secure + legacy
                     val remoteProgress = names.filter { it.startsWith("progress-") && it.endsWith(".json") }
@@ -202,7 +203,7 @@ class SyncManager(private val app: IptvApp) {
                 readError = null
                 _status.value = _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis())
             }.onFailure { e ->
-                readError = e.message ?: "Errore sconosciuto"
+                readError = e.message ?: tr("Errore sconosciuto")
                 Log.w(TAG, "Sincronizzazione non riuscita: ${e.message}")
                 _status.value = _status.value.copy(state = State.ERROR, message = readError)
             }
@@ -258,7 +259,7 @@ class SyncManager(private val app: IptvApp) {
                 .onSuccess {
                     val failed = readError
                     _status.value = if (failed == null) _status.value.copy(state = State.OK, message = null, lastSync = System.currentTimeMillis())
-                    else _status.value.copy(state = State.ERROR, message = "Le novità delle altre TV non sono arrivate: $failed")
+                    else _status.value.copy(state = State.ERROR, message = tr("Le novità delle altre TV non sono arrivate: {0}", failed))
                 }
                 .onFailure { e ->
                     Log.w(TAG, "Pubblicazione non riuscita: ${e.message}")

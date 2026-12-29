@@ -1,3 +1,5 @@
+<p align="right"><b>🇮🇹 Italiano</b> · <a href="en/troubleshooting.md">🇬🇧 English</a></p>
+
 # Problemi frequenti
 
 Prima di tutto guarda **Impostazioni › Informazioni › Stato**: dice quando si sono aggiornate playlist e guida e se la condivisione funziona.

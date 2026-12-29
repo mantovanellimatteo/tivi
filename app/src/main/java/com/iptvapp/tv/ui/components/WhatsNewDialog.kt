@@ -32,6 +32,7 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.ui.theme.AppColors
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
 
 /** Novità della versione installata. Il fuoco resta sul pulsante e ▲ ▼ scorrono il testo. */
 @Composable
@@ -52,11 +53,11 @@ fun WhatsNewDialog(version: String, notes: String, onClose: () -> Unit) {
                 .width(660.dp).then(dialogPanel()).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Novità della versione $version", style = MaterialTheme.typography.headlineSmall)
+            Text(tr("Novità della versione {0}", version), style = MaterialTheme.typography.headlineSmall)
             Text(notes, style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.heightIn(max = 300.dp).verticalScroll(scroll))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillButton("Ho capito", Icons.Rounded.Check, onClick = onClose, focusRequester = button)
-                if (scroll.maxValue > 0) Text("▲ ▼ per scorrere", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+                PillButton(tr("Ho capito"), Icons.Rounded.Check, onClick = onClose, focusRequester = button)
+                if (scroll.maxValue > 0) Text(tr("▲ ▼ per scorrere"), style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
             }
         }
     }

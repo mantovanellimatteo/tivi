@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
 
 sealed interface PlayStatus {
     data object Loading : PlayStatus
@@ -87,7 +88,7 @@ class PlaybackSession(
                 Player.STATE_ENDED -> {
                     stallJob?.cancel()
                     // Un canale live non "finisce": il server ha chiuso il flusso, si riapre.
-                    if (live) reconnect("Il flusso si è interrotto") else status = PlayStatus.Ended
+                    if (live) reconnect(tr("Il flusso si è interrotto")) else status = PlayStatus.Ended
                 }
                 Player.STATE_IDLE -> Unit
             }
@@ -209,8 +210,8 @@ class PlaybackSession(
             // Video in un formato che il decoder non regge: riprovare non serve, lo si dice subito.
             if (videoUnsupported) {
                 player.stop()
-                status = PlayStatus.Failed("Formato video non supportato da questo dispositivo (${player.videoFormat?.codecs ?: "sconosciuto"})")
-            } else reconnect("Il flusso non riceve dati")
+                status = PlayStatus.Failed(tr("Formato video non supportato da questo dispositivo ({0})", player.videoFormat?.codecs ?: tr("sconosciuto")))
+            } else reconnect(tr("Il flusso non riceve dati"))
         }
     }
 
@@ -238,14 +239,14 @@ class PlaybackSession(
     private fun describe(e: PlaybackException): String {
         val http = e.cause as? HttpDataSource.InvalidResponseCodeException
         return when {
-            http?.responseCode == 401 || http?.responseCode == 403 -> "Il server ha negato l'accesso (abbonamento scaduto o troppe connessioni?)"
-            http?.responseCode == 404 -> "Contenuto non disponibile sul server"
-            http != null -> "Il server ha risposto con errore ${http.responseCode}"
-            e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Connessione al server non riuscita"
-            e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Il server non risponde"
+            http?.responseCode == 401 || http?.responseCode == 403 -> tr("Il server ha negato l'accesso (abbonamento scaduto o troppe connessioni?)")
+            http?.responseCode == 404 -> tr("Contenuto non disponibile sul server")
+            http != null -> tr("Il server ha risposto con errore {0}", http.responseCode)
+            e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> tr("Connessione al server non riuscita")
+            e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> tr("Il server non risponde")
             e.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
-                e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "Formato non supportato da questo dispositivo"
-            else -> "Problema di riproduzione (${e.errorCodeName})"
+                e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> tr("Formato non supportato da questo dispositivo")
+            else -> tr("Problema di riproduzione ({0})", e.errorCodeName)
         }
     }
 

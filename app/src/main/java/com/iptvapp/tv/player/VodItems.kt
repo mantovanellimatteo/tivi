@@ -38,7 +38,7 @@ object VodItems {
         if (id.startsWith(Recordings.PLAY_PREFIX)) {
             val file = id.removePrefix(Recordings.PLAY_PREFIX)
             val info = runCatching { app.recordings.info(file) }.getOrNull()
-            val day = java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.ITALIAN)
+            val day = java.text.SimpleDateFormat("EEE d MMM, HH:mm", com.iptvapp.tv.i18n.Lang.locale)
             return VodItem(
                 id, PlayKind.RECORDING, info?.title ?: file.substringAfterLast('/').substringBeforeLast('.'),
                 info?.let { "${it.channelName} · ${day.format(java.util.Date(it.start))}" }, Recordings.uriFor(file),

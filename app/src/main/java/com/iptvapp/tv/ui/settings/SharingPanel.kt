@@ -26,6 +26,7 @@ import com.iptvapp.tv.BuildConfig
 import com.iptvapp.tv.app
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.i18n.tr
 
 /** Google Drive c'è solo nelle versioni con l'identità dell'app presso Google. */
 val DRIVE_AVAILABLE = BuildConfig.GOOGLE_CLIENT_ID.isNotBlank() && BuildConfig.GOOGLE_CLIENT_SECRET.isNotBlank()
@@ -42,11 +43,11 @@ fun SharingPanel() {
     var driveTab by rememberSaveable { mutableStateOf(drive?.active == true && share?.active != true) }
     val pill = remember { FocusRequester() }
     Column(Modifier.focusProperties { enter = { pill } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Condivisione", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Condivisione"), style = MaterialTheme.typography.headlineMedium)
         SharingChoice(driveTab, pill) { driveTab = it }
         Text(
-            if (driveTab) "Per chi non ha un NAS: tiene allineati impostazioni, playlist, preferiti e punti di visione fra le TV collegate allo stesso account Google. Non permette le registrazioni."
-            else "Una cartella sul NAS o su un computer di casa: tiene allineate le TV e raccoglie le registrazioni. Se ce l'hai, è la scelta migliore.",
+            if (driveTab) tr("Per chi non ha un NAS: tiene allineati impostazioni, playlist, preferiti e punti di visione fra le TV collegate allo stesso account Google. Non permette le registrazioni.")
+            else tr("Una cartella sul NAS o su un computer di casa: tiene allineate le TV e raccoglie le registrazioni. Se ce l'hai, è la scelta migliore."),
             style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
         )
         if (driveTab) DrivePanel() else SharePanel(showHeader = false, showOthers = true)
@@ -59,7 +60,7 @@ fun SharingPanel() {
 fun SharingChoice(driveTab: Boolean, selected: FocusRequester = remember { FocusRequester() }, onChange: (drive: Boolean) -> Unit) {
     // Arrivando da sotto o da sopra il fuoco va sulla scheda aperta, non su quella più vicina.
     Row(Modifier.focusProperties { enter = { selected } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton("Share di rete", Icons.Rounded.Folder, onClick = { onChange(false) }, selected = !driveTab, focusRequester = selected.takeIf { !driveTab })
+        PillButton(tr("Share di rete"), Icons.Rounded.Folder, onClick = { onChange(false) }, selected = !driveTab, focusRequester = selected.takeIf { !driveTab })
         PillButton("Google Drive", Icons.Rounded.Cloud, onClick = { onChange(true) }, selected = driveTab, focusRequester = selected.takeIf { driveTab })
     }
 }

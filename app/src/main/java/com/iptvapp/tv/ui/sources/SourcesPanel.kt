@@ -46,9 +46,11 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 private val intervals = listOf(0, 3, 6, 12, 24)
-private fun intervalLabel(h: Int) = if (h == 0) "Disattivato" else "Ogni $h ore"
+private fun intervalLabel(h: Int) = if (h == 0) tr("Disattivato") else tr("Ogni {0} ore", h)
 
 /** Pannello "Sorgenti" delle impostazioni: elenco, stato, aggiornamento, modifica. */
 @Composable
@@ -60,16 +62,16 @@ fun SourcesPanel(onAdd: () -> Unit, onEdit: (String) -> Unit) {
     val states by app.db.content().observeStates().collectAsState(initial = emptyList())
     val refresh by Refresh.observe(context).collectAsState(initial = RefreshStatus(false, null))
     var confirmDelete by remember { mutableStateOf<String?>(null) }
-    val fmt = remember { SimpleDateFormat("d MMM 'alle' HH:mm", Locale.ITALIAN) }
+    val fmt = remember { SimpleDateFormat(tr("d MMM 'alle' HH:mm"), Lang.locale) }
 
     // Entrando nel pannello da sinistra si parte sempre dal primo pulsante in alto.
     val first = remember { FocusRequester() }
     LazyColumn(Modifier.focusRestorer(first), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Text("Sorgenti", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Sorgenti"), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
             Text(
-                "La sorgente attiva alimenta Live TV, Film, Serie e Catchup.",
+                tr("La sorgente attiva alimenta Live TV, Film, Serie e Catchup."),
                 style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
             )
         }
@@ -79,10 +81,10 @@ fun SourcesPanel(onAdd: () -> Unit, onEdit: (String) -> Unit) {
             SourceCard(
                 src = src, active = active,
                 status = when {
-                    active && refresh.running -> refresh.message ?: "Aggiornamento in corso…"
-                    st == null -> "Mai aggiornata"
-                    !st.ok -> "Errore: ${st.message}"
-                    else -> "Aggiornata il ${fmt.format(Date(st.lastRefresh))} · ${st.channels} canali · ${st.movies} film · ${st.series} serie"
+                    active && refresh.running -> refresh.message ?: tr("Aggiornamento in corso…")
+                    st == null -> tr("Mai aggiornata")
+                    !st.ok -> tr("Errore: {0}", st.message)
+                    else -> tr("Aggiornata il {0} · {1} canali · {2} film · {3} serie", fmt.format(Date(st.lastRefresh)), st.channels, st.movies, st.series)
                 },
                 error = st != null && !st.ok && !(active && refresh.running),
                 firstRequester = if (index == 0) first else null,
@@ -100,9 +102,9 @@ fun SourcesPanel(onAdd: () -> Unit, onEdit: (String) -> Unit) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Aggiungi sorgente", Icons.Rounded.Add, onAdd, focusRequester = if (settings.sources.isEmpty()) first else null)
+                PillButton(tr("Aggiungi sorgente"), Icons.Rounded.Add, onAdd, focusRequester = if (settings.sources.isEmpty()) first else null)
                 PillButton(
-                    "Aggiornamento automatico: ${intervalLabel(settings.refreshHours)}", Icons.Rounded.Schedule,
+                    tr("Aggiornamento automatico: {0}", intervalLabel(settings.refreshHours)), Icons.Rounded.Schedule,
                     onClick = {
                         val next = intervals[(intervals.indexOf(settings.refreshHours) + 1).mod(intervals.size)]
                         scope.launch { app.settings.update("refreshHours") { it.copy(refreshHours = next) } }
@@ -126,11 +128,11 @@ private fun SourceCard(
     ) {
         Row {
             Text(src.name, style = MaterialTheme.typography.titleLarge)
-            if (active) Text("  ·  attiva", style = MaterialTheme.typography.titleLarge, color = AppColors.Primary)
+            if (active) Text(tr("  ·  attiva"), style = MaterialTheme.typography.titleLarge, color = AppColors.Primary)
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            if (src.kind == SourceKind.XTREAM) "Xtream · ${src.url} · ${src.username}" else "M3U · ${src.url.substringBefore('?')}",
+            if (src.kind == SourceKind.XTREAM) tr("Xtream · {0} · {1}", src.url, src.username) else "M3U · ${src.url.substringBefore('?')}",
             style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary, maxLines = 1,
         )
         Spacer(Modifier.height(8.dp))
@@ -138,10 +140,10 @@ private fun SourceCard(
         Spacer(Modifier.height(14.dp))
         // Con quattro pulsanti (sorgente non attiva) la riga non basta: si va a capo invece di tagliare "Elimina".
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!active) PillButton("Usa questa", Icons.Rounded.CheckCircle, onUse, focusRequester = firstRequester)
-            PillButton("Aggiorna ora", Icons.Rounded.Refresh, onRefresh, focusRequester = if (active) firstRequester else null)
-            PillButton("Modifica", Icons.Rounded.Edit, onEdit)
-            PillButton(if (confirmingDelete) "Conferma eliminazione" else "Elimina", Icons.Rounded.Delete, onDelete)
+            if (!active) PillButton(tr("Usa questa"), Icons.Rounded.CheckCircle, onUse, focusRequester = firstRequester)
+            PillButton(tr("Aggiorna ora"), Icons.Rounded.Refresh, onRefresh, focusRequester = if (active) firstRequester else null)
+            PillButton(tr("Modifica"), Icons.Rounded.Edit, onEdit)
+            PillButton(if (confirmingDelete) tr("Conferma eliminazione") else tr("Elimina"), Icons.Rounded.Delete, onDelete)
         }
     }
 }

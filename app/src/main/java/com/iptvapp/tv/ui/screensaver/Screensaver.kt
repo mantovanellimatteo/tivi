@@ -104,6 +104,8 @@ import kotlinx.coroutines.flow.collectLatest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 /**
  * Salvaschermo nei menu: parte dopo i minuti scelti senza usare il telecomando, mai sopra un video.
@@ -140,11 +142,11 @@ fun SleepWarning() {
     val left = ((end - now + 999) / 1000).coerceAtLeast(0)
     if (left > 60) return
     ActionDialog(
-        title = "La TV si spegne tra $left s",
-        subtitle = "Timer di spegnimento",
+        title = tr("La TV si spegne tra {0} s", left),
+        subtitle = tr("Timer di spegnimento"),
         actions = listOf(
-            DialogAction("Altri 30 minuti", Icons.Rounded.Snooze) { app.sleepTimer.extend(30) },
-            DialogAction("Annulla il timer", Icons.Rounded.TimerOff) { app.sleepTimer.cancel() },
+            DialogAction(tr("Altri 30 minuti"), Icons.Rounded.Snooze) { app.sleepTimer.extend(30) },
+            DialogAction(tr("Annulla il timer"), Icons.Rounded.TimerOff) { app.sleepTimer.cancel() },
         ),
         onDismiss = {},
     )
@@ -251,7 +253,7 @@ private fun SlideInfo(s: Slide, modifier: Modifier) {
     val series = v.kind == ContentKind.SERIES
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            if (series) "SERIE TV · AGGIUNTA DI RECENTE" else "FILM · AGGIUNTO DI RECENTE",
+            if (series) tr("SERIE TV · AGGIUNTA DI RECENTE") else tr("FILM · AGGIUNTO DI RECENTE"),
             style = MaterialTheme.typography.labelLarge, color = AppColors.Bright, fontWeight = FontWeight.SemiBold,
         )
         Text(
@@ -262,14 +264,14 @@ private fun SlideInfo(s: Slide, modifier: Modifier) {
         val rating = m?.tmdbRating?.takeIf { it > 0 } ?: v.rating?.takeIf { it > 0 }
         val parts = listOfNotNull(
             (m?.year ?: v.year)?.toString(),
-            if (series) m?.seasons?.let { if (it == 1) "1 stagione" else "$it stagioni" } else m?.runtimeMin?.let(::formatRuntime),
+            if (series) m?.seasons?.let { if (it == 1) tr("1 stagione") else tr("{0} stagioni", it) } else m?.runtimeMin?.let(::formatRuntime),
             m?.genres?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(3)?.joinToString(", ")?.ifBlank { null },
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (rating != null) {
                 Icon(Icons.Rounded.Star, null, tint = Color(0xFFFFC107), modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(String.format(Locale.ITALIAN, "%.1f", rating), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text(String.format(Lang.locale, "%.1f", rating), style = MaterialTheme.typography.titleMedium, color = Color.White)
                 if (parts.isNotEmpty()) Text("  ·  ", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.6f))
             }
             Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -301,8 +303,8 @@ private fun ClockAndWeather(modifier: Modifier) {
     }
     val minute = (now / 60_000L).toInt()
     val drift = Drift[minute % Drift.size]
-    val time = remember(minute) { SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(now)) }
-    val date = remember(minute / 60) { SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date(now)).replaceFirstChar { it.uppercase() } }
+    val time = remember(minute) { SimpleDateFormat("HH:mm", Lang.locale).format(Date(now)) }
+    val date = remember(minute / 60) { SimpleDateFormat("EEEE d MMMM", Lang.locale).format(Date(now)).replaceFirstChar { it.uppercase() } }
     Column(
         modifier.padding(top = 40.dp, end = 56.dp).offset(drift.first.dp, drift.second.dp),
         horizontalAlignment = Alignment.End,
@@ -456,6 +458,6 @@ private val Drift = listOf(0 to 0, -12 to 6, -24 to 0, -12 to -6, 0 to 8, -18 to
 
 /** "2026-12-12" → "sab". Con SimpleDateFormat: java.time c'è solo da Android 8. */
 private fun dayName(isoDate: String): String {
-    val date = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ITALIAN).parse(isoDate) ?: return ""
-    return java.text.SimpleDateFormat("EEE", Locale.ITALIAN).format(date)
+    val date = java.text.SimpleDateFormat("yyyy-MM-dd", Lang.locale).parse(isoDate) ?: return ""
+    return java.text.SimpleDateFormat("EEE", Lang.locale).format(date)
 }

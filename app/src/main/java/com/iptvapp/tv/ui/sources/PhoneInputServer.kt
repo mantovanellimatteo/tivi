@@ -6,6 +6,8 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import kotlin.concurrent.thread
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 /**
  * Mini server web attivo solo mentre è aperta la schermata "Aggiungi sorgente":
@@ -13,10 +15,10 @@ import kotlin.concurrent.thread
  * invece di digitarli col telecomando.
  */
 class PhoneInputServer(
-    private val title: String = "Aggiungi sorgente alla TV",
+    private val title: String = tr("Aggiungi sorgente alla TV"),
     /** Campi del modulo (HTML); null = modulo per le sorgenti. */
     private val fieldsHtml: String? = null,
-    private val sentMessage: String = "Dati inviati. Controlla la TV e premi “Salva e carica”.",
+    private val sentMessage: String = tr("Dati inviati. Controlla la TV e premi “Salva e carica”."),
     private val onSubmit: (Map<String, String>) -> Unit,
 ) {
     @Volatile private var socket: ServerSocket? = null
@@ -73,7 +75,7 @@ class PhoneInputServer(
     }
 
     private fun page(sent: Boolean) = """
-<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="${Lang.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>$title</title><style>
 body{font-family:system-ui,sans-serif;background:#0E0F13;color:#F1EFF7;margin:0;padding:24px;max-width:520px}
 h1{font-size:22px}label{display:block;margin:16px 0 6px;color:#B4B1C0;font-size:14px}
@@ -85,17 +87,17 @@ button{margin-top:24px;width:100%;padding:14px;border:0;border-radius:999px;back
 ${if (sent) "<div class='ok'>$sentMessage</div>" else ""}
 <form method="post">
 ${fieldsHtml ?: sourceFields}
-<button type="submit">Invia alla TV</button></form>
+<button type="submit">${tr("Invia alla TV")}</button></form>
 <script>function t(){var x=document.getElementById('k').value=='xtream';document.getElementById('x').className=x?'':'x';document.getElementById('m').className=x?'x':''}</script>
 </body></html>""".trimIndent()
 
     private val sourceFields = """
-<label>Tipo</label><select name="kind" id="k" onchange="t()"><option value="m3u">Link M3U</option><option value="xtream">Xtream Codes (server + utente + password)</option></select>
-<div id="m"><label>URL playlist</label><input name="url" inputmode="url" autocapitalize="off" placeholder="http://…/get.php?username=…"></div>
-<div id="x" class="x"><label>Server</label><input name="server" inputmode="url" autocapitalize="off" placeholder="http://host:porta">
-<label>Utente</label><input name="username" autocapitalize="off"><label>Password</label><input name="password" type="password"></div>
-<label>URL guida TV (facoltativo)</label><input name="epg" inputmode="url" autocapitalize="off">
-<label>Nome (facoltativo)</label><input name="name">
+<label>${tr("Tipo")}</label><select name="kind" id="k" onchange="t()"><option value="m3u">${tr("Link M3U")}</option><option value="xtream">${tr("Xtream Codes (server + utente + password)")}</option></select>
+<div id="m"><label>${tr("URL playlist")}</label><input name="url" inputmode="url" autocapitalize="off" placeholder="http://…/get.php?username=…"></div>
+<div id="x" class="x"><label>Server</label><input name="server" inputmode="url" autocapitalize="off" placeholder="${tr("http://host:porta")}">
+<label>${tr("Utente")}</label><input name="username" autocapitalize="off"><label>Password</label><input name="password" type="password"></div>
+<label>${tr("URL guida TV (facoltativo)")}</label><input name="epg" inputmode="url" autocapitalize="off">
+<label>${tr("Nome (facoltativo)")}</label><input name="name">
 """
 
     companion object {

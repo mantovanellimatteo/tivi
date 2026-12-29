@@ -14,6 +14,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 data class DayForecast(val date: String, val code: Int, val min: Int, val max: Int)
 data class Forecast(val temp: Int, val code: Int, val isDay: Boolean, val days: List<DayForecast>, val fetchedAt: Long)
@@ -26,11 +28,11 @@ class WeatherClient(private val http: OkHttpClient) {
     private val json = Json { ignoreUnknownKeys = true }
     private var cache: Pair<WeatherPlace, Forecast>? = null
 
-    /** Località che corrispondono al nome (in italiano), le più rilevanti prima. */
+    /** Località che corrispondono al nome (nella lingua dell'app), le più rilevanti prima. */
     suspend fun search(name: String): List<WeatherPlace> = withContext(Dispatchers.IO) {
         val url = "https://geocoding-api.open-meteo.com/v1/search".toHttpUrl().newBuilder()
             .addQueryParameter("name", name.trim()).addQueryParameter("count", "5")
-            .addQueryParameter("language", "it").addQueryParameter("format", "json").build()
+            .addQueryParameter("language", Lang.code).addQueryParameter("format", "json").build()
         val o = get(url.toString())
         (o["results"] as? JsonArray).orEmpty().mapNotNull { r ->
             val m = r.jsonObject
@@ -75,18 +77,18 @@ class WeatherClient(private val http: OkHttpClient) {
     companion object {
         /** Descrizione in italiano del codice WMO. */
         fun describe(code: Int): String = when (code) {
-            0 -> "Sereno"
-            1 -> "Poco nuvoloso"
-            2 -> "Parzialmente nuvoloso"
-            3 -> "Coperto"
-            45, 48 -> "Nebbia"
-            51, 53, 55, 56, 57 -> "Pioviggine"
-            61, 63, 66 -> "Pioggia"
-            65, 67 -> "Pioggia forte"
-            71, 73, 75, 77 -> "Neve"
-            80, 81, 82 -> "Rovesci"
-            85, 86 -> "Rovesci di neve"
-            95, 96, 99 -> "Temporale"
+            0 -> tr("Sereno")
+            1 -> tr("Poco nuvoloso")
+            2 -> tr("Parzialmente nuvoloso")
+            3 -> tr("Coperto")
+            45, 48 -> tr("Nebbia")
+            51, 53, 55, 56, 57 -> tr("Pioviggine")
+            61, 63, 66 -> tr("Pioggia")
+            65, 67 -> tr("Pioggia forte")
+            71, 73, 75, 77 -> tr("Neve")
+            80, 81, 82 -> tr("Rovesci")
+            85, 86 -> tr("Rovesci di neve")
+            95, 96, 99 -> tr("Temporale")
             else -> ""
         }
     }

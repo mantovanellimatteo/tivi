@@ -20,6 +20,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import com.iptvapp.tv.i18n.tr
 
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -50,7 +51,7 @@ class DriveConfigRepository(context: Context) {
 }
 
 /** L'accesso non vale più (revocato, o scaduto): serve ricollegare l'account. */
-class DriveAccessLost : IOException("Accesso a Google Drive scaduto o revocato: collega di nuovo l'account")
+class DriveAccessLost : IOException(tr("Accesso a Google Drive scaduto o revocato: collega di nuovo l'account"))
 
 /**
  * Accesso a Google per dispositivi senza tastiera: la TV mostra un codice, l'utente lo conferma dal telefono.
@@ -75,7 +76,7 @@ class GoogleAuth(private val http: OkHttpClient, private val clientId: String, p
 
     suspend fun start(): DeviceCode = withContext(Dispatchers.IO) {
         val (code, body) = post("https://oauth2.googleapis.com/device/code", "client_id" to clientId, "scope" to SCOPE)
-        if (code != 200) throw IOException("Google non accetta la richiesta ($code)")
+        if (code != 200) throw IOException(tr("Google non accetta la richiesta ({0})", code))
         json.decodeFromString(DeviceCode.serializer(), body)
     }
 
@@ -93,19 +94,19 @@ class GoogleAuth(private val http: OkHttpClient, private val clientId: String, p
             when (t.error) {
                 null -> {
                     // Nella schermata di Google il permesso si può togliere: senza, non si può fare nulla.
-                    if (SCOPE !in t.scope.split(' ')) throw IOException("Manca il permesso su Drive: riprova e lascia attiva la voce richiesta")
-                    val refresh = t.refresh ?: throw IOException("Google non ha dato un accesso duraturo: riprova")
+                    if (SCOPE !in t.scope.split(' ')) throw IOException(tr("Manca il permesso su Drive: riprova e lascia attiva la voce richiesta"))
+                    val refresh = t.refresh ?: throw IOException(tr("Google non ha dato un accesso duraturo: riprova"))
                     remember(refresh, t)
                     return refresh
                 }
                 "authorization_pending" -> Unit
                 "slow_down" -> wait += 5
-                "access_denied" -> throw IOException("Accesso non consentito dal telefono")
+                "access_denied" -> throw IOException(tr("Accesso non consentito dal telefono"))
                 "expired_token" -> break
-                else -> throw IOException("Google ha risposto: ${t.error}")
+                else -> throw IOException(tr("Google ha risposto: {0}", t.error))
             }
         }
-        throw IOException("Il codice è scaduto: riprova")
+        throw IOException(tr("Il codice è scaduto: riprova"))
     }
 
     /** Token di accesso valido (dura circa un'ora). Bloccante: si chiama da un thread di rete. */
@@ -114,12 +115,12 @@ class GoogleAuth(private val http: OkHttpClient, private val clientId: String, p
         access?.let { (r, a, until) -> if (!renew && r == refresh && System.currentTimeMillis() < until) return a }
         val t = token("client_id" to clientId, "client_secret" to clientSecret, "refresh_token" to refresh, "grant_type" to "refresh_token")
         if (t.error == "invalid_grant") throw DriveAccessLost()
-        if (t.error != null) throw IOException("Google ha risposto: ${t.error}")
+        if (t.error != null) throw IOException(tr("Google ha risposto: {0}", t.error))
         return remember(refresh, t)
     }
 
     private fun remember(refresh: String, t: Token): String {
-        val a = t.access ?: throw IOException("Risposta di Google non valida")
+        val a = t.access ?: throw IOException(tr("Risposta di Google non valida"))
         access = Triple(refresh, a, System.currentTimeMillis() + (t.expiresIn - 60) * 1000)
         return a
     }
@@ -127,7 +128,7 @@ class GoogleAuth(private val http: OkHttpClient, private val clientId: String, p
     private fun token(vararg form: Pair<String, String>): Token {
         val (code, body) = post("https://oauth2.googleapis.com/token", *form)
         val t = runCatching { json.decodeFromString(Token.serializer(), body) }.getOrNull()
-        if (t == null || (code != 200 && t.error == null) || code >= 500) throw IOException("Google non risponde ($code)")
+        if (t == null || (code != 200 && t.error == null) || code >= 500) throw IOException(tr("Google non risponde ({0})", code))
         return t
     }
 

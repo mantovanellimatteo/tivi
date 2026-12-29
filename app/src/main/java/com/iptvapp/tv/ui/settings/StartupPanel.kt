@@ -58,6 +58,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 private val SCREENSAVER_CHOICES = listOf(0, 2, 5, 10, 15, 30)
 private val TIMER_CHOICES = listOf(15, 30, 60, 90, 120)
@@ -89,34 +91,34 @@ fun StartupPanel(wizard: Boolean = false) {
         Modifier.focusProperties { enter = { first } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!wizard) Text("Avvio e spegnimento", style = MaterialTheme.typography.headlineMedium)
+        if (!wizard) Text(tr("Avvio e spegnimento"), style = MaterialTheme.typography.headlineMedium)
 
         SwitchRow(
-            "Apri sull'ultimo canale", "All'apertura dell'app e dopo lo standby riparte la diretta, come accendendo la TV",
+            tr("Apri sull'ultimo canale"), tr("All'apertura dell'app e dopo lo standby riparte la diretta, come accendendo la TV"),
             s.openLastChannel, first,
         ) { scope.launch { app.settings.setOpenLastChannel(!s.openLastChannel) } }
 
         if (!wizard && com.iptvapp.tv.data.home.HomeRow.supported(context)) SwitchRow(
-            "Mostra nella Home della TV", "Ultimo canale, film e serie iniziati in «Continua a guardare». Mai quelli nascosti.",
+            tr("Mostra nella Home della TV"), tr("Ultimo canale, film e serie iniziati in «Continua a guardare». Mai quelli nascosti."),
             s.homeRow, null,
         ) { scope.launch { app.settings.setHomeRow(!s.homeRow) } }
 
         // Salvaschermo
-        Section("Salvaschermo", "Nei menu, dopo un po' senza usare il telecomando: orologio, meteo e le ultime aggiunte. Mai sopra un video.")
-        ValueRow("Parte dopo", if (s.screensaverMinutes == 0) "Mai" else "${s.screensaverMinutes} minuti") {
+        Section(tr("Salvaschermo"), tr("Nei menu, dopo un po' senza usare il telecomando: orologio, meteo e le ultime aggiunte. Mai sopra un video."))
+        ValueRow(tr("Parte dopo"), if (s.screensaverMinutes == 0) tr("Mai") else tr("{0} minuti", s.screensaverMinutes)) {
             val i = SCREENSAVER_CHOICES.indexOf(s.screensaverMinutes)
             scope.launch { app.settings.setScreensaverMinutes(SCREENSAVER_CHOICES[(i + 1) % SCREENSAVER_CHOICES.size]) }
         }
-        if (wizard) PillButton("Prova il salvaschermo", Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
+        if (wizard) PillButton(tr("Prova il salvaschermo"), Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
         else WeatherSection()
 
         // Timer di spegnimento
-        Section("Timer di spegnimento", if (wizard) "Lo avvii quando serve da Impostazioni › Avvio e spegnimento. Perché spenga davvero la TV, consenti qui lo standby." else "Un minuto prima compare un avviso per annullarlo o rimandarlo.")
+        Section(tr("Timer di spegnimento"), if (wizard) tr("Lo avvii quando serve da Impostazioni › Avvio e spegnimento. Perché spenga davvero la TV, consenti qui lo standby.") else tr("Un minuto prima compare un avviso per annullarlo o rimandarlo."))
         val end = deadline
         if (!wizard) {
         Text(
-            if (end == null) "Spento"
-            else "Spegne alle ${SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(end))} (tra ${((end - now) / 60_000 + 1).coerceAtLeast(1)} min)",
+            if (end == null) tr("Spento")
+            else tr("Spegne alle {0} (tra {1} min)", SimpleDateFormat("HH:mm", Lang.locale).format(Date(end)), ((end - now) / 60_000 + 1).coerceAtLeast(1)),
             style = MaterialTheme.typography.titleMedium, color = if (end == null) AppColors.TextSecondary else AppColors.Primary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -127,33 +129,33 @@ fun StartupPanel(wizard: Boolean = false) {
                     focusRequester = if (i == 0) timerFocus else null, onClick = { app.sleepTimer.start(m) },
                 )
             }
-            if (end != null) PillButton("Annulla", Icons.Rounded.TimerOff, onClick = { runCatching { timerFocus.requestFocus() }; app.sleepTimer.cancel() })
+            if (end != null) PillButton(tr("Annulla"), Icons.Rounded.TimerOff, onClick = { runCatching { timerFocus.requestFocus() }; app.sleepTimer.cancel() })
         }
         }
         Text(
-            if (canSleep) "La TV va in standby allo scadere; con HDMI-CEC attivo si spegne anche il televisore."
-            else "Senza il permesso qui sotto, allo scadere TiVì si chiude e ferma il video; lo standby lo decide poi Google TV.",
+            if (canSleep) tr("La TV va in standby allo scadere; con HDMI-CEC attivo si spegne anche il televisore.")
+            else tr("Senza il permesso qui sotto, allo scadere TiVì si chiude e ferma il video; lo standby lo decide poi Google TV."),
             style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             // Un solo pulsante che cambia scritta: il fuoco non si perde.
             PillButton(
-                if (canSleep) "Togli il permesso di spegnimento" else "Consenti di spegnere la TV",
+                if (canSleep) tr("Togli il permesso di spegnimento") else tr("Consenti di spegnere la TV"),
                 if (canSleep) Icons.Rounded.Close else Icons.Rounded.PowerSettingsNew,
                 onClick = {
                     if (canSleep) { PowerControl.revoke(context); scope.launch { delay(300); resumed++ } }
                     else {
                         val i = PowerControl.requestIntent(context)
-                        permMsg = if (i == null) "Questo dispositivo non offre la richiesta del permesso." else try {
+                        permMsg = if (i == null) tr("Questo dispositivo non offre la richiesta del permesso.") else try {
                             context.startActivity(i); null
-                        } catch (e: ActivityNotFoundException) { "Questo dispositivo non offre la richiesta del permesso." }
+                        } catch (e: ActivityNotFoundException) { tr("Questo dispositivo non offre la richiesta del permesso.") }
                     }
                 },
             )
         }
         Text(
-            if (canSleep) "Permesso attivo: TiVì può solo bloccare lo schermo. Per disinstallare l'app va prima tolto il permesso."
-            else "Android chiede di attivare TiVì come amministratore del dispositivo, solo per bloccare lo schermo.",
+            if (canSleep) tr("Permesso attivo: TiVì può solo bloccare lo schermo. Per disinstallare l'app va prima tolto il permesso.")
+            else tr("Android chiede di attivare TiVì come amministratore del dispositivo, solo per bloccare lo schermo."),
             style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
         )
         permMsg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Live) }
@@ -195,27 +197,27 @@ fun WeatherSection(firstFocus: FocusRequester? = null, showTry: Boolean = true) 
     var weatherMsg by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Meteo: " + (s.weather?.name ?: "nessuna località"),
+            tr("Meteo: ") + (s.weather?.name ?: tr("nessuna località")),
             style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        TvTextField("Località per il meteo", city, placeholder = "Es. Bologna", focusRequester = firstFocus)
+        TvTextField(tr("Località per il meteo"), city, placeholder = tr("Es. Bologna"), focusRequester = firstFocus)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Cerca", Icons.Rounded.Search, focusRequester = searchFocus, onClick = {
+            PillButton(tr("Cerca"), Icons.Rounded.Search, focusRequester = searchFocus, onClick = {
                 val q = city.text.toString().trim()
                 if (q.isEmpty()) return@PillButton
-                weatherMsg = "Cerco…"
+                weatherMsg = tr("Cerco…")
                 scope.launch {
                     runCatching { app.weather.search(q) }
-                        .onSuccess { results = it; weatherMsg = if (it.isEmpty()) "Nessuna località trovata." else "Scegli la località:" }
-                        .onFailure { weatherMsg = "Servizio meteo non raggiungibile (${it.message})." }
+                        .onSuccess { results = it; weatherMsg = if (it.isEmpty()) tr("Nessuna località trovata.") else tr("Scegli la località:") }
+                        .onFailure { weatherMsg = tr("Servizio meteo non raggiungibile ({0}).", it.message) }
                 }
             })
-            if (s.weather != null) PillButton("Togli il meteo", Icons.Rounded.Close, onClick = {
+            if (s.weather != null) PillButton(tr("Togli il meteo"), Icons.Rounded.Close, onClick = {
                 runCatching { searchFocus.requestFocus() }
                 scope.launch { app.settings.setWeather(null) }
                 results = emptyList(); weatherMsg = null
             })
-            if (showTry) PillButton("Prova il salvaschermo", Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
+            if (showTry) PillButton(tr("Prova il salvaschermo"), Icons.Rounded.Slideshow, onClick = { app.idle.screensaver.value = true })
         }
         weatherMsg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
         results.forEach { place ->
@@ -224,7 +226,7 @@ fun WeatherSection(firstFocus: FocusRequester? = null, showTry: Boolean = true) 
                 scope.launch { app.settings.setWeather(place) }
                 results = emptyList()
                 city.setTextAndPlaceCursorAtEnd("")
-                weatherMsg = "Meteo impostato: ${place.name}"
+                weatherMsg = tr("Meteo impostato: {0}", place.name)
             }
         }
 

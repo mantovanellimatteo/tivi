@@ -14,6 +14,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Manda il rapporto a chi sviluppa TiVì, solo quando lo si chiede. La mail la spedisce il sito, che conosce il destinatario:
@@ -33,13 +34,13 @@ class ReportSender(http: OkHttpClient, private val url: String = URL, private va
                 if (!ok) log("Rapporto non inviato: risposta ${r.code}")
                 when {
                     ok -> null
-                    r.code == 429 -> "Sono già stati inviati diversi rapporti: riprova fra un'ora, oppure usa il codice QR."
-                    else -> "Invio non riuscito: riprova più tardi, oppure usa il codice QR."
+                    r.code == 429 -> tr("Sono già stati inviati diversi rapporti: riprova fra un'ora, oppure usa il codice QR.")
+                    else -> tr("Invio non riuscito: riprova più tardi, oppure usa il codice QR.")
                 }
             }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             log("Rapporto non inviato: ${e.javaClass.simpleName}")
-            "Il sito non risponde: controlla la connessione, oppure usa il codice QR."
+            tr("Il sito non risponde: controlla la connessione, oppure usa il codice QR.")
         }
     }
 
@@ -57,8 +58,8 @@ class ReportSender(http: OkHttpClient, private val url: String = URL, private va
 
         /** Che cosa manca prima di poter inviare: senza sapere il problema, il rapporto serve a poco. Null se c'è tutto. */
         fun missing(topic: String?, note: String): String? = when {
-            topic == null -> "Scegli prima che cosa non funziona."
-            topic == OTHER && note.count { it.isLetterOrDigit() } < 5 -> "Scrivi in poche parole che cosa non funziona."
+            topic == null -> tr("Scegli prima che cosa non funziona.")
+            topic == OTHER && note.count { it.isLetterOrDigit() } < 5 -> tr("Scrivi in poche parole che cosa non funziona.")
             else -> null
         }
 

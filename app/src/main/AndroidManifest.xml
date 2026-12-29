@@ -80,7 +80,7 @@
         <receiver
             android:name=".data.power.AdminReceiver"
             android:exported="true"
-            android:label="TiVì: timer di spegnimento"
+            android:label="@string/sleep_timer_admin"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
             <intent-filter>

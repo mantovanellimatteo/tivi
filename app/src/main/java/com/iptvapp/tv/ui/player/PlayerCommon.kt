@@ -47,11 +47,14 @@ import com.iptvapp.tv.player.PlaybackSession
 import com.iptvapp.tv.player.PlayerFactory
 import com.iptvapp.tv.ui.theme.AppColors
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
 
-enum class AspectMode(val label: String, val scale: ContentScale) {
+enum class AspectMode(private val text: String, val scale: ContentScale) {
     Fit("Adatta", ContentScale.Fit),
     Fill("Riempi", ContentScale.FillBounds),
-    Zoom("Zoom", ContentScale.Crop),
+    Zoom("Zoom", ContentScale.Crop);
+
+    val label get() = tr(text)
 }
 
 /**

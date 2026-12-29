@@ -5,6 +5,8 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
 import kotlin.concurrent.thread
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
 /**
  * Mostra il rapporto al telefono sulla rete di casa, solo finché il codice QR è a schermo. L'indirizzo contiene un codice
@@ -54,13 +56,13 @@ class ReportServer(private val report: String, tvName: String) {
 
     private fun page(): String {
         val safe = report.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        return """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnostica di TiVì</title><style>
+        return """<!DOCTYPE html><html lang="${Lang.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${tr("Diagnostica di TiVì")}</title><style>
 body{font-family:system-ui,sans-serif;background:#0E0F13;color:#F1EFF7;margin:0;padding:20px}h1{font-size:22px;margin:0 0 8px}p{color:#B4B1C0;font-size:15px;line-height:1.45}
 .b{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}a,button{flex:1;text-align:center;padding:14px;border:0;border-radius:999px;background:#B9A3FF;color:#21005D;font:600 16px system-ui;text-decoration:none;white-space:nowrap}
 button{background:#2A2C38;color:#F1EFF7}textarea{width:100%;box-sizing:border-box;height:60vh;border-radius:12px;border:1px solid #33354A;background:#1A1B22;color:#F1EFF7;padding:12px;font:12px/1.5 ui-monospace,monospace}
-</style></head><body><h1>Diagnostica di TiVì</h1>
-<p>Scarica il file o copia il testo, poi mandalo a chi ti sta aiutando. Password e indirizzi non ci sono; i titoli visti di recente sì. Dai un'occhiata prima di inviarlo.</p>
-<div class="b"><a href="$path/file">Scarica il file</a><button onclick="var t=document.getElementById('t');t.focus();t.select();t.setSelectionRange(0,t.value.length);this.textContent=document.execCommand('copy')?'Copiato':'Copia a mano'">Copia il testo</button></div>
+</style></head><body><h1>${tr("Diagnostica di TiVì")}</h1>
+<p>${tr("Scarica il file o copia il testo, poi mandalo a chi ti sta aiutando. Password e indirizzi non ci sono; i titoli visti di recente sì. Dai un'occhiata prima di inviarlo.")}</p>
+<div class="b"><a href="$path/file">${tr("Scarica il file")}</a><button onclick="var t=document.getElementById('t');t.focus();t.select();t.setSelectionRange(0,t.value.length);this.textContent=document.execCommand('copy')?'${tr("Copiato")}':'${tr("Copia a mano")}'">${tr("Copia il testo")}</button></div>
 <textarea id="t" readonly>$safe</textarea></body></html>"""
     }
 }

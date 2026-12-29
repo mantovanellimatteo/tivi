@@ -39,6 +39,7 @@ import coil3.request.ImageRequest
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.LocalPalette
 import com.iptvapp.tv.ui.theme.Spacing
+import com.iptvapp.tv.i18n.tr
 
 data class HeroInfo(
     val id: String,
@@ -48,7 +49,7 @@ data class HeroInfo(
     val plot: String?,
     val image: String?,
     /** Etichetta sopra il titolo. */
-    val label: String = "IN EVIDENZA",
+    val label: String = tr("IN EVIDENZA"),
 )
 
 
@@ -146,8 +147,8 @@ fun FeaturedHero(
             }
             Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Riproduci", Icons.Rounded.PlayArrow, onPlay, focusKey = "$focusKeyPrefix/play", onFocus = onFocus)
-                PillButton("Dettagli", Icons.Rounded.Info, onInfo, focusKey = "$focusKeyPrefix/info", onFocus = onFocus)
+                PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, onPlay, focusKey = "$focusKeyPrefix/play", onFocus = onFocus)
+                PillButton(tr("Dettagli"), Icons.Rounded.Info, onInfo, focusKey = "$focusKeyPrefix/info", onFocus = onFocus)
             }
         }
     }

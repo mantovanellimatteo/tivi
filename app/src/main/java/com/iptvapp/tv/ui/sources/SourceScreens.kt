@@ -58,6 +58,7 @@ import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import com.iptvapp.tv.i18n.tr
 
 private fun TextFieldState.value() = text.toString().trim()
 
@@ -107,7 +108,7 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
                 form["password"]?.takeIf { it.isNotBlank() }?.let(pass::setTextAndPlaceCursorAtEnd)
                 form["epg"]?.takeIf { it.isNotBlank() }?.let(epg::setTextAndPlaceCursorAtEnd)
                 form["name"]?.takeIf { it.isNotBlank() }?.let(name::setTextAndPlaceCursorAtEnd)
-                phoneMsg = "Dati ricevuti dal telefono."
+                phoneMsg = tr("Dati ricevuti dal telefono.")
                 awaitFrame()
                 saveFocus.requestFocus()
             }
@@ -125,7 +126,7 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
         val src = when (kind) {
             SourceKind.M3U -> {
                 val u = url.value()
-                if (u.toHttpUrlOrNull() == null) { error = "Inserisci un URL valido (http:// o https://)"; return }
+                if (u.toHttpUrlOrNull() == null) { error = tr("Inserisci un URL valido (http:// o https://)"); return }
                 Source(
                     id = existing?.id ?: java.util.UUID.randomUUID().toString(),
                     name = name.value().ifBlank { u.toHttpUrlOrNull()?.host ?: "Playlist" },
@@ -134,11 +135,11 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
             }
             SourceKind.XTREAM -> {
                 val srv = SourceUrls.normalizeServer(server.value())
-                if (server.value().isBlank() || srv.toHttpUrlOrNull() == null) { error = "Inserisci l'indirizzo del server"; return }
-                if (user.value().isBlank() || pass.value().isBlank()) { error = "Inserisci utente e password"; return }
+                if (server.value().isBlank() || srv.toHttpUrlOrNull() == null) { error = tr("Inserisci l'indirizzo del server"); return }
+                if (user.value().isBlank() || pass.value().isBlank()) { error = tr("Inserisci utente e password"); return }
                 Source(
                     id = existing?.id ?: java.util.UUID.randomUUID().toString(),
-                    name = name.value().ifBlank { srv.toHttpUrlOrNull()?.host ?: "Server" },
+                    name = name.value().ifBlank { srv.toHttpUrlOrNull()?.host ?: tr("Server") },
                     kind = SourceKind.XTREAM, url = srv, username = user.value(), password = pass.value(),
                     epgUrl = epg.value(), userAgent = existing?.userAgent.orEmpty(),
                 )
@@ -161,27 +162,27 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (!embedded) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (existing == null) "Aggiungi sorgente" else "Modifica sorgente", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                Text(if (existing == null) tr("Aggiungi sorgente") else tr("Modifica sorgente"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 com.iptvapp.tv.ui.components.VpnKey()
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KindPill("Link M3U", kind == SourceKind.M3U, firstField) { kind = SourceKind.M3U }
+                KindPill(tr("Link M3U"), kind == SourceKind.M3U, firstField) { kind = SourceKind.M3U }
                 KindPill("Xtream Codes", kind == SourceKind.XTREAM, null) { kind = SourceKind.XTREAM }
             }
             if (kind == SourceKind.M3U) {
-                TvTextField("URL playlist", url, placeholder = "http://…/playlist.m3u", keyboardType = KeyboardType.Uri)
-                if (detected) Hint("Link Xtream riconosciuto: verranno caricati anche serie con episodi e catchup.")
+                TvTextField(tr("URL playlist"), url, placeholder = "http://…/playlist.m3u", keyboardType = KeyboardType.Uri)
+                if (detected) Hint(tr("Link Xtream riconosciuto: verranno caricati anche serie con episodi e catchup."))
             } else {
-                TvTextField("Server", server, placeholder = "http://host:porta", keyboardType = KeyboardType.Uri)
-                TvTextField("Utente", user)
+                TvTextField(tr("Server"), server, placeholder = tr("http://host:porta"), keyboardType = KeyboardType.Uri)
+                TvTextField(tr("Utente"), user)
                 TvTextField("Password", pass, secure = true)
             }
-            TvTextField("URL guida TV (facoltativo)", epg, placeholder = "Vuoto = quella indicata dalla playlist", keyboardType = KeyboardType.Uri)
-            TvTextField("Nome (facoltativo)", name, placeholder = "Es. Casa")
+            TvTextField(tr("URL guida TV (facoltativo)"), epg, placeholder = tr("Vuoto = quella indicata dalla playlist"), keyboardType = KeyboardType.Uri)
+            TvTextField(tr("Nome (facoltativo)"), name, placeholder = tr("Es. Casa"))
             error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Live) }
             phoneMsg?.let { Hint(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Salva e carica", Icons.Rounded.Check, ::save, focusRequester = saveFocus)
+                PillButton(tr("Salva e carica"), Icons.Rounded.Check, ::save, focusRequester = saveFocus)
             }
         }
         // Pannello "dal telefono"
@@ -198,10 +199,10 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
                 Icon(Icons.Rounded.Smartphone, null, tint = AppColors.Primary, modifier = Modifier.size(40.dp))
                 Spacer(Modifier.height(14.dp))
             }
-            Text("Più comodo dal telefono", style = MaterialTheme.typography.titleLarge)
+            Text(tr("Più comodo dal telefono"), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Collegati alla stessa rete Wi-Fi, inquadra il codice con la fotocamera oppure apri nel browser:",
+                tr("Collegati alla stessa rete Wi-Fi, inquadra il codice con la fotocamera oppure apri nel browser:"),
                 style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
             )
             phoneAddress?.let {
@@ -210,13 +211,13 @@ fun SourceEditScreen(sourceId: String?, onDone: () -> Unit, embedded: Boolean = 
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                phoneAddress ?: "Rete non disponibile",
+                phoneAddress ?: tr("Rete non disponibile"),
                 style = MaterialTheme.typography.titleLarge, color = AppColors.Primary,
                 modifier = Modifier.background(AppColors.SurfaceHigh, AppShapes.Small).padding(horizontal = 12.dp, vertical = 8.dp),
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "Incolla lì URL e credenziali: compariranno qui automaticamente.",
+                tr("Incolla lì URL e credenziali: compariranno qui automaticamente."),
                 style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
             )
         }

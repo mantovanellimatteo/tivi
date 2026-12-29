@@ -47,6 +47,7 @@ import com.iptvapp.tv.ui.screensaver.SleepWarning
 import com.iptvapp.tv.data.rec.Recordings
 import com.iptvapp.tv.ui.rec.RecStartPrompt
 import com.iptvapp.tv.ui.rec.StreamGuard
+import com.iptvapp.tv.i18n.tr
 
 @Serializable object MainRoute
 @Serializable data class DetailRoute(val id: String)
@@ -227,14 +228,14 @@ private fun UpdatePrompt(onUpdate: () -> Unit) {
     if (app.updater.postponed == info.version) return
     if (com.iptvapp.tv.ui.tutorial.Tutorial.showing) return
     com.iptvapp.tv.ui.components.ActionDialog(
-        title = "Nuova versione di TiVì",
-        subtitle = "È disponibile la versione ${info.version} (installata: ${app.updater.installedVersion}).",
+        title = tr("Nuova versione di TiVì"),
+        subtitle = tr("È disponibile la versione {0} (installata: {1}).", info.version, app.updater.installedVersion),
         actions = listOf(
-            com.iptvapp.tv.ui.components.DialogAction("Aggiorna", androidx.compose.material.icons.Icons.Rounded.Download) {
+            com.iptvapp.tv.ui.components.DialogAction(tr("Aggiorna"), androidx.compose.material.icons.Icons.Rounded.Download) {
                 app.appScope.launch { app.updater.download(info) }
                 onUpdate()
             },
-            com.iptvapp.tv.ui.components.DialogAction("Più tardi", null) {},
+            com.iptvapp.tv.ui.components.DialogAction(tr("Più tardi"), null) {},
         ),
         onDismiss = { app.updater.postponed = info.version },
     )

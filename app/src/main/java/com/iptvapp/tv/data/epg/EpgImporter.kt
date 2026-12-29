@@ -14,6 +14,7 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Scarica e importa una guida XMLTV (anche .gz). Tiene solo i canali presenti nella playlist
@@ -38,19 +39,19 @@ class EpgImporter(
             val result = runCatching {
                 val mine = if (ignoreLocal) 0L else dao.state(sourceId)?.takeIf { it.ok && it.url == url }?.lastRefresh ?: 0L
                 val hit = if (cache != null && shareMaxAge > 0) {
-                    progress("Cerco la guida sulla share…")
+                    progress(tr("Cerco la guida sulla share…"))
                     cache.fetch(cacheId, maxOf(mine, started - shareMaxAge), tmpDir, progress)
                 } else null
                 shared = hit?.files?.get("epg")
                 val local = shared
                 if (hit != null && local != null) {
-                    progress("Elaboro la guida TV…")
+                    progress(tr("Elaboro la guida TV…"))
                     open(local).use { input -> import(sourceId, url, input, channels, progress, hit.meta.fetchedAt, viaShare = true) }
                 } else {
-                    progress("Scarico la guida TV…")
+                    progress(tr("Scarico la guida TV…"))
                     val req = Request.Builder().url(url.trim()).apply { if (!userAgent.isNullOrBlank()) header("User-Agent", userAgent) }.build()
-                    http.downloadTo(req, file) { progress("Guida TV: ${it / 1_000_000} MB…") }
-                    progress("Elaboro la guida TV…")
+                    http.downloadTo(req, file) { progress(tr("Guida TV: {0} MB…", it / 1_000_000)) }
+                    progress(tr("Elaboro la guida TV…"))
                     open(file).use { input -> import(sourceId, url, input, channels, progress, started) }
                         .also { cache?.publish(cacheId, started, mapOf("epg" to file), progress = progress) }
                 }
@@ -62,7 +63,7 @@ class EpgImporter(
                 Log.w(TAG, "Guida non importata: ${e.message}")
                 val old = dao.state(sourceId)
                 dao.upsertState(
-                    EpgStateEntity(sourceId, url, old?.lastRefresh ?: 0, false, e.message ?: "Errore sconosciuto", old?.programmes ?: 0, old?.matched ?: 0, old?.total ?: channels.size)
+                    EpgStateEntity(sourceId, url, old?.lastRefresh ?: 0, false, e.message ?: tr("Errore sconosciuto"), old?.programmes ?: 0, old?.matched ?: 0, old?.total ?: channels.size)
                 )
             }
             result
@@ -126,7 +127,7 @@ class EpgImporter(
                                 if (batch.size >= BATCH) {
                                     count += batch.size
                                     dao.insertProgrammes(batch.toList()); batch.clear()
-                                    progress("Guida TV: $count programmi…")
+                                    progress(tr("Guida TV: {0} programmi…", count))
                                 }
                             } else skip(parser)
                         }
@@ -136,14 +137,14 @@ class EpgImporter(
             }
             ensureMapping()
             if (batch.isNotEmpty()) { count += batch.size; dao.insertProgrammes(batch.toList()) }
-            progress("Guida TV: sistemo gli orari…")
+            progress(tr("Guida TV: sistemo gli orari…"))
             val before = count
             count -= removeOverlaps(wanted)
             val span = ((dao.lastStop() ?: now) - (dao.firstStart() ?: now)) / 3_600_000
             Log.i(TAG, "Finestra di ${backDays(channels)} giorni indietro (la guida copre ${span} ore); doppioni sovrapposti tolti: ${before - count} su $before")
             val message = when {
-                epgChannels.isEmpty() -> "La guida non contiene canali"
-                matched == 0 -> "Nessun canale della playlist trovato nella guida"
+                epgChannels.isEmpty() -> tr("La guida non contiene canali")
+                matched == 0 -> tr("Nessun canale della playlist trovato nella guida")
                 viaShare -> com.iptvapp.tv.data.source.SourceImporter.VIA_SHARE
                 else -> "Aggiornata"
             }

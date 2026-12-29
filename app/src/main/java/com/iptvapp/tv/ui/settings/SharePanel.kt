@@ -52,10 +52,12 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
 
-private const val PHONE_FIELDS = """
-<label>Percorso della cartella</label><input name="path" autocapitalize="off" autocomplete="off" placeholder="smb://nas/condivisa/IPTV">
-<label>Utente (vuoto = ospite)</label><input name="username" autocapitalize="off" autocomplete="off">
+private val PHONE_FIELDS get() = """
+<label>${tr("Percorso della cartella")}</label><input name="path" autocapitalize="off" autocomplete="off" placeholder="${tr("smb://nas/condivisa/IPTV")}">
+<label>${tr("Utente (vuoto = ospite)")}</label><input name="username" autocapitalize="off" autocomplete="off">
 <label>Password</label><input name="password" type="password">
 """
 
@@ -73,7 +75,7 @@ fun SharePanel(showHeader: Boolean = true, showOthers: Boolean = showHeader) {
     val config by app.shareConfig.config.collectAsState(initial = null)
     val drive by app.driveConfig.config.collectAsState(initial = null)
     val status by app.sync.status.collectAsState()
-    val fmt = remember { SimpleDateFormat("HH:mm", Locale.ITALIAN) }
+    val fmt = remember { SimpleDateFormat("HH:mm", Lang.locale) }
     val name by app.tv.name.collectAsState(initial = "")
 
     LaunchedEffect(Unit) {
@@ -86,27 +88,27 @@ fun SharePanel(showHeader: Boolean = true, showOthers: Boolean = showHeader) {
     fun save() = scope.launch {
         val p = path.text.toString().trim()
         val loc = ShareLocation.parse(p)
-        if (loc == null) { message = "Percorso non valido: scrivi ad esempio smb://nas/condivisa/IPTV" to false; return@launch }
-        message = "Provo a collegarmi a $loc…" to true
+        if (loc == null) { message = tr("Percorso non valido: scrivi ad esempio smb://nas/condivisa/IPTV") to false; return@launch }
+        message = tr("Provo a collegarmi a {0}…", loc) to true
         val old = app.shareConfig.current()
         // Può essere un'altra share: questa TV ci si unisce da capo, leggendo prima di scrivere.
         val candidate = old.copy(deviceId = old.deviceId.takeIf { it != app.tv.id() }.orEmpty(), path = p, username = user.text.toString().trim(), password = pass.text.toString(), enabled = true)
         // Prova: crea la cartella, scrive e cancella un file, così si scoprono subito permessi mancanti.
         val test = runCatching { SmbStore(candidate).use { ensure("sync"); write("sync/.prova", "ok".encodeToByteArray()); delete("sync/.prova") } }
         if (test.isFailure) {
-            message = "Non riesco a usare la share: ${test.exceptionOrNull()?.message}" to false
+            message = tr("Non riesco a usare la share: {0}", test.exceptionOrNull()?.message) to false
             return@launch
         }
         app.sync.syncDrive() // passando da Drive: prima si prendono le ultime novità delle altre TV
         app.shareConfig.update { candidate }
         app.driveConfig.save(DriveConfig()) // la share prende il posto di Google Drive
         val r = app.sync.syncShare()
-        message = if (r.isSuccess) "Collegata ✓  Impostazioni e punti di visione ora si sincronizzano." to true
-        else "Collegata, ma la sincronizzazione non è riuscita: ${r.exceptionOrNull()?.message}" to false
+        message = if (r.isSuccess) tr("Collegata ✓  Impostazioni e punti di visione ora si sincronizzano.") to true
+        else tr("Collegata, ma la sincronizzazione non è riuscita: {0}", r.exceptionOrNull()?.message) to false
     }
 
     val phone = remember {
-        PhoneInputServer(title = "Share di rete", fieldsHtml = PHONE_FIELDS, sentMessage = "Dati inviati: la TV prova a collegarsi.") { form ->
+        PhoneInputServer(title = tr("Share di rete"), fieldsHtml = PHONE_FIELDS, sentMessage = tr("Dati inviati: la TV prova a collegarsi.")) { form ->
             scope.launch {
                 form["path"]?.trim()?.takeIf { it.isNotEmpty() }?.let(path::setTextAndPlaceCursorAtEnd)
                 form["username"]?.let { user.setTextAndPlaceCursorAtEnd(it.trim()) }
@@ -127,16 +129,15 @@ fun SharePanel(showHeader: Boolean = true, showOthers: Boolean = showHeader) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showHeader) {
-            Text("Share di rete", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Share di rete"), style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Una cartella sul NAS o su un computer di casa. Lì l'app salva impostazioni e punti di visione, " +
-                    "così tutte le TV di casa restano allineate.",
+                tr("Una cartella sul NAS o su un computer di casa. Lì l'app salva impostazioni e punti di visione, così tutte le TV di casa restano allineate."),
                 style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
             )
         }
         StatusCard(config, status, name, fmt, onDrive = drive?.active == true)
         if (drive?.active == true && config?.active != true) Text(
-            "Ora questa TV usa Google Drive. Collegando la share, Drive si scollega e si attivano le registrazioni.",
+            tr("Ora questa TV usa Google Drive. Collegando la share, Drive si scollega e si attivano le registrazioni."),
             style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
         )
         phoneAddress?.let {
@@ -147,28 +148,28 @@ fun SharePanel(showHeader: Boolean = true, showOthers: Boolean = showHeader) {
                 QrCode(it, 104.dp)
                 Spacer(Modifier.width(18.dp))
                 Column {
-                    Text("Più comodo dal telefono", style = MaterialTheme.typography.titleMedium)
-                    Text("Inquadra il codice oppure apri $it e scrivi lì percorso e credenziali.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+                    Text(tr("Più comodo dal telefono"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Inquadra il codice oppure apri {0} e scrivi lì percorso e credenziali.", it), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
                 }
             }
         }
-        TvTextField("Percorso della cartella", path, placeholder = "smb://nas/condivisa/IPTV", keyboardType = KeyboardType.Uri, focusRequester = firstField)
-        TvTextField("Utente (vuoto = ospite)", user, placeholder = "Es. utente oppure DOMINIO\\utente")
+        TvTextField(tr("Percorso della cartella"), path, placeholder = tr("smb://nas/condivisa/IPTV"), keyboardType = KeyboardType.Uri, focusRequester = firstField)
+        TvTextField(tr("Utente (vuoto = ospite)"), user, placeholder = tr("Es. utente oppure DOMINIO\\utente"))
         TvTextField("Password", pass, secure = true)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Salva e collega", Icons.Rounded.Check, onClick = { save() })
+            PillButton(tr("Salva e collega"), Icons.Rounded.Check, onClick = { save() })
             if (config?.enabled == true) {
-                PillButton("Sincronizza ora", Icons.Rounded.Sync, onClick = {
+                PillButton(tr("Sincronizza ora"), Icons.Rounded.Sync, onClick = {
                     scope.launch {
                         val r = app.sync.syncShare()
-                        message = if (r.isSuccess) "Sincronizzato." to true else (r.exceptionOrNull()?.message ?: "Errore") to false
+                        message = if (r.isSuccess) tr("Sincronizzato.") to true else (r.exceptionOrNull()?.message ?: tr("Errore")) to false
                     }
                 })
-                PillButton("Scollega", Icons.Rounded.LinkOff, onClick = {
+                PillButton(tr("Scollega"), Icons.Rounded.LinkOff, onClick = {
                     scope.launch {
                         app.shareConfig.update { it.copy(enabled = false) }
                         app.sync.syncShare() // aggiorna lo stato a "non collegata"
-                        message = "Share scollegata: i file sulla share restano, questa TV smette di usarli." to true
+                        message = tr("Share scollegata: i file sulla share restano, questa TV smette di usarli.") to true
                     }
                 })
             }
@@ -183,20 +184,20 @@ private fun StatusCard(config: ShareConfig?, status: SyncManager.Status, name: S
     val c = config ?: return
     Column(Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.CardLarge).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val (title, color) = when {
-            !c.active && onDrive -> "Share non collegata" to AppColors.TextSecondary
-            !c.active -> "Non collegata: tutto resta solo su questa TV" to AppColors.TextSecondary
-            status.state == SyncManager.State.ERROR -> "Errore: ${status.message}" to AppColors.Live
-            status.state == SyncManager.State.SYNCING -> "Sincronizzazione in corso…" to AppColors.TextSecondary
-            status.lastSync > 0 -> "Collegata · ultima sincronizzazione alle ${fmt.format(Date(status.lastSync))}" to AppColors.TextPrimary
-            else -> "Collegata" to AppColors.TextPrimary
+            !c.active && onDrive -> tr("Share non collegata") to AppColors.TextSecondary
+            !c.active -> tr("Non collegata: tutto resta solo su questa TV") to AppColors.TextSecondary
+            status.state == SyncManager.State.ERROR -> tr("Errore: {0}", status.message) to AppColors.Live
+            status.state == SyncManager.State.SYNCING -> tr("Sincronizzazione in corso…") to AppColors.TextSecondary
+            status.lastSync > 0 -> tr("Collegata · ultima sincronizzazione alle {0}", fmt.format(Date(status.lastSync))) to AppColors.TextPrimary
+            else -> tr("Collegata") to AppColors.TextPrimary
         }
         Text(title, style = MaterialTheme.typography.titleMedium, color = color)
         if (c.active) Text(c.location.toString(), style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
-        Text("Questa TV: $name", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+        Text(tr("Questa TV: {0}", name), style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
         status.warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.Live) }
         if (status.devices.isNotEmpty()) {
             Text(
-                "Altre TV sulla share: " + status.devices.joinToString { it.name },
+                tr("Altre TV sulla share: ") + status.devices.joinToString { it.name },
                 style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
             )
         }

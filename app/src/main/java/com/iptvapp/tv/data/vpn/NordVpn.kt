@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import okhttp3.Interceptor
 import java.io.IOException
+import com.iptvapp.tv.i18n.tr
 
 enum class VpnStatus {
     /** Opzione spenta. */ OFF,
@@ -208,7 +209,7 @@ class NordVpn(private val app: IptvApp) {
         while (true) {
             when (_status.value) {
                 VpnStatus.OFF, VpnStatus.ON, VpnStatus.BYPASS -> break
-                VpnStatus.FAILED -> throw IOException("NordVPN non è attiva")
+                VpnStatus.FAILED -> throw IOException(tr("NordVPN non è attiva"))
                 VpnStatus.WAITING -> {
                     if (chain.call().isCanceled()) throw IOException("Canceled")
                     Thread.sleep(150)

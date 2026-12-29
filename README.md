@@ -9,7 +9,9 @@
   <a href="https://github.com/mantovanellimatteo/tivi/releases"><img src="docs/readme/p-beta.webp" height="40" alt="Versioni beta"></a>
 </p>
 
-<p align="center"><b>L'app IPTV in italiano per Google TV e Android TV.</b><br>Porti la tua playlist M3U o Xtream Codes, al resto pensa TiVì.</p>
+<p align="center"><b>🇮🇹 Italiano</b> · <a href="README.en.md">🇬🇧 English</a></p>
+
+<p align="center"><b>L'app IPTV in italiano e in inglese per Google TV e Android TV.</b><br>Porti la tua playlist M3U o Xtream Codes, al resto pensa TiVì.</p>
 
 <p align="center">🌐 <a href="https://www.mantovanelli.org/tivi/"><b>La pagina di TiVì</b></a> · <a href="docs/guida.md"><b>Guida</b></a> · <a href="docs/problemi.md">Problemi frequenti</a> · <a href="https://www.mantovanelli.org/tivi/privacy.html">Privacy</a> · <a href="https://www.mantovanelli.org/">mantovanelli.org</a></p>
 
@@ -70,6 +72,7 @@
 | 🌙 **Salvaschermo e timer** | Ultime aggiunte, orologio e meteo; con HDMI-CEC spegne anche il televisore |
 | 🎓 **Tutorial a fumetti** | Spiega tasti e funzioni al primo avvio, e le novità dopo gli aggiornamenti |
 | 🔒 **Contenuti per adulti** | Nascosti di default, si riattivano dalle impostazioni |
+| 🌍 **Italiano e inglese** | Nella **versione beta**: si sceglie in Impostazioni › Aspetto |
 | 👆 **Telefoni e tablet** | In orizzontale, con comandi a tocco |
 
 <details>

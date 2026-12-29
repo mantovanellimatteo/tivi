@@ -8,6 +8,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Copia sulla share di quello che si scarica dal fornitore (playlist, guida): la prima TV che
@@ -52,7 +53,7 @@ class ShareCache(private val app: IptvApp) {
                 val meta = json.decodeFromString<Meta>(ShareCrypto.open(cfg, json.decodeFromString<SealedMeta>(raw.decodeToString()).sealed).decodeToString())
                 if (meta.fetchedAt <= newerThan) return@use null
                 for (name in meta.files) {
-                    progress("Copio dalla share: $name…")
+                    progress(tr("Copio dalla share: {0}…", name))
                     val f = File(dir, "share-$id-$name")
                     val input = readStream("cache/$id/${meta.folder}/$name.bin") ?: throw java.io.IOException("manca $name")
                     GZIPInputStream(ShareCrypto.openStream(cfg, input), 1 shl 16).use { gz -> f.outputStream().buffered(1 shl 16).use { gz.copyTo(it, 1 shl 16) } }
@@ -75,7 +76,7 @@ class ShareCache(private val app: IptvApp) {
         val tvName = app.tv.currentName()
         val started = System.currentTimeMillis()
         runCatching {
-            progress("Lascio una copia sulla share per le altre TV…")
+            progress(tr("Lascio una copia sulla share per le altre TV…"))
             SmbStore(cfg).use {
                 val folder = fetchedAt.toString()
                 ensure("cache/$id/$folder")

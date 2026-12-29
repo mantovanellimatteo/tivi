@@ -16,6 +16,7 @@ import com.iptvapp.tv.app
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
+import com.iptvapp.tv.i18n.tr
 
 /** Scarica di nuovo la playlist della sorgente attiva e poi la sua guida TV. */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -34,7 +35,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val res = app.importer.refresh(source, report, shareMaxAge, ignoreLocal = test)
             if (res.isFailure) {
                 return if (runAttemptCount < 2) Result.retry()
-                else Result.failure(workDataOf(KEY_MSG to (res.exceptionOrNull()?.message ?: "Errore")))
+                else Result.failure(workDataOf(KEY_MSG to (res.exceptionOrNull()?.message ?: tr("Errore"))))
             }
         }
         // La guida è un di più: se fallisce, la playlist resta valida (l'errore si vede nelle impostazioni).

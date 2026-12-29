@@ -19,6 +19,7 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Installa TiVì Launcher (la schermata Home compagna) da GitHub. Non c'è nulla da configurare: appena
@@ -61,7 +62,7 @@ class LauncherInstaller(private val app: IptvApp) {
                 val f = File(dir, "launcher.apk")
                 val md = MessageDigest.getInstance("SHA-256")
                 app.http.newCall(Request.Builder().url(asset.url).build()).execute().use { r ->
-                    if (!r.isSuccessful) throw IOException("Download non riuscito (${r.code})")
+                    if (!r.isSuccessful) throw IOException(tr("Download non riuscito ({0})", r.code))
                     r.body.byteStream().use { input ->
                         f.outputStream().use { out ->
                             val buf = ByteArray(64 * 1024)
@@ -77,23 +78,23 @@ class LauncherInstaller(private val app: IptvApp) {
                         }
                     }
                 }
-                if (sha != null && md.digest().joinToString("") { "%02x".format(it) } != sha) throw IOException("Il file scaricato è danneggiato: riprova")
+                if (sha != null && md.digest().joinToString("") { "%02x".format(it) } != sha) throw IOException(tr("Il file scaricato è danneggiato: riprova"))
                 checkSignature(f)
                 f
             }
             _state.value = State.Ready(file)
             install()
-        }.onFailure { fail(it.message ?: "Installazione non riuscita") }
+        }.onFailure { fail(it.message ?: tr("Installazione non riuscita")) }
     }
 
     private fun latest(): Updater.Asset {
         val req = Request.Builder().url(API).header("Accept", "application/vnd.github+json").header("User-Agent", "TiVi/${BuildConfig.VERSION_NAME}").build()
         val body = app.http.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) throw IOException(if (r.code == 404) "TiVì Launcher non è ancora disponibile" else "GitHub ha risposto ${r.code}")
+            if (!r.isSuccessful) throw IOException(if (r.code == 404) tr("TiVì Launcher non è ancora disponibile") else tr("GitHub ha risposto {0}", r.code))
             r.body.string()
         }
         return json.decodeFromString<Updater.Release>(body).assets.firstOrNull { it.name.endsWith(".apk") }
-            ?: throw IOException("TiVì Launcher non è ancora disponibile")
+            ?: throw IOException(tr("TiVì Launcher non è ancora disponibile"))
     }
 
     /**
@@ -104,10 +105,10 @@ class LauncherInstaller(private val app: IptvApp) {
     private fun checkSignature(file: File) {
         val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES else PackageManager.GET_SIGNATURES
-        val apk = app.packageManager.getPackageArchiveInfo(file.path, flags) ?: throw IOException("Il file scaricato non è un'app valida")
+        val apk = app.packageManager.getPackageArchiveInfo(file.path, flags) ?: throw IOException(tr("Il file scaricato non è un'app valida"))
         val signers = ((if (modern) apk.signingInfo?.apkContentsSigners else null)?.takeIf { it.isNotEmpty() } ?: apk.signatures).orEmpty()
         if (apk.packageName != Suite.LAUNCHER || signers.size != 1 || !Suite.isLauncherKey(signers[0].toByteArray()))
-            throw IOException("Il file scaricato non è TiVì Launcher")
+            throw IOException(tr("Il file scaricato non è TiVì Launcher"))
     }
 
     suspend fun install() {
@@ -124,7 +125,7 @@ class LauncherInstaller(private val app: IptvApp) {
                     s.commit(PendingIntent.getBroadcast(app, id, Intent(app, InstallReceiver::class.java).putExtra(EXTRA, true), flags).intentSender)
                 }
             }
-        }.onFailure { fail(it.message ?: "Installazione non riuscita") }
+        }.onFailure { fail(it.message ?: tr("Installazione non riuscita")) }
     }
 
     /** Esito dall'installatore di sistema (vedi [InstallReceiver]). */
@@ -135,7 +136,7 @@ class LauncherInstaller(private val app: IptvApp) {
                 File(app.cacheDir, "launcher").deleteRecursively()
                 _state.value = State.Idle
             }
-            else -> fail(message ?: "Installazione non riuscita")
+            else -> fail(message ?: tr("Installazione non riuscita"))
         }
     }
 

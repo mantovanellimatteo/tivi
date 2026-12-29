@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import okhttp3.OkHttpClient
+import com.iptvapp.tv.i18n.Lang
 import java.util.concurrent.TimeUnit
 
 /** Contenitore delle dipendenze dell'app (niente framework di DI: è piccola e deve avviarsi veloce). */
@@ -93,9 +94,38 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
     /** Ultime impostazioni lette, sempre disponibili in modo sincrono per l'interfaccia. */
     val settingsState: StateFlow<AppSettings> by lazy { settings.settings.stateIn(appScope, SharingStarted.Eagerly, AppSettings()) }
 
+    /** Con la scelta «Come la TV» la lingua può cambiare mentre l'app è chiusa o in secondo piano. */
+    fun updateLanguage() {
+        val changed = Lang.start(this)
+        if (changed) languageChanged()
+        firstRunLanguages()
+    }
+
+    fun setLanguage(choice: String) {
+        if (Lang.set(this, choice)) languageChanged()
+        firstRunLanguages()
+    }
+
+    /** Alla prima installazione audio e sottotitoli seguono la lingua dell'app. Senza ora di modifica: valgono
+     *  solo finché non li sceglie qualcuno, qui o su un'altra TV. Chi aggiorna non passa mai di qui. */
+    private fun firstRunLanguages() {
+        if (!Lang.firstRun) return
+        val lang = Lang.code
+        appScope.launch {
+            val s = settings.current()
+            if (s.audioLang != lang && "audioLang" !in s.stamps && "subtitles" !in s.stamps) settings.replaceFromSync(s.copy(audioLang = lang, subtitles = lang))
+        }
+    }
+
+    private fun languageChanged() {
+        whatsNew.languageChanged()
+        appScope.launch { meta.clear(); homeRow.publish() } // trame e generi si riscaricano nella lingua nuova
+    }
+
     override fun onCreate() {
         super.onCreate()
         com.iptvapp.tv.data.diag.EventLog.start(this)
+        updateLanguage() // prima di tutto ciò che mostra o pubblica testi
         settingsState // inizia subito a leggere le impostazioni
         sync.start() // impostazioni e punti di visione dalla share (se configurata)
         homeRow.start()

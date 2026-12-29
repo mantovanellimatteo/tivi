@@ -47,6 +47,7 @@ import com.iptvapp.tv.ui.settings.AppearancePanel
 import com.iptvapp.tv.ui.settings.DRIVE_AVAILABLE
 import com.iptvapp.tv.ui.settings.DrivePanel
 import com.iptvapp.tv.ui.settings.SharingChoice
+import com.iptvapp.tv.ui.settings.LanguageChoice
 import com.iptvapp.tv.ui.settings.MetaPanel
 import com.iptvapp.tv.ui.settings.SharePanel
 import com.iptvapp.tv.ui.settings.StartupPanel
@@ -56,12 +57,12 @@ import com.iptvapp.tv.ui.sources.SourceEditScreen
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.perLang
 
 private class Step(val title: String, val text: String)
 
-private const val DRIVE_TEXT = "Non hai un NAS? Le TV collegate allo stesso account Google condividono impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi. " +
-    "Se un'altra TV con TiVì usa già Drive, collega lo stesso account e il resto arriva da solo. " +
-    "Con Drive non si può registrare: se hai una share di rete scegli quella. Puoi anche saltare e decidere più avanti dalle Impostazioni."
+private val DRIVE_TEXT get() = tr("Non hai un NAS? Le TV collegate allo stesso account Google condividono impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi. Se un'altra TV con TiVì usa già Drive, collega lo stesso account e il resto arriva da solo. Con Drive non si può registrare: se hai una share di rete scegli quella. Puoi anche saltare e decidere più avanti dalle Impostazioni.")
 
 private const val NAME = 0
 private const val SHARING = 1
@@ -69,40 +70,33 @@ private const val SOURCE = 2
 private const val META = 3
 private const val LOOK = 4
 
-private val STEPS = listOf(
+private val STEPS by perLang { listOf(
     Step(
-        "Come si chiama questa TV?",
-        "Se in casa hai più TV con TiVì, il nome serve a riconoscerle: scegli la stanza oppure scrivi quello che vuoi. " +
-            "Dai a ogni TV un nome diverso. Si cambia quando vuoi da Impostazioni › Condivisione.",
+        tr("Come si chiama questa TV?"),
+        tr("Se in casa hai più TV con TiVì, il nome serve a riconoscerle: scegli la stanza oppure scrivi quello che vuoi. Dai a ogni TV un nome diverso. Si cambia quando vuoi da Impostazioni › Condivisione."),
     ),
     Step(
-        if (DRIVE_AVAILABLE) "Allinea le tue TV (facoltativo)" else "Share di rete (facoltativa)",
-        "La share è una cartella condivisa sul NAS o su un computer di casa, ad esempio smb://nas/video/TiVi. " +
-            "TiVì ci salva impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi: così tutte le TV di casa " +
-            "restano allineate e riprendi da dove eri rimasto anche cambiando stanza. Lì finiranno anche le registrazioni. " +
-            "Se in casa c'è già una TV con TiVì, scrivi la stessa cartella e il resto arriva da solo. " +
-            (if (DRIVE_AVAILABLE) "Non hai un NAS? Scegli Google Drive, oppure salta." else "Non hai un NAS? Salta: si collega quando vuoi dalle Impostazioni."),
+        if (DRIVE_AVAILABLE) tr("Allinea le tue TV (facoltativo)") else tr("Share di rete (facoltativa)"),
+        tr("La share è una cartella condivisa sul NAS o su un computer di casa, ad esempio smb://nas/video/TiVi. TiVì ci salva impostazioni, playlist, preferiti e il punto in cui hai lasciato film ed episodi: così tutte le TV di casa restano allineate e riprendi da dove eri rimasto anche cambiando stanza. Lì finiranno anche le registrazioni. Se in casa c'è già una TV con TiVì, scrivi la stessa cartella e il resto arriva da solo. ") +
+            (if (DRIVE_AVAILABLE) tr("Non hai un NAS? Scegli Google Drive, oppure salta.") else tr("Non hai un NAS? Salta: si collega quando vuoi dalle Impostazioni.")),
     ),
     Step(
-        "La tua playlist",
-        "È l'elenco di canali, film e serie del tuo abbonamento: un link M3U oppure indirizzo, utente e password di un server Xtream. " +
-            "Dopo il salvataggio TiVì la scarica mentre prosegui. Puoi scriverla anche dal telefono inquadrando il QR.",
+        tr("La tua playlist"),
+        tr("È l'elenco di canali, film e serie del tuo abbonamento: un link M3U oppure indirizzo, utente e password di un server Xtream. Dopo il salvataggio TiVì la scarica mentre prosegui. Puoi scriverla anche dal telefono inquadrando il QR."),
     ),
     Step(
-        "Copertine e trame (facoltativo)",
-        "Con una chiave gratuita di TMDB film e serie mostrano trama in italiano, cast, voti, sfondi e trailer; senza, restano i dati del tuo provider. " +
-            "Si crea in un paio di minuti su themoviedb.org › Impostazioni › API.",
+        tr("Copertine e trame (facoltativo)"),
+        tr("Con una chiave gratuita di TMDB film e serie mostrano trama in italiano, cast, voti, sfondi e trailer; senza, restano i dati del tuo provider. Si crea in un paio di minuti su themoviedb.org › Impostazioni › API."),
     ),
     Step(
-        "Tema e meteo",
-        "Scegli i colori dell'interfaccia (il video resta sempre su fondo nero) e la città per il meteo che compare nel salvaschermo.",
+        tr("Tema e meteo"),
+        tr("Scegli i colori dell'interfaccia (il video resta sempre su fondo nero) e la città per il meteo che compare nel salvaschermo."),
     ),
     Step(
-        "Avvio e spegnimento",
-        "Come accendere la TV: all'apertura TiVì riparte dall'ultimo canale visto. Nei menu, dopo un po' senza usare il telecomando, parte il salvaschermo. " +
-            "Il permesso di spegnimento serve al timer per mettere la TV in standby.",
+        tr("Avvio e spegnimento"),
+        tr("Come accendere la TV: all'apertura TiVì riparte dall'ultimo canale visto. Nei menu, dopo un po' senza usare il telecomando, parte il salvaschermo. Il permesso di spegnimento serve al timer per mettere la TV in standby."),
     ),
-)
+) }
 
 /** Procedura guidata del primo avvio: un passo per volta, con i pallini dell'avanzamento in alto. */
 @Composable
@@ -131,7 +125,7 @@ fun SetupWizard(onFinish: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Dots(STEPS.size, step)
             Spacer(Modifier.width(16.dp))
-            Text("Passo ${step + 1} di ${STEPS.size}", style = MaterialTheme.typography.labelLarge, color = AppColors.TextTertiary)
+            Text(tr("Passo {0} di {1}", step + 1, STEPS.size), style = MaterialTheme.typography.labelLarge, color = AppColors.TextTertiary)
         }
         Spacer(Modifier.height(10.dp))
         Text(st.title, style = MaterialTheme.typography.headlineMedium)
@@ -146,7 +140,11 @@ fun SetupWizard(onFinish: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(step) {
                 when (step) {
-                    NAME -> TvNamePanel()
+                    NAME -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        TvNamePanel()
+                        Text(tr("Lingua"), style = MaterialTheme.typography.titleMedium)
+                        LanguageChoice()
+                    }
                     SHARING -> if (driveTab) DrivePanel(showOthers = false) else SharePanel(showHeader = false)
                     SOURCE -> SourceEditScreen(s.activeSource?.id, onDone = ::next, embedded = true)
                     META -> MetaPanel(showHeader = false)
@@ -154,7 +152,7 @@ fun SetupWizard(onFinish: () -> Unit) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { AppearancePanel(showHeader = false) }
                         Spacer(Modifier.width(36.dp))
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            Text("Meteo", style = MaterialTheme.typography.titleLarge)
+                            Text(tr("Meteo"), style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(8.dp))
                             WeatherSection(showTry = false)
                         }
@@ -166,22 +164,22 @@ fun SetupWizard(onFinish: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (step > 0) PillButton("Indietro", Icons.AutoMirrored.Rounded.ArrowBack, onClick = { step--; hint = null })
+            if (step > 0) PillButton(tr("Indietro"), Icons.AutoMirrored.Rounded.ArrowBack, onClick = { step--; hint = null })
             Spacer(Modifier.weight(1f))
             hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Live) }
-            if (step == SHARING && shareOn && hasSource) PillButton("Rivedi i passaggi", Icons.AutoMirrored.Rounded.ArrowForward, onClick = ::next)
+            if (step == SHARING && shareOn && hasSource) PillButton(tr("Rivedi i passaggi"), Icons.AutoMirrored.Rounded.ArrowForward, onClick = ::next)
             // Un solo pulsante principale che cambia scritta: il fuoco resta lì.
             val (label, icon) = when {
-                step == SHARING && shareOn && hasSource -> (if (onDrive) "Fine: è arrivato tutto da Drive" else "Fine: è arrivato tutto dalla share") to Icons.Rounded.Check
-                step == SHARING -> (if (shareOn) "Avanti" else "Salta") to Icons.AutoMirrored.Rounded.ArrowForward
-                step == META && s.tmdbKey.isBlank() -> "Salta" to Icons.AutoMirrored.Rounded.ArrowForward
-                step == STEPS.lastIndex -> "Inizia a guardare" to Icons.Rounded.PlayArrow
-                else -> "Avanti" to Icons.AutoMirrored.Rounded.ArrowForward
+                step == SHARING && shareOn && hasSource -> (if (onDrive) tr("Fine: è arrivato tutto da Drive") else tr("Fine: è arrivato tutto dalla share")) to Icons.Rounded.Check
+                step == SHARING -> (if (shareOn) tr("Avanti") else tr("Salta")) to Icons.AutoMirrored.Rounded.ArrowForward
+                step == META && s.tmdbKey.isBlank() -> tr("Salta") to Icons.AutoMirrored.Rounded.ArrowForward
+                step == STEPS.lastIndex -> tr("Inizia a guardare") to Icons.Rounded.PlayArrow
+                else -> tr("Avanti") to Icons.AutoMirrored.Rounded.ArrowForward
             }
             PillButton(label, icon, focusRequester = nextFocus, onClick = {
                 when {
                     step == SHARING && shareOn && hasSource -> onFinish()
-                    step == SOURCE && !hasSource -> hint = "Salva la playlist per continuare"
+                    step == SOURCE && !hasSource -> hint = tr("Salva la playlist per continuare")
                     else -> next()
                 }
             })

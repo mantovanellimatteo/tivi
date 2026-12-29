@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">TiVì</string>
+    <!-- I testi dell'interfaccia stanno in assets/i18n: qui solo ciò che mostra Android. -->
+    <string name="sleep_timer_admin">TiVì: sleep timer</string>
 </resources>

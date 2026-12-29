@@ -29,6 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.iptvapp.tv.i18n.tr
 
 object RecType {
     /** Il programma in onda, da adesso. */
@@ -147,20 +148,20 @@ class Recordings(private val app: IptvApp) {
     /** Registra il canale da adesso alla fine del programma in onda (un'ora se la guida non lo dice). */
     suspend fun recordNow(ch: ChannelEntity): String {
         if (!shareReady()) return noShare()
-        recordingOn(ch.id)?.let { return "Stai già registrando ${it.title}" }
+        recordingOn(ch.id)?.let { return tr("Stai già registrando {0}", it.title) }
         val now = System.currentTimeMillis()
         val p = app.epgDb.epg().at(ch.id, now)
         add(Recording(
             channelId = ch.id, channelName = ch.name, logo = ch.logo, title = p?.title ?: ch.name, subtitle = p?.subtitle,
             description = p?.description, start = now, stop = p?.stop?.takeIf { it > now + 60_000 } ?: (now + 3600_000L), type = RecType.LIVE,
         ))
-        return "Registrazione avviata: ${p?.title ?: ch.name}" + conflictNote(now, p?.stop ?: (now + 3600_000L))
+        return tr("Registrazione avviata: {0}", p?.title ?: ch.name) + conflictNote(now, p?.stop ?: (now + 3600_000L))
     }
 
     /** Programma futuro (o in onda) dalla guida. */
     suspend fun schedule(ch: ChannelEntity, p: ChannelProgramme, seriesId: String? = null): String {
         if (!shareReady()) return noShare()
-        if (scheduledAt(ch.id, p.start) != null) return "${p.title} è già in programma"
+        if (scheduledAt(ch.id, p.start) != null) return tr("{0} è già in programma", p.title)
         val now = System.currentTimeMillis()
         val live = p.start <= now
         add(Recording(
@@ -168,25 +169,25 @@ class Recordings(private val app: IptvApp) {
             description = p.description, start = if (live) now else p.start, stop = p.stop,
             type = if (live) RecType.LIVE else RecType.SCHEDULED, seriesId = seriesId,
         ))
-        return (if (live) "Registrazione avviata: ${p.title}" else "Registrerò ${p.title} alle ${hhmm(p.start)}") + conflictNote(p.start, p.stop)
+        return (if (live) tr("Registrazione avviata: {0}", p.title) else tr("Registrerò {0} alle {1}", p.title, hhmm(p.start))) + conflictNote(p.start, p.stop)
     }
 
     /** Programma passato: si scarica dal catchup sulla share. */
     suspend fun download(ch: ChannelEntity, p: ChannelProgramme): String {
         if (!shareReady()) return noShare()
-        if (scheduledAt(ch.id, p.start) != null) return "${p.title} è già in download"
+        if (scheduledAt(ch.id, p.start) != null) return tr("{0} è già in download", p.title)
         add(Recording(
             channelId = ch.id, channelName = ch.name, logo = ch.logo, title = p.title, subtitle = p.subtitle ?: p.episode,
             description = p.description, start = p.start, stop = p.stop, type = RecType.CATCHUP,
         ))
-        return "Download avviato: ${p.title}" + conflictNote(System.currentTimeMillis(), System.currentTimeMillis() + (p.stop - p.start))
+        return tr("Download avviato: {0}", p.title) + conflictNote(System.currentTimeMillis(), System.currentTimeMillis() + (p.stop - p.start))
     }
 
     suspend fun addSeries(ch: ChannelEntity, p: ChannelProgramme): String {
         if (!shareReady()) return noShare()
         if (seriesFor(ch.id, p.title) == null) update { it.copy(series = it.series + SeriesRule(channelId = ch.id, channelName = ch.name, logo = ch.logo, title = p.title)) }
         val added = expandSeries()
-        return "Registrerò tutti gli episodi di ${p.title} su ${ch.name}" + if (added > 0) " ($added in programma)" else ""
+        return tr("Registrerò tutti gli episodi di {0} su {1}", p.title, ch.name) + if (added > 0) tr(" ({0} in programma)", added) else ""
     }
 
     suspend fun removeSeries(ruleId: String) {
@@ -243,7 +244,7 @@ class Recordings(private val app: IptvApp) {
     private fun conflictNote(from: Long, to: Long): String {
         val limit = app.settingsState.value.recConnections
         val overlapping = state.value.items.filter { (it.status == RecStatus.PENDING || it.status == RecStatus.RECORDING) && it.start < to && it.stop > from }
-        return if (overlapping.size > limit) ". Attenzione: si sovrappone ad altre registrazioni e le connessioni sono $limit" else ""
+        return if (overlapping.size > limit) tr(". Attenzione: si sovrappone ad altre registrazioni e le connessioni sono {0}", limit) else ""
     }
 
     // --- Registrazioni sulla share ---
@@ -276,8 +277,8 @@ class Recordings(private val app: IptvApp) {
         const val FOLDER = "registrazioni"
         const val PLAY_PREFIX = "rec:"
         const val SCHEME = "tivirec"
-        const val NO_REC_DRIVE = "Con Google Drive le registrazioni non sono attive: serve una share di rete al posto di Drive"
-        const val NO_SHARE = "Per registrare serve la share di rete: configurala in Impostazioni › Condivisione"
+        val NO_REC_DRIVE get() = tr("Con Google Drive le registrazioni non sono attive: serve una share di rete al posto di Drive")
+        val NO_SHARE get() = tr("Per registrare serve la share di rete: configurala in Impostazioni › Condivisione")
         private const val DAY = 24 * 3600_000L
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

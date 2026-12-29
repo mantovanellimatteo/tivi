@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import com.iptvapp.tv.i18n.tr
 
 /** [fetchedAt]: quando i dati sono stati presi dal fornitore, se è prima di adesso (copia dalla share). */
 data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?, val serverTimezone: String? = null, val fetchedAt: Long? = null)
@@ -112,7 +113,7 @@ class SourceImporter(
         if (maxAge <= 0) return null
         val now = System.currentTimeMillis()
         val mine = if (ignoreLocal) 0L else dao.state(source.id)?.takeIf { it.ok }?.lastRefresh ?: 0L
-        progress("Cerco una copia sulla share…")
+        progress(tr("Cerco una copia sulla share…"))
         val hit = c.fetch(cacheId(source), maxOf(mine, now - maxAge), tmpDir, progress) ?: return null
         try {
             val xt = hit.files["live"]?.let { live ->
@@ -136,14 +137,14 @@ class SourceImporter(
     // ---------------------------------------------------------------- M3U
 
     private suspend fun importM3u(source: Source, progress: (String) -> Unit): ImportStats {
-        progress("Scarico la playlist…")
+        progress(tr("Scarico la playlist…"))
         val req = Request.Builder().url(source.url.trim())
             .apply { if (source.userAgent.isNotBlank()) header("User-Agent", source.userAgent) }
             .build()
         val file = java.io.File(tmpDir, "import-${source.id}.m3u")
         try {
             val fetchedAt = System.currentTimeMillis()
-            http.downloadTo(req, file) { progress("Scaricati ${it / 1_000_000} MB…") }
+            http.downloadTo(req, file) { progress(tr("Scaricati {0} MB…", it / 1_000_000)) }
             return storeM3u(source, file, progress).also {
                 cache?.publish(cacheId(source), fetchedAt, mapOf("playlist" to file), progress = progress)
             }
@@ -153,7 +154,7 @@ class SourceImporter(
     }
 
     private suspend fun storeM3u(source: Source, file: java.io.File, progress: (String) -> Unit): ImportStats {
-            progress("Elaboro la playlist…")
+            progress(tr("Elaboro la playlist…"))
             return file.bufferedReader().use { reader -> db.withTransaction {
                 val acc = Accumulator(source.id, xtream = false).apply { begin() }
                 var epg: String? = null
@@ -164,7 +165,7 @@ class SourceImporter(
                     onEntry = { e ->
                         acc.addM3u(e)
                         if (++n % 2000 == 0) {
-                            progress("Lette $n voci…")
+                            progress(tr("Lette {0} voci…", n))
                             acc.flush(false)
                         }
                     },
@@ -178,10 +179,10 @@ class SourceImporter(
 
     private suspend fun importXtream(source: Source, progress: (String) -> Unit, cacheKey: String = cacheId(source)): ImportStats {
         val client = XtreamClient(http, source.url, source.username, source.password, source.userAgent)
-        progress("Accesso al server…")
+        progress(tr("Accesso al server…"))
         val auth = client.authenticate().getOrThrow()
         val timezone = (auth["server_info"] as? kotlinx.serialization.json.JsonObject)?.str("timezone")
-        progress("Leggo le categorie…")
+        progress(tr("Leggo le categorie…"))
         val liveCats = runCatching { client.categories("get_live_categories") }.getOrDefault(emptyMap())
         val vodCats = runCatching { client.categories("get_vod_categories") }.getOrDefault(emptyMap())
         val seriesCats = runCatching { client.categories("get_series_categories") }.getOrDefault(emptyMap())
@@ -191,12 +192,12 @@ class SourceImporter(
         val seriesFile = java.io.File(tmpDir, "import-${source.id}-series.json")
         try {
         val fetchedAt = System.currentTimeMillis()
-        progress("Scarico i canali…")
+        progress(tr("Scarico i canali…"))
         client.download("get_live_streams", liveFile)
-        progress("Scarico i film…")
-        client.download("get_vod_streams", vodFile) { progress("Film: ${it / 1_000_000} MB…") }
-        progress("Scarico le serie…")
-        client.download("get_series", seriesFile) { progress("Serie: ${it / 1_000_000} MB…") }
+        progress(tr("Scarico i film…"))
+        client.download("get_vod_streams", vodFile) { progress(tr("Film: {0} MB…", it / 1_000_000)) }
+        progress(tr("Scarico le serie…"))
+        client.download("get_series", seriesFile) { progress(tr("Serie: {0} MB…", it / 1_000_000)) }
         val data = XtreamData(liveFile, vodFile, seriesFile, XtreamExtra(liveCats, vodCats, seriesCats, timezone))
         return storeXtream(source, client, data, progress).also {
             cache?.publish(
@@ -216,7 +217,7 @@ class SourceImporter(
         val liveFile = data.live
         val vodFile = data.vod
         val seriesFile = data.series
-        progress("Elaboro i contenuti…")
+        progress(tr("Elaboro i contenuti…"))
         return db.withTransaction {
             val acc = Accumulator(source.id, xtream = true).apply { begin() }
             acc.registerGroups(ContentKind.LIVE, liveCats.values)
@@ -234,7 +235,7 @@ class SourceImporter(
                         catchupDays = if (archive) (o.int("tv_archive_duration") ?: 0) else 0,
                         catchupType = if (archive) "xc" else null, catchupSource = null,
                     )
-                    acc.maybeFlush { progress("Canali: ${acc.channelCount}…") }
+                    acc.maybeFlush { progress(tr("Canali: {0}…", acc.channelCount)) }
                 }
             }
             client.parseArray(vodFile) { seq ->
@@ -249,7 +250,7 @@ class SourceImporter(
                         plot = null, added = (o.long("added") ?: 0L) * 1000,
                         tmdbId = (o.int("tmdb") ?: o.int("tmdb_id"))?.takeIf { it > 0 },
                     )
-                    acc.maybeFlush { progress("Film: ${acc.movieCount}…") }
+                    acc.maybeFlush { progress(tr("Film: {0}…", acc.movieCount)) }
                 }
             }
             client.parseArray(seriesFile) { seq ->
@@ -264,7 +265,7 @@ class SourceImporter(
                         added = (o.long("last_modified") ?: 0L) * 1000,
                         tmdbId = (o.int("tmdb") ?: o.int("tmdb_id"))?.takeIf { it > 0 },
                     )
-                    acc.maybeFlush { progress("Serie: ${acc.seriesCount}…") }
+                    acc.maybeFlush { progress(tr("Serie: {0}…", acc.seriesCount)) }
                 }
             }
             acc.flush(true)

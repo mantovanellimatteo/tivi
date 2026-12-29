@@ -70,6 +70,7 @@ import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Barra superiore: Cerca · sezioni · Impostazioni, ognuna con la sua icona.
@@ -128,7 +129,7 @@ fun TopNav(
             Spacer(Modifier.width(14.dp))
             fun item(i: Int) = Modifier.onPlaced { c -> bounds[i] = c.positionInParent().x to c.size.width.toFloat() }
             NavItem(
-                Icons.Rounded.Search, "Cerca", expanded = highlighted == 0, onCapsule = highlighted == 0 && barFocused, selected = false,
+                Icons.Rounded.Search, tr("Cerca"), expanded = highlighted == 0, onCapsule = highlighted == 0 && barFocused, selected = false,
                 onFocusChange = { f -> focusedItem = if (f) 0 else if (focusedItem == 0) -1 else focusedItem },
                 onClick = onSearch, modifier = down.then(item(0)),
             )
@@ -154,7 +155,7 @@ fun TopNav(
                 Spacer(Modifier.width(10.dp))
             }
             NavItem(
-                Icons.Rounded.Settings, "Impostazioni", expanded = highlighted == settingsIndex, onCapsule = highlighted == settingsIndex && barFocused, selected = false,
+                Icons.Rounded.Settings, tr("Impostazioni"), expanded = highlighted == settingsIndex, onCapsule = highlighted == settingsIndex && barFocused, selected = false,
                 onFocusChange = { f -> focusedItem = if (f) settingsIndex else if (focusedItem == settingsIndex) -1 else focusedItem },
                 onClick = onSettings, modifier = down.then(item(settingsIndex)),
             )
@@ -311,7 +312,7 @@ private fun WhatsNewPill(onClick: () -> Unit, modifier: Modifier) {
         Row(Modifier.height(33.dp).background(AppColors.Bright, AppShapes.Pill).padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.AutoAwesome, null, tint = AppColors.OnBright, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(7.dp))
-            Text("Novità", style = MaterialTheme.typography.labelLarge, color = AppColors.OnBright, maxLines = 1)
+            Text(tr("Novità"), style = MaterialTheme.typography.labelLarge, color = AppColors.OnBright, maxLines = 1)
         }
     }
 }
@@ -321,7 +322,7 @@ private fun WhatsNewPill(onClick: () -> Unit, modifier: Modifier) {
 private fun UpdateBadge(onClick: () -> Unit, modifier: Modifier) {
     FocusSurface(onClick = onClick, modifier = modifier.size(33.dp), shape = AppShapes.Pill, focusedScale = 1.15f, ringWidth = 3.dp) { _ ->
         Box(Modifier.size(33.dp).background(AppColors.Bright, AppShapes.Pill), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.ArrowUpward, "Aggiornamento disponibile", tint = AppColors.OnBright, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.ArrowUpward, tr("Aggiornamento disponibile"), tint = AppColors.OnBright, modifier = Modifier.size(20.dp))
         }
     }
 }

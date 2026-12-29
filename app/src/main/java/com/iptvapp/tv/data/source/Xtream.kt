@@ -17,6 +17,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import com.iptvapp.tv.i18n.tr
 
 object SourceUrls {
     data class XtreamLogin(val server: String, val username: String, val password: String)
@@ -56,7 +57,7 @@ class XtreamClient(
     private val userAgent: String?,
 ) {
     private val base: HttpUrl = (SourceUrls.normalizeServer(server) + "/").toHttpUrlOrNull()
-        ?: throw IOException("Indirizzo del server non valido")
+        ?: throw IOException(tr("Indirizzo del server non valido"))
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     @PublishedApi internal fun api(action: String?, vararg extra: Pair<String, String>): HttpUrl = base.newBuilder()
@@ -99,11 +100,11 @@ class XtreamClient(
     suspend fun authenticate(): Result<JsonObject> = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(request(api(null))).await().use { r ->
-                if (!r.isSuccessful) throw IOException("Il server ha risposto ${r.code}")
+                if (!r.isSuccessful) throw IOException(tr("Il server ha risposto {0}", r.code))
                 val root = json.parseToJsonElement(r.body.string()).jsonObject
-                val info = root["user_info"] as? JsonObject ?: throw IOException("Risposta non Xtream")
-                if (info.int("auth") != 1) throw IOException("Utente o password non validi")
-                if (info.str("status")?.equals("Active", true) == false) throw IOException("Abbonamento non attivo (${info.str("status")})")
+                val info = root["user_info"] as? JsonObject ?: throw IOException(tr("Risposta non Xtream"))
+                if (info.int("auth") != 1) throw IOException(tr("Utente o password non validi"))
+                if (info.str("status")?.equals("Active", true) == false) throw IOException(tr("Abbonamento non attivo ({0})", info.str("status")))
                 root
             }
         }

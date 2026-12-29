@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.updateLanguage()
         handleDevIntent(intent)
         // Registrato per primo: vale solo quando nessuna schermata usa Indietro, cioè per uscire dall'app.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

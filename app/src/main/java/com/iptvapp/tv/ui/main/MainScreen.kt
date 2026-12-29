@@ -73,8 +73,10 @@ import com.iptvapp.tv.app
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.perLang
 
-val Sections = listOf("Per te", "Live TV", "Guida TV", "Film", "Serie TV", "Catchup", "Registrazioni")
+val Sections by perLang { listOf(tr("Per te"), "Live TV", tr("Guida TV"), tr("Film"), tr("Serie TV"), tr("Catchup"), tr("Registrazioni")) }
 
 /** Icone della barra in alto, nello stesso ordine di [Sections]. */
 private val SectionIcons = listOf(

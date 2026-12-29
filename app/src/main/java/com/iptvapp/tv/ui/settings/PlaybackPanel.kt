@@ -53,9 +53,12 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
 
-private val AUDIO = listOf("it" to "Italiano", "en" to "Inglese", "orig" to "Originale del flusso")
-private val SUBS = listOf("off" to "Disattivati", "it" to "Italiano", "it_en" to "Italiano, altrimenti inglese")
+private val AUDIO by perLang { listOf("it" to tr("Italiano"), "en" to tr("Inglese"), "orig" to tr("Originale del flusso")) }
+private val SUBS by perLang { listOf("off" to tr("Disattivati"), "it" to tr("Italiano"), "en" to tr("Inglese"), "it_en" to tr("Italiano, altrimenti inglese")) }
 
 /** Impostazioni › Riproduzione: test della connessione, buffer, lingua audio e sottotitoli. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -75,22 +78,22 @@ fun PlaybackPanel() {
         Modifier.focusProperties { enter = { first } }.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Riproduzione", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Riproduzione"), style = MaterialTheme.typography.headlineMedium)
 
         // Test della connessione
-        Section("Connessione al server", "Misura quanto velocemente arrivano i flussi dal server della sorgente attiva e quanto è pronto a rispondere. Dura una decina di secondi.")
+        Section(tr("Connessione al server"), tr("Misura quanto velocemente arrivano i flussi dal server della sorgente attiva e quanto è pronto a rispondere. Dura una decina di secondi."))
         NetCard(s.netResult, progress, error)
         // Un solo pulsante che cambia scritta: se sparisse, il fuoco uscirebbe dal pannello (e la misura si fermerebbe).
         val running = progress != null
         PillButton(
-            when { running -> "Interrompi"; s.netResult == null -> "Misura la connessione"; else -> "Misura di nuovo" },
+            when { running -> tr("Interrompi"); s.netResult == null -> tr("Misura la connessione"); else -> tr("Misura di nuovo") },
             if (running) Icons.Rounded.Close else Icons.Rounded.NetworkCheck, focusRequester = first,
             onClick = {
                 if (running) { job?.cancel(); progress = null; return@PillButton }
                 error = null
-                progress = NetTester.Progress("Preparo la misura…", 0f)
+                progress = NetTester.Progress(tr("Preparo la misura…"), 0f)
                 job = scope.launch {
-                    tester.run { p -> progress = p }.onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) error = e.message ?: "Misura non riuscita" }
+                    tester.run { p -> progress = p }.onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) error = e.message ?: tr("Misura non riuscita") }
                     progress = null
                 }
             },
@@ -99,43 +102,42 @@ fun PlaybackPanel() {
         // Buffer
         val (profile, why) = BufferProfile.resolve(s)
         Section(
-            "Buffer",
-            "Quanto video tenere pronto. Breve: i canali partono prima. Ampio: un attimo in più all'avvio, ma regge meglio i cali della connessione. " +
-                "Automatico usa l'ampio se la misura è D o peggio, oppure per due giorni se la visione si blocca più volte.",
+            tr("Buffer"),
+            tr("Quanto video tenere pronto. Breve: i canali partono prima. Ampio: un attimo in più all'avvio, ma regge meglio i cali della connessione. Automatico usa l'ampio se la misura è D o peggio, oppure per due giorni se la visione si blocca più volte."),
         )
         ValueRow(
-            "Buffer",
-            if (s.bufferMode == "auto") "Automatico · ${profile.label}${why?.let { " ($it)" } ?: ""}" else BufferProfile.label(s.bufferMode),
+            tr("Buffer"),
+            if (s.bufferMode == "auto") tr("Automatico · {0}{1}", profile.label, why?.let { " ($it)" } ?: "") else BufferProfile.label(s.bufferMode),
         ) {
             val i = BufferProfile.CHOICES.indexOf(s.bufferMode)
             scope.launch { app.settings.setBufferMode(BufferProfile.CHOICES[(i + 1) % BufferProfile.CHOICES.size]) }
         }
         if (s.bufferBoostUntil > System.currentTimeMillis()) {
-            PillButton("Torna al buffer normale", null, onClick = { scope.launch { app.settings.setBufferBoostUntil(0) } })
+            PillButton(tr("Torna al buffer normale"), null, onClick = { scope.launch { app.settings.setBufferBoostUntil(0) } })
         }
 
         // Lingue
-        Section("Lingue", "Scelte iniziali per ogni film e canale: durante la visione si cambiano da OK › Opzioni.")
-        ValueRow("Audio", AUDIO.firstOrNull { it.first == s.audioLang }?.second ?: "Italiano") {
+        Section(tr("Lingue"), tr("Scelte iniziali per ogni film e canale: durante la visione si cambiano da OK › Opzioni."))
+        ValueRow(tr("Audio"), AUDIO.firstOrNull { it.first == s.audioLang }?.second ?: tr("Italiano")) {
             val i = AUDIO.indexOfFirst { it.first == s.audioLang }
             scope.launch { app.settings.setAudioLang(AUDIO[(i + 1) % AUDIO.size].first) }
         }
-        ValueRow("Sottotitoli", SUBS.firstOrNull { it.first == s.subtitles }?.second ?: "Italiano") {
+        ValueRow(tr("Sottotitoli"), SUBS.firstOrNull { it.first == s.subtitles }?.second ?: tr("Italiano")) {
             val i = SUBS.indexOfFirst { it.first == s.subtitles }
             scope.launch { app.settings.setSubtitles(SUBS[(i + 1) % SUBS.size].first) }
         }
-        Text("Valgono dal prossimo film o canale.", style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
+        Text(tr("Valgono dal prossimo film o canale."), style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary)
 
         // Cronologia
-        Section("Continua a guardare", "Per togliere un solo titolo scendi sotto la sua card e scegli «Rimuovi». Qui si azzera tutto.")
-        PillButton("Azzera tutto", Icons.Rounded.DeleteSweep, onClick = { confirmClear = true })
+        Section(tr("Continua a guardare"), tr("Per togliere un solo titolo scendi sotto la sua card e scegli «Rimuovi». Qui si azzera tutto."))
+        PillButton(tr("Azzera tutto"), Icons.Rounded.DeleteSweep, onClick = { confirmClear = true })
     }
     if (confirmClear) ActionDialog(
-        "Azzerare «Continua a guardare»?",
-        "Si perdono i punti di visione di film e serie e gli episodi segnati come visti, anche sulle altre TV collegate alla share. Non si può annullare.",
+        tr("Azzerare «Continua a guardare»?"),
+        tr("Si perdono i punti di visione di film e serie e gli episodi segnati come visti, anche sulle altre TV collegate alla share. Non si può annullare."),
         listOf(
-            DialogAction("Annulla", null) {},
-            DialogAction("Azzera tutto", Icons.Rounded.DeleteSweep) {
+            DialogAction(tr("Annulla"), null) {},
+            DialogAction(tr("Azzera tutto"), Icons.Rounded.DeleteSweep) {
                 app.appScope.launch { app.userDb.user().clearProgress(listOf(PlayKind.MOVIE, PlayKind.EPISODE)) }
             },
         ),
@@ -171,21 +173,21 @@ private fun NetCard(r: NetResult?, progress: NetTester.Progress?, error: String?
                         Box(Modifier.fillMaxWidth(progress.fraction.coerceIn(0f, 1f)).height(6.dp).background(AppColors.Primary, AppShapes.Pill))
                     }
                 }
-                r == null -> Text("Nessuna misura: premi \"Misura la connessione\".", style = MaterialTheme.typography.titleMedium, color = AppColors.TextSecondary)
+                r == null -> Text(tr("Nessuna misura: premi \"Misura la connessione\"."), style = MaterialTheme.typography.titleMedium, color = AppColors.TextSecondary)
                 else -> {
                     Text(NetGrade.describe(r.grade), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Scaricamento ${mbps(r.downMbps)} (nei momenti peggiori ${mbps(r.lowMbps)})  ·  risposta ${r.latencyMs} ms (±${r.jitterMs})",
+                        tr("Scaricamento {0} (nei momenti peggiori {1})  ·  risposta {2} ms (±{3})", mbps(r.downMbps), mbps(r.lowMbps), r.latencyMs, r.jitterMs),
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                     )
                     Text(
-                        "Basta per:  " + listOf("4K" to 25.0, "Full HD" to 10.0, "HD" to 5.0, "SD" to 2.5)
+                        tr("Basta per:  ") + listOf("4K" to 25.0, "Full HD" to 10.0, "HD" to 5.0, "SD" to 2.5)
                             .joinToString("   ") { (n, need) -> "$n ${if (minOf(r.downMbps, r.lowMbps * 1.5) >= need) "✓" else "✗"}" },
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                     )
                     Text(
-                        "Misurata il ${SimpleDateFormat("d MMM 'alle' HH:mm", Locale.ITALIAN).format(Date(r.at))}" +
-                            if (r.onLive) " su un canale in diretta: il server invia solo quanto serve al canale, la banda reale può essere maggiore." else " su un film del catalogo.",
+                        tr("Misurata il {0}", SimpleDateFormat(tr("d MMM 'alle' HH:mm"), Lang.locale).format(Date(r.at))) +
+                            if (r.onLive) tr(" su un canale in diretta: il server invia solo quanto serve al canale, la banda reale può essere maggiore.") else tr(" su un film del catalogo."),
                         style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
                     )
                 }
@@ -195,4 +197,4 @@ private fun NetCard(r: NetResult?, progress: NetTester.Progress?, error: String?
     }
 }
 
-private fun mbps(v: Double) = if (v >= 10) "${v.toInt()} Mbit/s" else String.format(Locale.ITALIAN, "%.1f Mbit/s", v)
+private fun mbps(v: Double) = if (v >= 10) "${v.toInt()} Mbit/s" else String.format(Lang.locale, "%.1f Mbit/s", v)

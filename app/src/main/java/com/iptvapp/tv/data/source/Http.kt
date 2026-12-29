@@ -12,6 +12,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.iptvapp.tv.i18n.tr
 
 /** Chiamata OkHttp annullabile: se il lavoro viene annullato, la connessione viene chiusa subito. */
 suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
@@ -29,7 +30,7 @@ suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
 suspend fun OkHttpClient.downloadTo(request: Request, dest: File, onBytes: (Long) -> Unit = {}) {
     val call = newCall(request)
     call.await().use { resp ->
-        if (!resp.isSuccessful) throw IOException("Il server ha risposto ${resp.code}")
+        if (!resp.isSuccessful) throw IOException(tr("Il server ha risposto {0}", resp.code))
         resp.body.byteStream().use { input ->
             dest.outputStream().buffered().use { out ->
                 val buf = ByteArray(64 * 1024)

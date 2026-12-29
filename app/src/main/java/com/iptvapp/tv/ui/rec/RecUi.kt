@@ -64,12 +64,15 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.i18n.Lang
+import com.iptvapp.tv.i18n.perLang
 
-private val dayFmt = SimpleDateFormat("EEE d MMM", Locale.ITALIAN)
-private val timeFmt = SimpleDateFormat("HH:mm", Locale.ITALIAN)
+private val dayFmt by perLang { SimpleDateFormat("EEE d MMM", Lang.locale) }
+private val timeFmt by perLang { SimpleDateFormat("HH:mm", Lang.locale) }
 private fun hhmm(t: Long) = timeFmt.format(Date(t))
-private fun day(t: Long) = dayFmt.format(Date(t)).replaceFirstChar { it.titlecase(Locale.ITALIAN) }
-private fun mb(b: Long) = if (b >= 1_073_741_824L) String.format(Locale.ITALIAN, "%.1f GB", b / 1_073_741_824.0) else "${b / 1_048_576} MB"
+private fun day(t: Long) = dayFmt.format(Date(t)).replaceFirstChar { it.titlecase(Lang.locale) }
+private fun mb(b: Long) = if (b >= 1_073_741_824L) String.format(Lang.locale, "%.1f GB", b / 1_073_741_824.0) else "${b / 1_048_576} MB"
 
 /**
  * Prima di aprire un flusso del provider: se le registrazioni in corso occupano tutte le connessioni,
@@ -86,11 +89,10 @@ fun StreamGuard(onCancel: () -> Unit, content: @Composable () -> Unit) {
         var chosen by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxSize().background(Color.Black))
         ActionDialog(
-            "Stai registrando",
-            "${busy.joinToString { "${it.title} (${it.channelName})" }}. L'abbonamento permette ${app.settingsState.value.recConnections} " +
-                "${if (app.settingsState.value.recConnections == 1) "flusso" else "flussi"} alla volta: per guardare va fermata la registrazione (quanto registrato resta).",
+            tr("Stai registrando"),
+            tr("{0}. L'abbonamento permette {1} {2} alla volta: per guardare va fermata la registrazione (quanto registrato resta).", busy.joinToString { "${it.title} (${it.channelName})" }, app.settingsState.value.recConnections, if (app.settingsState.value.recConnections == 1) tr("flusso") else tr("flussi")),
             listOf(
-                DialogAction("Ferma la registrazione e guarda", Icons.Rounded.Stop) {
+                DialogAction(tr("Ferma la registrazione e guarda"), Icons.Rounded.Stop) {
                     chosen = true
                     rec.stopAll()
                     // Si aspetta che la connessione si liberi, poi parte il video.
@@ -100,7 +102,7 @@ fun StreamGuard(onCancel: () -> Unit, content: @Composable () -> Unit) {
                         allowed = true
                     }
                 },
-                DialogAction("Annulla", null) {},
+                DialogAction(tr("Annulla"), null) {},
             ),
             onDismiss = { if (!chosen) onCancel() },
             focusIndex = 1,
@@ -131,12 +133,11 @@ fun RecStartPrompt(closePlayer: () -> Unit) {
     }
     val left = ((p.deadline - now) / 1000).coerceAtLeast(0)
     ActionDialog(
-        "Sta per iniziare una registrazione",
-        "${p.rec.title} su ${p.rec.channelName}${if (p.rec.type == RecType.SCHEDULED) ", alle ${hhmm(p.rec.start)}" else ""}. Le connessioni dell'abbonamento non bastano per registrare e guardare insieme. " +
-            "Fra $left s la visione si interrompe e parte la registrazione.",
+        tr("Sta per iniziare una registrazione"),
+        tr("{0} su {1}{2}. Le connessioni dell'abbonamento non bastano per registrare e guardare insieme. Fra {3} s la visione si interrompe e parte la registrazione.", p.rec.title, p.rec.channelName, if (p.rec.type == RecType.SCHEDULED) tr(", alle {0}", hhmm(p.rec.start)) else "", left),
         listOf(
-            DialogAction("Registra (chiude il video)", Icons.Rounded.FiberManualRecord) { closePlayer(); p.answer.complete(true) },
-            DialogAction("Continua a guardare (salta la registrazione)", null) { p.answer.complete(false) },
+            DialogAction(tr("Registra (chiude il video)"), Icons.Rounded.FiberManualRecord) { closePlayer(); p.answer.complete(true) },
+            DialogAction(tr("Continua a guardare (salta la registrazione)"), null) { p.answer.complete(false) },
         ),
         onDismiss = { p.answer.complete(false) },
     )
@@ -150,13 +151,13 @@ fun recActions(app: com.iptvapp.tv.IptvApp, ch: ChannelEntity, p: ChannelProgram
     val series = rec.seriesFor(ch.id, p.title)
     return buildList {
         when {
-            scheduled?.status == RecStatus.RECORDING -> add(DialogAction("Ferma la registrazione", Icons.Rounded.Stop) { run { rec.cancel(scheduled.id); "Registrazione fermata: quanto registrato è sulla share" } })
-            scheduled != null -> add(DialogAction("Annulla la registrazione", Icons.Rounded.Delete) { run { rec.cancel(scheduled.id); "Registrazione annullata" } })
-            p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> add(DialogAction("Scarica sulla share", Icons.Rounded.FiberManualRecord) { run { rec.download(ch, p) } })
-            p.stop > now -> add(DialogAction(if (p.start <= now) "Registra da adesso" else "Registra", Icons.Rounded.FiberManualRecord) { run { rec.schedule(ch, p) } })
+            scheduled?.status == RecStatus.RECORDING -> add(DialogAction(tr("Ferma la registrazione"), Icons.Rounded.Stop) { run { rec.cancel(scheduled.id); tr("Registrazione fermata: quanto registrato è sulla share") } })
+            scheduled != null -> add(DialogAction(tr("Annulla la registrazione"), Icons.Rounded.Delete) { run { rec.cancel(scheduled.id); tr("Registrazione annullata") } })
+            p.stop <= now && Catchup.isAvailable(ch, p.start, now) -> add(DialogAction(tr("Scarica sulla share"), Icons.Rounded.FiberManualRecord) { run { rec.download(ch, p) } })
+            p.stop > now -> add(DialogAction(if (p.start <= now) tr("Registra da adesso") else tr("Registra"), Icons.Rounded.FiberManualRecord) { run { rec.schedule(ch, p) } })
         }
-        if (series != null) add(DialogAction("Non registrare più tutti gli episodi", Icons.Rounded.Delete) { run { rec.removeSeries(series.id); "Non registrerò più ${series.title}" } })
-        else add(DialogAction("Registra tutti gli episodi", Icons.Rounded.FiberManualRecord) { run { rec.addSeries(ch, p) } })
+        if (series != null) add(DialogAction(tr("Non registrare più tutti gli episodi"), Icons.Rounded.Delete) { run { rec.removeSeries(series.id); tr("Non registrerò più {0}", series.title) } })
+        else add(DialogAction(tr("Registra tutti gli episodi"), Icons.Rounded.FiberManualRecord) { run { rec.addSeries(ch, p) } })
     }
 }
 
@@ -205,66 +206,64 @@ fun RecordingsContent(onPlay: (String) -> Unit, modifier: Modifier = Modifier) {
         item(key = "head") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PillButton("Flussi contemporanei: ${s.recConnections}", null, focusRequester = headFocus, onClick = {
+                    PillButton(tr("Flussi contemporanei: {0}", s.recConnections), null, focusRequester = headFocus, onClick = {
                         scope.launch { app.settings.setRecConnections(s.recConnections % 4 + 1) }
                     })
-                    PillButton("Margini: ${s.recBefore} min prima, ${s.recAfter} dopo", null, onClick = {
+                    PillButton(tr("Margini: {0} min prima, {1} dopo", s.recBefore, s.recAfter), null, onClick = {
                         val i = MARGINS.indexOf(s.recBefore to s.recAfter)
                         val (b, a) = MARGINS[(i + 1) % MARGINS.size]
                         scope.launch { app.settings.setRecMargins(b, a) }
                     })
                 }
                 if (onDrive) Column(Modifier.fillMaxWidth().background(AppColors.Surface, AppShapes.CardLarge).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Registrazioni non attive con Google Drive", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Registrazioni non attive con Google Drive"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Questa TV si allinea con Google Drive, che non è adatto ai video registrati. Per registrare serve una cartella sul NAS o su un computer di casa: " +
-                            "collegala in Impostazioni › Condivisione, prenderà il posto di Drive.",
+                        tr("Questa TV si allinea con Google Drive, che non è adatto ai video registrati. Per registrare serve una cartella sul NAS o su un computer di casa: collegala in Impostazioni › Condivisione, prenderà il posto di Drive."),
                         style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
                     )
                 } else Text(
-                    if (share?.active == true) "Si registra dalla Guida TV (OK su un programma futuro, o tieni premuto OK) e dalla diretta (OK › Registra). " +
-                        "I video vanno nella cartella \"registrazioni\" della share e li vedono tutte le TV collegate. Flussi contemporanei: quanti ne permette l'abbonamento, contando anche la visione."
-                    else "Per registrare serve la share di rete: configurala in Impostazioni › Condivisione.",
+                    if (share?.active == true) tr("Si registra dalla Guida TV (OK su un programma futuro, o tieni premuto OK) e dalla diretta (OK › Registra). I video vanno nella cartella \"registrazioni\" della share e li vedono tutte le TV collegate. Flussi contemporanei: quanti ne permette l'abbonamento, contando anche la visione.")
+                    else tr("Per registrare serve la share di rete: configurala in Impostazioni › Condivisione."),
                     style = MaterialTheme.typography.bodySmall, color = AppColors.TextTertiary,
                 )
                 notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Primary) }
             }
         }
         if (running.isNotEmpty()) {
-            item(key = "h-run") { Header("In corso") }
+            item(key = "h-run") { Header(tr("In corso")) }
             items(running, key = { "r" + it.id }) { r ->
-                RecRow(r.title, r.channelName, r.logo, if (r.type == RecType.CATCHUP) "↓ Download dal catchup  ·  ${mb(r.bytes)}" else "● REC  ·  ${mb(r.bytes)}  ·  fino alle ${hhmm(r.stop + s.recAfter * 60_000L)}", live = true) { menu = RecMenu.Local(r) }
+                RecRow(r.title, r.channelName, r.logo, if (r.type == RecType.CATCHUP) tr("↓ Download dal catchup  ·  {0}", mb(r.bytes)) else tr("● REC  ·  {0}  ·  fino alle {1}", mb(r.bytes), hhmm(r.stop + s.recAfter * 60_000L)), live = true) { menu = RecMenu.Local(r) }
             }
         }
         if (pending.isNotEmpty()) {
-            item(key = "h-pend") { Header("In programma") }
+            item(key = "h-pend") { Header(tr("In programma")) }
             items(pending, key = { "p" + it.id }) { r ->
-                RecRow(r.title, r.channelName, r.logo, "${day(r.start)}  ${hhmm(r.start)} – ${hhmm(r.stop)}" + (r.message?.let { "  ·  $it" } ?: "") + (if (r.seriesId != null) "  ·  serie" else "")) { menu = RecMenu.Local(r) }
+                RecRow(r.title, r.channelName, r.logo, "${day(r.start)}  ${hhmm(r.start)} – ${hhmm(r.stop)}" + (r.message?.let { "  ·  $it" } ?: "") + (if (r.seriesId != null) tr("  ·  serie") else "")) { menu = RecMenu.Local(r) }
             }
         }
         if (state.series.isNotEmpty()) {
-            item(key = "h-ser") { Header("Tutti gli episodi") }
+            item(key = "h-ser") { Header(tr("Tutti gli episodi")) }
             items(state.series, key = { "s" + it.id }) { r ->
-                RecRow(r.title, r.channelName, r.logo, "Ogni passaggio su ${r.channelName}") { menu = RecMenu.Series(r.id, r.title) }
+                RecRow(r.title, r.channelName, r.logo, tr("Ogni passaggio su {0}", r.channelName)) { menu = RecMenu.Series(r.id, r.title) }
             }
         }
-        if (!onDrive) item(key = "h-saved") { Header("Registrate") }
+        if (!onDrive) item(key = "h-saved") { Header(tr("Registrate")) }
         when {
             onDrive -> Unit
-            library == null -> item(key = "load") { Text("Lettura dalla share…", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
-            saved.isEmpty() -> item(key = "none") { Text("Nessuna registrazione sulla share.", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
+            library == null -> item(key = "load") { Text(tr("Lettura dalla share…"), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
+            saved.isEmpty() -> item(key = "none") { Text(tr("Nessuna registrazione sulla share."), style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary) }
             else -> items(saved, key = { "f" + it.file }) { i ->
                 RecRow(
                     i.title, i.channelName, i.logo,
-                    "${day(i.start)}  ${hhmm(i.start)}  ·  ${mb(i.bytes)}" + (if (!i.complete) "  ·  incompleta" else "") + (i.message?.let { "  ·  $it" } ?: ""),
+                    "${day(i.start)}  ${hhmm(i.start)}  ·  ${mb(i.bytes)}" + (if (!i.complete) tr("  ·  incompleta") else "") + (i.message?.let { "  ·  $it" } ?: ""),
                     onLongClick = { menu = RecMenu.Saved(i) }, focusKey = "rec/" + i.file,
                 ) { onPlay(i.id) }
             }
         }
         if (failed.isNotEmpty()) {
-            item(key = "h-fail") { Header("Non riuscite") }
+            item(key = "h-fail") { Header(tr("Non riuscite")) }
             items(failed, key = { "x" + it.id }) { r ->
-                RecRow(r.title, r.channelName, r.logo, "${day(r.start)}  ${hhmm(r.start)}  ·  ${r.message ?: "errore"}") { menu = RecMenu.Local(r) }
+                RecRow(r.title, r.channelName, r.logo, "${day(r.start)}  ${hhmm(r.start)}  ·  ${r.message ?: tr("errore")}") { menu = RecMenu.Local(r) }
             }
         }
     }
@@ -276,11 +275,11 @@ fun RecordingsContent(onPlay: (String) -> Unit, modifier: Modifier = Modifier) {
                 r.title, "${r.channelName} · ${day(r.start)} ${hhmm(r.start)}",
                 listOf(
                     when (r.status) {
-                        RecStatus.RECORDING -> DialogAction("Ferma la registrazione", Icons.Rounded.Stop) { scope.launch { rec.cancel(r.id); notice = "Registrazione fermata: quanto registrato è sulla share" }; afterRemoval() }
-                        RecStatus.FAILED -> DialogAction("Togli dall'elenco", Icons.Rounded.Delete) { scope.launch { rec.cancel(r.id) }; afterRemoval() }
-                        else -> DialogAction("Annulla la registrazione", Icons.Rounded.Delete) { scope.launch { rec.cancel(r.id) }; afterRemoval() }
+                        RecStatus.RECORDING -> DialogAction(tr("Ferma la registrazione"), Icons.Rounded.Stop) { scope.launch { rec.cancel(r.id); notice = tr("Registrazione fermata: quanto registrato è sulla share") }; afterRemoval() }
+                        RecStatus.FAILED -> DialogAction(tr("Togli dall'elenco"), Icons.Rounded.Delete) { scope.launch { rec.cancel(r.id) }; afterRemoval() }
+                        else -> DialogAction(tr("Annulla la registrazione"), Icons.Rounded.Delete) { scope.launch { rec.cancel(r.id) }; afterRemoval() }
                     },
-                    DialogAction("Indietro", null) {},
+                    DialogAction(tr("Indietro"), null) {},
                 ),
                 onDismiss = { menu = null },
             )
@@ -288,19 +287,19 @@ fun RecordingsContent(onPlay: (String) -> Unit, modifier: Modifier = Modifier) {
         is RecMenu.Saved -> ActionDialog(
             m.i.title, "${m.i.channelName} · ${day(m.i.start)} ${hhmm(m.i.start)} · ${mb(m.i.bytes)}",
             listOf(
-                DialogAction("Guarda", Icons.Rounded.PlayArrow) { onPlay(m.i.id) },
-                DialogAction("Elimina dalla share", Icons.Rounded.Delete) {
-                    scope.launch { notice = runCatching { rec.deleteFromLibrary(m.i); "Registrazione eliminata" }.getOrElse { "Non eliminata: ${it.message}" } }
+                DialogAction(tr("Guarda"), Icons.Rounded.PlayArrow) { onPlay(m.i.id) },
+                DialogAction(tr("Elimina dalla share"), Icons.Rounded.Delete) {
+                    scope.launch { notice = runCatching { rec.deleteFromLibrary(m.i); tr("Registrazione eliminata") }.getOrElse { tr("Non eliminata: {0}", it.message) } }
                     afterRemoval()
                 },
             ),
             onDismiss = { menu = null },
         )
         is RecMenu.Series -> ActionDialog(
-            m.title, "Registrazione di tutti gli episodi",
+            m.title, tr("Registrazione di tutti gli episodi"),
             listOf(
-                DialogAction("Non registrare più", Icons.Rounded.Delete) { scope.launch { rec.removeSeries(m.id) }; afterRemoval() },
-                DialogAction("Indietro", null) {},
+                DialogAction(tr("Non registrare più"), Icons.Rounded.Delete) { scope.launch { rec.removeSeries(m.id) }; afterRemoval() },
+                DialogAction(tr("Indietro"), null) {},
             ),
             onDismiss = { menu = null },
         )

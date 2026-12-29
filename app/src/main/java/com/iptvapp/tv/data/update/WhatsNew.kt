@@ -4,6 +4,7 @@ import android.content.Context
 import com.iptvapp.tv.BuildConfig
 import com.iptvapp.tv.IptvApp
 import com.iptvapp.tv.data.diag.EventLog as Log
+import com.iptvapp.tv.i18n.Lang
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Request
 import java.io.IOException
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Novità della versione installata: dopo un aggiornamento la barra in alto le offre finché non si aprono, al massimo
@@ -24,6 +26,8 @@ class WhatsNew(private val app: IptvApp) {
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
 
+    /** Testo della release così com'è: si ripulisce nella lingua in uso. */
+    @Volatile private var body: String? = null
     private val _notes = MutableStateFlow<String?>(null)
     /** Note della versione installata, già pulite; null finché non si conoscono. */
     val notes: StateFlow<String?> = _notes
@@ -47,21 +51,24 @@ class WhatsNew(private val app: IptvApp) {
     /** Legge le note: già salvate, dall'ultimo controllo degli aggiornamenti, o da GitHub. Se non riesce riprova la volta dopo. */
     suspend fun load() = mutex.withLock {
         if (_notes.value != null) return@withLock
-        prefs.getString(KEY_NOTES, null)?.let { _notes.value = it; return@withLock }
+        prefs.getString(KEY_NOTES, null)?.let { show(it); return@withLock }
         try {
             val tag = "v${BuildConfig.VERSION_NAME}"
             val release = app.updater.cachedRelease()?.takeIf { it.tagName == tag } ?: withContext(Dispatchers.IO) {
                 val req = Request.Builder().url(BuildConfig.UPDATE_API.removeSuffix("latest") + "tags/$tag")
                     .header("Accept", "application/vnd.github+json").header("User-Agent", "TiVi/${BuildConfig.VERSION_NAME}").build()
                 app.http.newCall(req).execute().use { r ->
-                    if (!r.isSuccessful) throw IOException("GitHub ha risposto ${r.code}")
+                    if (!r.isSuccessful) throw IOException(tr("GitHub ha risposto {0}", r.code))
                     json.decodeFromString<Updater.Release>(r.body.string())
                 }
             }
-            val text = plainNotes(release.body.orEmpty())
-            if (text.isNotEmpty()) { prefs.edit().putString(KEY_NOTES, text).apply(); _notes.value = text }
+            val text = release.body.orEmpty()
+            if (plainNotes(text).isNotEmpty()) { prefs.edit().putString(KEY_NOTES, text).apply(); show(text) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "Novità non scaricate: ${e.message}") }
     }
+
+    private fun show(md: String) { body = md; _notes.value = plainNotes(md) }
+    fun languageChanged() { body?.let(::show) }
 
     fun markSeen() { prefs.edit().putLong(KEY_SINCE, 0).apply(); _offer.value = false }
 
@@ -76,9 +83,18 @@ class WhatsNew(private val app: IptvApp) {
         internal fun isUpdate(code: Int, seen: Int, replaced: Boolean) = if (seen == 0) replaced else code > seen
         internal fun offered(since: Long, now: Long) = since > 0 && now - since in 0 until OFFER_MS
 
-        /** Note della release in testo semplice: senza Markdown e senza la parte sull'installazione dal computer. */
-        fun plainNotes(md: String): String =
-            md.replace("\r", "").substringBefore("**Installazione").lineSequence().map { it.trim() }
+        private val ENGLISH = Regex("(?m)^#+ .*English.*$")
+
+        /**
+         * Note della release in testo semplice: senza Markdown e senza la parte sull'installazione dal computer.
+         * Prima ci sono quelle in italiano, poi, sotto un titolo con «English», quelle in inglese. La parte
+         * «Installazione» sta fra le due: le versioni fino alla 0.8 si fermano lì e mostrano solo l'italiano.
+         */
+        fun plainNotes(md: String, english: Boolean = Lang.code != Lang.IT): String =
+            md.replace("\r", "").let { t ->
+                val e = ENGLISH.find(t)
+                if (e == null) t else if (english) t.substring(e.range.last + 1) else t.substring(0, e.range.first)
+            }.substringBefore("**Installazione").substringBefore("**Installation").lineSequence().map { it.trim() }
                 .filterNot { it.startsWith("```") || it.equals("**Novità**", ignoreCase = true) }
                 .map {
                     it.replace(Regex("^#+\\s*"), "").replace(Regex("^[-*]\\s+"), "•  ").replace("**", "").replace("`", "")

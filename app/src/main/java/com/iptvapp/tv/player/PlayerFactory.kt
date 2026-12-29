@@ -105,6 +105,7 @@ object PlayerFactory {
     /** Senza lingue preferite restano solo i sottotitoli forzati o predefiniti del flusso. */
     private fun textLanguages(pref: String) = when (pref) {
         "off" -> emptyArray()
+        "en" -> arrayOf("en", "eng")
         "it_en" -> arrayOf("it", "ita", "en", "eng")
         else -> arrayOf("it", "ita")
     }

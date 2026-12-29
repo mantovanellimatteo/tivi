@@ -15,13 +15,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import com.iptvapp.tv.i18n.tr
 
 /**
  * Accesso a una cartella su share SMB (NAS, Windows, Samba). Ogni operazione apre e chiude
  * la connessione: la sincronizzazione è rara e così non restano sessioni appese se la rete cade.
  */
 class SmbStore(private val cfg: ShareConfig) {
-    private val loc = cfg.location ?: throw IOException("Percorso della share non valido")
+    private val loc = cfg.location ?: throw IOException(tr("Percorso della share non valido"))
 
     /** Esegue [block] dentro la cartella dell'app (creata se manca). I percorsi sono relativi a quella cartella. */
     suspend fun <T> use(block: Folder.() -> T): T = withContext(Dispatchers.IO) { blocking(block) }
@@ -32,11 +33,11 @@ class SmbStore(private val cfg: ShareConfig) {
     } catch (e: SMBApiException) {
         throw IOException(describe(e.status), e)
     } catch (e: java.net.UnknownHostException) {
-        throw IOException("NAS \"${loc.host}\" non trovato in rete", e)
+        throw IOException(tr("NAS \"{0}\" non trovato in rete", loc.host), e)
     } catch (e: java.net.ConnectException) {
-        throw IOException("Il NAS \"${loc.host}\" non risponde (porta ${loc.port})", e)
+        throw IOException(tr("Il NAS \"{0}\" non risponde (porta {1})", loc.host, loc.port), e)
     } catch (e: java.net.SocketTimeoutException) {
-        throw IOException("Il NAS \"${loc.host}\" non risponde", e)
+        throw IOException(tr("Il NAS \"{0}\" non risponde", loc.host), e)
     }
 
     /** Connessione aperta sulla cartella dell'app: va chiusa da chi la apre. */
@@ -60,7 +61,7 @@ class SmbStore(private val cfg: ShareConfig) {
             val auth = if (user.isEmpty()) AuthenticationContext.guest()
             else AuthenticationContext(name, cfg.password.toCharArray(), domain)
             val session = conn.authenticate(auth).also { opened += it }
-            val share = session.connectShare(loc.share) as? DiskShare ?: throw IOException("\"${loc.share}\" non è una cartella condivisa")
+            val share = session.connectShare(loc.share) as? DiskShare ?: throw IOException(tr("\"{0}\" non è una cartella condivisa", loc.share))
             opened += share
             return Opened(opened, Folder(share, loc.folder.replace('/', '\\')).apply { ensure("") })
         } catch (e: Throwable) {
@@ -99,7 +100,7 @@ class SmbStore(private val cfg: ShareConfig) {
             // Si legge esattamente la dimensione del file: non si dipende da come il server segnala la fine.
             return share.openFile(p, setOf(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null).use { f ->
                 val size = f.fileInformation.standardInformation.endOfFile
-                if (size > MAX_FILE) throw IOException("File troppo grande sulla share: $rel")
+                if (size > MAX_FILE) throw IOException(tr("File troppo grande sulla share: {0}", rel))
                 val buf = ByteArray(size.toInt())
                 var off = 0
                 while (off < buf.size) {
@@ -185,12 +186,12 @@ class SmbStore(private val cfg: ShareConfig) {
         private val MISSING = setOf(NtStatus.STATUS_NO_SUCH_FILE, NtStatus.STATUS_OBJECT_NAME_NOT_FOUND, NtStatus.STATUS_OBJECT_PATH_NOT_FOUND)
 
         fun describe(status: NtStatus?): String = when (status) {
-            NtStatus.STATUS_LOGON_FAILURE -> "Utente o password non validi"
-            NtStatus.STATUS_ACCESS_DENIED -> "Accesso negato: l'utente non ha i permessi sulla cartella"
-            NtStatus.STATUS_BAD_NETWORK_NAME -> "Cartella condivisa non trovata sul NAS"
-            NtStatus.STATUS_ACCOUNT_DISABLED -> "Account non abilitato sul NAS"
-            NtStatus.STATUS_DISK_FULL -> "Spazio esaurito sulla share"
-            else -> "Errore della share (${status ?: "sconosciuto"})"
+            NtStatus.STATUS_LOGON_FAILURE -> tr("Utente o password non validi")
+            NtStatus.STATUS_ACCESS_DENIED -> tr("Accesso negato: l'utente non ha i permessi sulla cartella")
+            NtStatus.STATUS_BAD_NETWORK_NAME -> tr("Cartella condivisa non trovata sul NAS")
+            NtStatus.STATUS_ACCOUNT_DISABLED -> tr("Account non abilitato sul NAS")
+            NtStatus.STATUS_DISK_FULL -> tr("Spazio esaurito sulla share")
+            else -> tr("Errore della share ({0})", status ?: tr("sconosciuto"))
         }
     }
 }
