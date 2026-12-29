@@ -39,6 +39,7 @@ import coil3.request.ImageRequest
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.LocalPalette
 import com.iptvapp.tv.ui.theme.Spacing
+import com.iptvapp.tv.i18n.Lang
 import com.iptvapp.tv.i18n.tr
 
 data class HeroInfo(
@@ -95,7 +96,7 @@ fun MetaLine(rating: Float?, parts: List<String>, modifier: Modifier = Modifier)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (rating != null && rating > 0f) {
             Icon(Icons.Rounded.Star, null, tint = AppColors.Rating, modifier = Modifier.size(16.dp))
-            Text("%.1f".format(rating), style = MaterialTheme.typography.titleSmall)
+            Text("%.1f".format(Lang.locale, rating), style = MaterialTheme.typography.titleSmall)
         }
         if (parts.isNotEmpty()) {
             Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.titleSmall, color = AppColors.TextSecondary, maxLines = 1)

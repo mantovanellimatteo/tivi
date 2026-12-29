@@ -274,7 +274,7 @@ private fun Ratings(tmdb: Float?, imdb: String?, rt: String?, certification: Str
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Star, null, tint = AppColors.Rating, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("%.1f".format(tmdb), style = MaterialTheme.typography.titleMedium)
+                Text("%.1f".format(Lang.locale, tmdb), style = MaterialTheme.typography.titleMedium)
             }
         }
         imdb?.let { Badge("IMDb", it, Color(0xFFF5C518), Color.Black) }
