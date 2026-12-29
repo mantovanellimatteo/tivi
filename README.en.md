@@ -1,0 +1,141 @@
+<p align="center"><a href="README.md">🇮🇹 Italiano</a> &nbsp;·&nbsp; <b>🇬🇧 English</b></p>
+
+<p align="center">
+  <img src="docs/readme/copertina.webp" width="100%" alt="TiVì: your IPTV, as beautiful as real TV. Live channels, guide, films and series in one app for Google TV and Android TV">
+</p>
+
+<p align="center"><b>The IPTV app for Google TV and Android TV, in English and Italian.</b><br>You bring your M3U or Xtream Codes playlist, TiVì does the rest.</p>
+
+<p align="center"><a href="../../releases/latest"><b>Download the APK</b></a> · <a href="#installing">Installing</a> · <a href="#news">What's new</a> · <a href="https://github.com/mantovanellimatteo/tivi/releases">Beta versions</a></p>
+
+<p align="center">📖 <a href="docs/en/guide.md"><b>Guide</b></a> · <a href="docs/en/troubleshooting.md">Troubleshooting</a> · 🌐 <a href="https://www.mantovanelli.org/tivi/">TiVì's page</a> · <a href="https://www.mantovanelli.org/tivi/privacy.html">Privacy</a></p>
+
+> [!NOTE]
+> **The English interface is in the beta versions.** The stable version is still in Italian only. Pictures and screenshots on this page show the Italian interface.
+
+**3.2 MB · Seven themes · Android 7.1 and up · No ads, no account · Passwords encrypted with AES-256 on your share**
+
+---
+
+## <img src="docs/readme/i-perche.webp" width="30" align="top" alt=""> Why TiVì
+
+<img src="docs/readme/film-e-serie.webp" width="100%" alt="Films and series: plots, ratings, cast and trailers, and picking up where you left off">
+
+- **For you, really**: continue watching (the next episode too), a title picked for you, your channels, new episodes of the series you follow and “Because you watched…”.
+- **Films and series** with pages from TMDB, a **Watchlist**, and seasons and episodes one ▼ away in the player.
+
+<img src="docs/readme/live-tv.webp" width="100%" alt="Live TV and guide: changing channel, guide with live preview and programmes that have already aired">
+
+- **Live TV** with quick zapping and panels. On opening, the last channel you watched resumes, like turning on a TV.
+- **TV guide** as a grid, with live preview and group tabs, and **Catchup** to watch past programmes.
+- **Reminders** when a programme is about to start, and **recordings**: from live TV, scheduled (even with the TV on standby) or of a whole series.
+
+<img src="docs/readme/piu-tv.webp" width="100%" alt="On all your TVs: settings, favourites and watch progress in sync through a folder on your NAS">
+
+- **Sync between TVs** through a shared folder (SMB) on your NAS: settings, watch progress and recordings, with playlists and keys encrypted.
+- **Shared playlist and guide**: one TV downloads them, the others copy them from there.
+- **Google Drive, if you don't have a NAS** (in the **beta version**): settings, playlists, favourites and watch progress move from one TV to another with the same Google account, encrypted. It's an alternative to the share and doesn't allow recordings.
+
+<img src="docs/readme/temi.webp" width="100%" alt="Seven themes, including Glass and Christmas with snow">
+
+- **Seven themes**, including **Glass**, with transparent menus and the screen blurred behind them, and **Christmas**, with a light snowfall.
+
+---
+
+## <img src="docs/readme/i-launcher.webp" width="30" align="top" alt=""> TiVì Launcher
+
+<a href="https://github.com/mantovanellimatteo/tivi-launcher"><img src="docs/readme/launcher.webp" width="100%" alt="TiVì and TiVì Launcher: two apps, one experience. The TV's home screen with your channels, the same theme and the same settings"></a>
+
+**Two apps, one experience.** [**TiVì Launcher**](https://github.com/mantovanellimatteo/tivi-launcher), available with the **beta version**, is the TV home screen that works hand in hand with TiVì.
+
+- **Your channels as soon as you turn on**: the home screen has your TiVì favourites with what's on now. **OK** and you're on the channel.
+- **One theme**: change it in either app and the other follows.
+- **Set up once**: the launcher uses the share already connected in TiVì, and its settings reach every TV in the house. Passwords stay in TiVì.
+- **Screensaver** with time, weather and TiVì's latest additions.
+
+**How to get it**: in **Settings › About** turn on **Receive beta versions** (in Italian: **Impostazioni › Informazioni › Ricevi le versioni beta**) and update TiVì. **Install TiVì Launcher** appears on the same page: it installs from there and takes everything from TiVì, with nothing to set up. It needs Android 8 or later.
+
+---
+
+## <img src="docs/readme/i-funzioni.webp" width="30" align="top" alt=""> And there's more
+
+| Feature | What it does |
+|---|---|
+| 🔎 **Search** | Channels, films, series and programmes for the coming days, with recent searches |
+| 📱 **Type from your phone** | The TV shows a QR: enter URLs and passwords on a web page |
+| ⭐ **Channels and groups** | Hide, reorder and pick favourites, even on the fly from the player |
+| 📶 **Connection test** | A grade from A to F, and a buffer that adapts to your network |
+| 🌙 **Screensaver and timer** | Latest additions, clock and weather; with HDMI-CEC it turns the television off too |
+| 🎓 **Illustrated tutorial** | Explains keys and features at first launch, and what's new after updates |
+| 🔒 **Adult content** | Hidden by default, can be shown from the settings |
+| 🌍 **English and Italian** | In the **beta version**: choose in Settings › Appearance |
+| 👆 **Phones and tablets** | In landscape, with touch controls |
+
+<details>
+<summary><b>See the screens</b></summary>
+
+<p>
+  <img src="docs/screenshots/per-te-4.jpg" width="49%" alt="For you">
+  <img src="docs/screenshots/live-tv-4.jpg" width="49%" alt="Live TV">
+  <img src="docs/screenshots/guida-tv.jpg" width="49%" alt="TV guide">
+  <img src="docs/screenshots/film-4.jpg" width="49%" alt="Films">
+  <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="A film's page">
+  <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Search">
+  <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Settings: channels and groups">
+  <img src="docs/screenshots/natale-film.jpg" width="49%" alt="Films, with the Christmas theme">
+</p>
+
+</details>
+
+---
+
+<a id="installing"></a>
+
+## <img src="docs/readme/i-installa.webp" width="30" align="top" alt=""> Installing
+
+The ready-made APK is on the [Releases](https://github.com/mantovanellimatteo/tivi/releases) page. For the English interface, pick the latest version marked *Pre-release*. You need a TV with developer options turned on (USB or wireless debugging):
+
+```bash
+adb connect <TV-IP>:<PORT>
+adb install -r TiVi-<version>.apk
+```
+
+**Updates**: the app checks GitHub for new versions by itself. When there is one, a notice and an arrow appear at the top right; download and install it in **Settings › About** (the first time, Android asks you to allow TiVì to install apps). There you can also choose to receive **beta versions**, with features still being tested.
+
+To build it yourself: [Building and releasing](docs/en/building.md).
+
+---
+
+## <img src="docs/readme/i-avvio.webp" width="30" align="top" alt=""> First launch
+
+A guided setup asks for the TV's name, your **playlist** (an M3U link, or an Xtream server, username and password) and, if you like, the folder to keep several TVs in sync, posters, theme and weather. Then a short illustrated tutorial starts.
+
+Every step is explained in the [guide](docs/en/guide.md#first-launch), and everything can be changed later in Settings.
+
+The app contains no personal data: playlists, keys and share are entered in the settings and stay on the TV (or on your share).
+
+---
+
+<a id="news"></a>
+
+## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> What's new
+
+### 0.9b1 (beta, being tested)
+# 🌍 TIVÌ NOW SPEAKS ENGLISH
+**CHOOSE THE LANGUAGE IN SETTINGS › APPEARANCE** (in Italian: Impostazioni › Aspetto). Menus, tutorial, first setup and phone pages are in Italian and English.
+
+- **NEW INSTALLATIONS FOLLOW THE TV'S LANGUAGE**: Italian if the TV is in Italian, English otherwise. If you update, TiVì stays in Italian until you choose.
+- **Each TV has its own language**: changing it in one room doesn't change it in the others.
+- **Plots, genres and trailers** follow the language you choose. Channel and programme names stay as they are in your playlist.
+- **English subtitles** can now be chosen in Settings › Playback.
+- **“WHAT'S NEW” BUTTON**: after an update it appears at the top right and opens these notes. It goes away once you've read them, and you can find them again in Settings › About.
+- **TOWARDS 1.0**: this is the dress rehearsal. If something isn't working, send a report from Settings › About › Diagnostics.
+
+The notes for each version are in the [Releases](https://github.com/mantovanellimatteo/tivi/releases). The full history up to now is in the [CHANGELOG](CHANGELOG.md), in Italian.
+
+## Documentation
+
+- 📖 [**Guide**](docs/en/guide.md): every section of the app, from the playlist to recordings
+- 🛠️ [**Troubleshooting**](docs/en/troubleshooting.md): channels that don't play, TVs out of sync, how to ask for help
+- 🔄 [**How sync works**](docs/en/sync.md): files, encryption and rules
+- 👩‍💻 [**Building and releasing**](docs/en/building.md): requirements, keys, tests and releases

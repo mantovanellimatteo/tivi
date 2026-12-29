@@ -1,3 +1,5 @@
+<p align="right"><b>🇮🇹 Italiano</b> · <a href="en/sync.md">🇬🇧 English</a></p>
+
 # Come funziona la sincronizzazione
 
 Le TV non si parlano mai direttamente e non c'è un server di TiVì: si scambiano file in una cartella comune, su una share SMB o su Google Drive **(beta)**. Il codice è in [`data/sync`](../app/src/main/java/com/iptvapp/tv/data/sync).

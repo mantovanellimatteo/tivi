@@ -1,3 +1,5 @@
+<p align="right"><b>🇮🇹 Italiano</b> · <a href="en/README.md">🇬🇧 English</a></p>
+
 # Documentazione di TiVì
 
 **Per chi usa l'app**
