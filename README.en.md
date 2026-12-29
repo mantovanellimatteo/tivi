@@ -8,7 +8,7 @@
 
 <p align="center"><a href="../../releases/latest"><b>Download the APK</b></a> · <a href="#installing">Installing</a> · <a href="#news">What's new</a> · <a href="https://github.com/mantovanellimatteo/tivi/releases">Beta versions</a></p>
 
-<p align="center">📖 <a href="docs/en/guide.md"><b>Guide</b></a> · <a href="docs/en/troubleshooting.md">Troubleshooting</a> · 🌐 <a href="https://www.mantovanelli.org/tivi/">TiVì's page</a> · <a href="https://www.mantovanelli.org/tivi/privacy.html">Privacy</a></p>
+<p align="center">📖 <a href="docs/en/guide.md"><b>Guide</b></a> · <a href="docs/en/troubleshooting.md">Troubleshooting</a> · 🌐 <a href="https://www.mantovanelli.org/tivi/en/">TiVì's page</a> · <a href="https://www.mantovanelli.org/tivi/en/privacy.html">Privacy</a></p>
 
 > [!NOTE]
 > **The English interface is in the beta versions.** The stable version is still in Italian only. Pictures and screenshots on this page show the Italian interface.

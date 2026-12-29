@@ -61,7 +61,7 @@ You granted the permission to turn off the TV. Remove it from **Settings › Sta
 **From the TV (beta)**: open **Settings › About › Diagnostics**, press “Send report” and choose what isn't working. The report is emailed to TiVì's developer, and the TV shows a 4-character code to give to whoever is helping you.
 
 - It's only sent if you confirm.
-- It also contains recently watched titles, including those from the other connected TVs. Passwords, keys and the addresses of playlist and NAS are removed: see the [privacy notice](https://www.mantovanelli.org/tivi/privacy.html#diagnostica).
+- It also contains recently watched titles, including those from the other connected TVs. Passwords, keys and the addresses of playlist and NAS are removed: see the [privacy notice](https://www.mantovanelli.org/tivi/en/privacy.html#diagnostica).
 - “Open on your phone” shows the report without sending it.
 
 **On GitHub**: open an [issue](https://github.com/mantovanellimatteo/tivi/issues), in Italian or English, with your TiVì version, TV model and what you were doing. **Issues are public: don't paste playlist links, passwords or the diagnostics report.** The 4-character code is fine.
