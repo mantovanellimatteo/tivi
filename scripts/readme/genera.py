@@ -2,7 +2,8 @@
 """Genera le immagini del README (docs/readme) dalle schermate in docs/screenshots e scripts/readme/schermate.
 
 Le schermate vere vengono montate in 3D con HTML e CSS e fotografate da Chrome senza finestra.
-Servono Google Chrome e cwebp (brew install webp).  Uso: python3 scripts/readme/genera.py [nome ...]
+Servono Google Chrome e cwebp (brew install webp).  Uso: python3 scripts/readme/genera.py [--en] [nome ...]
+Con --en i testi sono in inglese e le immagini vanno in docs/readme/en (le schermate restano quelle).
 Prima di aggiungere una schermata: niente dati personali, loghi dei canali sfocati.
 """
 import pathlib
@@ -188,8 +189,57 @@ IMMAGINI = {
 }
 
 
-def crea(nome):
+# ---- Inglese: gli stessi disegni con i testi sostituiti ----
+
+INGLESE = {
+    "copertina": [("La tua IPTV, bella<br>come una vera TV.", "Your IPTV, as good<br>as real TV."),
+                  ("Dirette, guida, film e serie in un'unica app per Google TV e Android TV. Tutta in italiano.",
+                   "Live channels, guide, films and series in one app for Google TV and Android TV. In English and Italian.")],
+    "numeri": [("3,2 MB", "3.2 MB"), ("Leggera anche<br>sui Chromecast", "Light, even<br>on a Chromecast"), ("7 temi", "7 themes"),
+               ("Dal Vetro al Natale<br>con la neve", "From Glass to<br>a snowy Christmas"), ("TV, telefoni<br>e tablet", "TVs, phones<br>and tablets"),
+               ("0 pubblicità", "0 ads"), ("Nessun account,<br>nessun tracciamento", "No account,<br>no tracking"),
+               ("Password cifrate<br>sulla tua share", "Passwords encrypted<br>on your share")],
+    "film-e-serie": [("Film e serie TV", "Films and series"), ("Il catalogo<br>prende vita.", "The catalogue<br>comes alive."),
+                     ("Trame, voti, cast e trailer. Riprendi da dove eri rimasto, con il prossimo episodio già pronto.",
+                      "Plots, ratings, cast and trailers. Pick up where you left off, with the next episode ready."),
+                     ("Continua a guardare", "Continue watching"), ("Da guardare", "Watchlist"), ("Per te", "For you")],
+    "live-tv": [("Live TV e guida", "Live TV and guide"), ("Dal telecomando,<br>come sempre.", "From the remote,<br>as always."),
+                ("Cambi canale al volo, sfogli la guida con l'anteprima in diretta e rivedi i programmi già andati in onda.",
+                 "Change channel on the fly, browse the guide with a live preview and watch programmes that have already aired."),
+                ("Guida TV", "TV guide"), ("Avvisi", "Reminders"), ("Registrazioni", "Recordings")],
+    "piu-tv": [("Su tutte le tue TV", "On all your TVs"), ("Inizi in salotto,<br>finisci in camera.", "Start in one room,<br>finish in another."),
+               ("Una cartella sul tuo NAS tiene allineate le TV: impostazioni, preferiti, punti di visione e registrazioni.",
+                "A folder on your NAS keeps your TVs in sync: settings, favourites, watch progress and recordings."),
+               ("Share di rete", "Network share"), ("Dati cifrati", "Encrypted data"), ("Niente cloud", "No cloud")],
+    "launcher": [("Due app,<br>un'unica esperienza.", "Two apps,<br>one experience."),
+                 ("La schermata Home della TV che lavora in simbiosi con TiVì: i tuoi canali, lo stesso tema, le stesse impostazioni.",
+                  "The TV home screen that works hand in hand with TiVì: your channels, the same theme, the same settings."),
+                 ("In versione beta", "In beta"), ("Si installa da TiVì", "Installs from TiVì"), ("Niente da configurare", "Nothing to set up")],
+    "temi": [("Sette temi", "Seven themes"), ("Cambia abito<br>alla tua TV.", "Give your TV<br>a new look."),
+             ("Pannelli di vetro, tinte scure, un tema chiaro e, a dicembre, verde, rosso e oro con una leggera nevicata.",
+              "Glass panels, dark shades, a light theme and, in December, green, red and gold with a light snowfall."),
+             (">Vetro<", ">Glass<"), (">Natale<", ">Christmas<"), (">Viola<", ">Violet<"), (">Mattone<", ">Brick<")],
+    "p-scarica": [("Scarica l'APK", "Download the APK")],
+    "p-installa": [("Come si installa", "Installing")],
+    "p-novita": [("Novità", "What's new")],
+    "p-beta": [("Versioni beta", "Beta versions")],
+}
+LARGHI_EN = {"p-scarica": 275, "p-installa": 170, "p-novita": 185}
+
+
+def in_inglese(nome):
     larga, alta, corpo = IMMAGINI[nome]()
+    for da, a in INGLESE[nome]:
+        assert da in corpo, (nome, da)
+        corpo = corpo.replace(da, a)
+    if nome in LARGHI_EN:
+        corpo, larga = corpo.replace(f"width:{larga}px", f"width:{LARGHI_EN[nome]}px"), LARGHI_EN[nome]
+    return larga, alta, corpo
+
+
+def crea(nome, inglese=False):
+    larga, alta, corpo = in_inglese(nome) if inglese else IMMAGINI[nome]()
+    uscita = USCITA / "en" if inglese else USCITA
     k = 2 if alta < 100 else 1.5
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         t = pathlib.Path(t)
@@ -198,12 +248,14 @@ def crea(nome):
                         f"--force-device-scale-factor={k}", "--default-background-color=00000000", f"--window-size={max(larga, 600)},{alta + 150}",
                         "--virtual-time-budget=3000", f"--screenshot={t}/p.png", (t / "p.html").as_uri()], check=True, capture_output=True, timeout=60)
         subprocess.run(["cwebp", "-quiet", "-q", "88", "-m", "6", "-crop", "0", "0", str(int(larga * k)), str(int(alta * k)),
-                        t / "p.png", "-o", USCITA / f"{nome}.webp"], check=True)
-    return f"{nome}: {(USCITA / f'{nome}.webp').stat().st_size // 1024} kB"
+                        t / "p.png", "-o", uscita / f"{nome}.webp"], check=True)
+    return f"{nome}: {(uscita / f'{nome}.webp').stat().st_size // 1024} kB"
 
 
 if __name__ == "__main__":
-    USCITA.mkdir(parents=True, exist_ok=True)
+    inglese = "--en" in sys.argv
+    nomi = [a for a in sys.argv[1:] if a != "--en"] or (INGLESE if inglese else IMMAGINI)
+    (USCITA / "en" if inglese else USCITA).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as ex:
-        for riga in ex.map(crea, sys.argv[1:] or IMMAGINI):
+        for riga in ex.map(lambda n: crea(n, inglese), nomi):
             print(riga)
