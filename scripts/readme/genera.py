@@ -98,11 +98,16 @@ VERSO_DX = "rotateY(26deg) rotateX(9deg) rotateZ(-2deg)"
 PILA = "rotateX(50deg) rotateZ(-32deg)"
 
 
+def tre(viola, satellite, vetro):
+    """Le tre TV dei pannelli, sempre nello stesso ordine: Viola davanti, poi Blu satellite, in fondo Vetro liquido."""
+    return tv(vetro + "-vetro.jpg", 480, 60, -80, -200), tv(satellite + "-satellite.jpg", 480, 420, 0, -70), tv(viola + "-viola.jpg", 590, 90, 180, 90)
+
+
 # ---- Immagini: ognuna restituisce (larghezza, altezza, html) ----
 
 def copertina():
     s = scena(720, 160, "rotateY(-24deg) rotateX(7deg) rotateZ(1.5deg)",
-              tv("live-tv-4.jpg", 560, 330, -150, -260), tv("ricerca-2.jpg", 520, 400, 320, -150), tv("film-4.jpg", 740, 0, 20, 60))
+              tv("perte-vetro.jpg", 600, 130, -170, -240), tv("live-satellite.jpg", 600, 400, 40, -90), tv("film-viola.jpg", 720, 0, 170, 80))
     return 1600, 800, f'''<div class="card" style="width:1600px;height:800px"><div class="scena">{s}</div>
 <div class="txt" style="left:76px;width:560px"><div style="display:flex;align-items:center;gap:34px">{icona(168)}<div style="width:270px">{logotipo()}</div></div>
 <h1 style="font-size:50px;margin:46px 0 16px">La tua IPTV, bella<br>come una vera TV.</h1>
@@ -159,23 +164,23 @@ IMMAGINI = {
     "film-e-serie": lambda: pannello(
         "Film e serie TV", "Il catalogo<br>prende vita.", "Trame, voti, cast e trailer. Riprendi da dove eri rimasto, con il prossimo episodio già pronto.",
         ["Continua a guardare", "Da guardare", "Per te"],
-        scena(740, 60, VERSO_SX, tv("per-te-4.jpg", 520, 400, -80, -220), tv("scheda-film-3.jpg", 750, 20, 70, 50))),
+        scena(740, 70, VERSO_SX, *tre("scheda", "film", "perte"))),
     "live-tv": lambda: pannello(
         "Live TV e guida", "Dal telecomando,<br>come sempre.", "Cambi canale al volo, sfogli la guida con l'anteprima in diretta e rivedi i programmi già andati in onda.",
         ["Guida TV", "Catchup", "Avvisi", "Registrazioni"],
-        scena(70, 60, VERSO_DX, tv("live-tv-4.jpg", 520, -60, -80, -220), tv("guida-tv.jpg", 750, 70, 70, 50)), "right:36px", 580),
+        scena(20, 70, VERSO_DX, *tre("guida", "live", "guida")), "right:36px", 580),
     "piu-tv": lambda: pannello(
         "Su tutte le tue TV", "Inizi in salotto,<br>finisci in camera.", "Una cartella sul tuo NAS tiene allineate le TV: impostazioni, preferiti, punti di visione e registrazioni.",
         ["Share di rete", "Dati cifrati", "Niente cloud"],
-        scena(740, 70, VERSO_SX, tv("canali-e-gruppi.jpg", 470, -10, -70, -160), tv("film-4.jpg", 470, 430, 10, -60), tv("per-te-4.jpg", 560, 120, 190, 110))),
+        scena(740, 70, VERSO_SX, *tre("perte", "film", "gruppi"))),
     "launcher": lambda: pannello(
         "TiVì + TiVì Launcher", "Due app,<br>un'unica esperienza.", "La schermata Home della TV che lavora in simbiosi con TiVì: i tuoi canali, lo stesso tema, le stesse impostazioni.",
         ["In versione beta", "Si installa da TiVì", "Niente da configurare"],
-        scena(740, 60, VERSO_SX, tv("film-4.jpg", 520, 400, -80, -220), tv("launcher-canali.jpg", 750, 20, 70, 50)), largo=620),
+        scena(740, 70, VERSO_SX, *tre("launcher-home", "launcher-canali", "film")), largo=620),
     "temi": lambda: pannello(
         "Cinque temi", "Cambia abito<br>alla tua TV.", "Chiari di giorno e scuri dal tramonto, lastre di vetro liquido o il blu dei decoder.",
         ["Automatico", "Vetro liquido", "Blu satellite"],
-        scena(120, 245, PILA, tv("tema-satellite.jpg", 580, 0, 60, -130), tv("tema-vetro.jpg", 580, 0, 60, 20), tv("tema-chiaro.jpg", 580, 0, 60, 170)), "right:36px", 580),
+        scena(120, 245, PILA, tv("scheda-vetro.jpg", 580, 0, 60, -130), tv("film-satellite.jpg", 580, 0, 60, 20), tv("film-viola.jpg", 580, 0, 60, 170)), "right:36px", 580),
     "p-scarica": lambda: pulsante("Scarica l'APK", 230, "#8F6BFF,#4B7BFF"),
     "p-installa": lambda: pulsante("Come si installa", 240),
     "p-novita": lambda: pulsante("Novità", 140),

@@ -79,16 +79,14 @@
 <summary><b>Guarda le schermate</b></summary>
 
 <p>
-  <img src="docs/screenshots/per-te-4.jpg" width="49%" alt="Per te">
-  <img src="docs/screenshots/live-tv-4.jpg" width="49%" alt="Live TV">
-  <img src="docs/screenshots/guida-tv.jpg" width="49%" alt="Guida TV">
-  <img src="docs/screenshots/film-4.jpg" width="49%" alt="Film">
-  <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="Scheda di un film">
-  <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Ricerca">
-  <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Impostazioni: canali e gruppi">
-  <img src="docs/screenshots/tema-chiaro.jpg" width="49%" alt="Film, con il tema Viola chiaro">
-  <img src="docs/screenshots/tema-vetro.jpg" width="49%" alt="Scheda di un film, con il tema Vetro liquido">
-  <img src="docs/screenshots/tema-satellite.jpg" width="49%" alt="Film, con il tema Blu satellite">
+  <img src="docs/screenshots/perte-viola.jpg" width="49%" alt="Per te, tema Viola chiaro">
+  <img src="docs/screenshots/live-satellite.jpg" width="49%" alt="Live TV, tema Blu satellite">
+  <img src="docs/screenshots/guida-viola.jpg" width="49%" alt="Guida TV, tema Viola chiaro">
+  <img src="docs/screenshots/guida-vetro.jpg" width="49%" alt="Guida TV, tema Vetro liquido">
+  <img src="docs/screenshots/film-satellite.jpg" width="49%" alt="Film, tema Blu satellite">
+  <img src="docs/screenshots/film-viola.jpg" width="49%" alt="Film, tema Viola chiaro">
+  <img src="docs/screenshots/scheda-vetro.jpg" width="49%" alt="Scheda di un film, tema Vetro liquido">
+  <img src="docs/screenshots/gruppi-viola.jpg" width="49%" alt="Impostazioni: canali e gruppi, tema Viola chiaro">
 </p>
 
 </details>

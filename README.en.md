@@ -82,16 +82,14 @@
 <summary><b>See the screens</b></summary>
 
 <p>
-  <img src="docs/screenshots/per-te-4.jpg" width="49%" alt="For you">
-  <img src="docs/screenshots/live-tv-4.jpg" width="49%" alt="Live TV">
-  <img src="docs/screenshots/guida-tv.jpg" width="49%" alt="TV guide">
-  <img src="docs/screenshots/film-4.jpg" width="49%" alt="Films">
-  <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="A film's page">
-  <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Search">
-  <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Settings: channels and groups">
-  <img src="docs/screenshots/tema-chiaro.jpg" width="49%" alt="Films, with the light Violet theme">
-  <img src="docs/screenshots/tema-vetro.jpg" width="49%" alt="A film's page, with the Liquid glass theme">
-  <img src="docs/screenshots/tema-satellite.jpg" width="49%" alt="Films, with the Satellite blue theme">
+  <img src="docs/screenshots/perte-viola.jpg" width="49%" alt="For you, light Violet theme">
+  <img src="docs/screenshots/live-satellite.jpg" width="49%" alt="Live TV, Satellite blue theme">
+  <img src="docs/screenshots/guida-viola.jpg" width="49%" alt="TV guide, light Violet theme">
+  <img src="docs/screenshots/guida-vetro.jpg" width="49%" alt="TV guide, Liquid glass theme">
+  <img src="docs/screenshots/film-satellite.jpg" width="49%" alt="Films, Satellite blue theme">
+  <img src="docs/screenshots/film-viola.jpg" width="49%" alt="Films, light Violet theme">
+  <img src="docs/screenshots/scheda-vetro.jpg" width="49%" alt="A film's page, Liquid glass theme">
+  <img src="docs/screenshots/gruppi-viola.jpg" width="49%" alt="Settings: channels and groups, light Violet theme">
 </p>
 
 </details>
