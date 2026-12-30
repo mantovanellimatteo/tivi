@@ -54,6 +54,8 @@ data class AppSettings(
     val omdbKey: String = "",
     /** Canali live preferiti, nell'ordine scelto (gruppo "Preferiti", mostrato per primo). */
     val favorites: List<String> = emptyList(),
+    /** Gruppi di canali e categorie di film e serie preferiti, come "tipo:nome": restano gruppi, ma stanno in testa alla loro sezione e all'elenco canali del lettore (non nella guida). */
+    val favoriteGroups: List<String> = emptyList(),
     /** Film e serie "da guardare" (id dei contenuti), dal più vecchio al più recente. */
     val watchlist: List<String> = emptyList(),
     /** Ordine scelto dei gruppi: tipo (ContentKind, come testo) → nomi. I gruppi non elencati seguono nell'ordine della playlist. */
@@ -113,16 +115,20 @@ data class AppSettings(
     fun isAdultGroup(name: String) = hideAdult && ADULT.containsMatchIn(name)
     fun isChannelHidden(id: String) = id in hiddenChannels
     fun isFavorite(id: String) = id in favorites
+    fun isGroupFavorite(kind: Int, name: String) = groupKey(kind, name) in favoriteGroups
     /** Canale escluso dal filtro "inizia con un trattino". */
     fun isDashChannel(name: String) = hideDashChannels && name.trimStart().startsWith("-")
     /** Visibile come singolo canale (il gruppo nascosto si controlla a parte). */
     fun isChannelVisible(id: String, name: String) = !isChannelHidden(id) && !isDashChannel(name)
 
-    /** Gruppi nell'ordine scelto; quelli mai spostati seguono nell'ordine originale. */
-    fun <T> sortGroups(kind: Int, list: List<T>, name: (T) -> String): List<T> {
-        val order = groupOrder[kind.toString()]?.takeIf { it.isNotEmpty() } ?: return list
-        val pos = order.withIndex().associate { (i, n) -> n to i }
-        return list.sortedBy { pos[name(it)] ?: Int.MAX_VALUE }
+    /**
+     * Gruppi nell'ordine scelto; quelli mai spostati seguono nell'ordine originale.
+     * [favoritesFirst]: quelli preferiti in testa (non dove si sceglie l'ordine).
+     */
+    fun <T> sortGroups(kind: Int, list: List<T>, favoritesFirst: Boolean = true, name: (T) -> String): List<T> {
+        val pos = groupOrder[kind.toString()].orEmpty().withIndex().associate { (i, n) -> n to i }
+        val sorted = if (pos.isEmpty()) list else list.sortedBy { pos[name(it)] ?: Int.MAX_VALUE }
+        return if (favoritesFirst && favoriteGroups.isNotEmpty()) sorted.sortedByDescending { isGroupFavorite(kind, name(it)) } else sorted
     }
 
     /** Canali nell'ordine scelto: prima per gruppo (ordine dei gruppi live), poi dentro al gruppo. */
@@ -219,6 +225,15 @@ class SettingsRepository(context: Context) {
 
     suspend fun setFavorite(id: String, favorite: Boolean) = update("favorites") { s ->
         s.copy(favorites = if (favorite) (s.favorites - id) + id else s.favorites - id)
+    }
+    /** Tutti i canali di un gruppo insieme: quelli nuovi in fondo, nel loro ordine; chi c'era già resta dov'è. */
+    suspend fun setFavorites(ids: List<String>, favorite: Boolean) = update("favorites") { s ->
+        val set = (if (favorite) s.favorites else ids).toSet()
+        s.copy(favorites = if (favorite) s.favorites + ids.filterNot { it in set } else s.favorites.filterNot { it in set })
+    }
+    suspend fun setGroupFavorite(kind: Int, name: String, favorite: Boolean) = update("favoriteGroups") { s ->
+        val k = AppSettings.groupKey(kind, name)
+        s.copy(favoriteGroups = if (favorite) (s.favoriteGroups - k) + k else s.favoriteGroups - k)
     }
     suspend fun setFavorites(ids: List<String>) = update("favorites") { it.copy(favorites = ids) }
     suspend fun addToWatchlist(id: String) = update("watchlist") { s -> s.copy(watchlist = (s.watchlist - id) + id) }

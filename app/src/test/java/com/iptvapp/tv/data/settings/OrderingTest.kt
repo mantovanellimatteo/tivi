@@ -35,4 +35,22 @@ class OrderingTest {
         for (g in listOf("Azione", "Cinema 4K - FHD", "Film 2018", "Xxxenophobia", "Sport")) assertFalse(g, s.isGroupHidden(1, g))
         assertFalse(AppSettings(hideAdult = false).isGroupHidden(1, "XXX Live"))
     }
+
+    /** I gruppi preferiti vanno in testa, nell'ordine scelto, ognuno solo nel suo tipo; dove si sceglie l'ordine no. */
+    @Test fun gruppiPreferiti() {
+        val s = AppSettings(groupOrder = mapOf("0" to listOf("C", "B", "A")), favoriteGroups = listOf("0:A", "0:B", "1:D"))
+        val list = listOf("A", "B", "C", "D")
+        assertEquals(listOf("B", "A", "C", "D"), s.sortGroups(0, list) { it })
+        assertEquals(listOf("C", "B", "A", "D"), s.sortGroups(0, list, favoritesFirst = false) { it })
+        assertEquals(listOf("D", "A", "B", "C"), s.sortGroups(1, list) { it })
+        assertEquals(list, s.sortGroups(2, list) { it })
+    }
+
+    /** Un'altra TV riceve i gruppi preferiti; una versione vecchia, che non li conosce, non li cancella. */
+    @Test fun gruppiPreferitiSincronizzati() {
+        val mine = AppSettings(favoriteGroups = listOf("0:A"), stamps = mapOf("favoriteGroups" to 10L))
+        val merge = com.iptvapp.tv.data.sync.SyncManager.Companion::mergeSettings
+        assertEquals(listOf("0:A"), merge(AppSettings(), mine).favoriteGroups)
+        assertEquals(listOf("0:A"), merge(mine, AppSettings(theme = "mattone", stamps = mapOf("theme" to 20L))).favoriteGroups)
+    }
 }

@@ -11,6 +11,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import com.iptvapp.tv.ui.components.FocusMemory
+import com.iptvapp.tv.ui.components.LocalFocusMemory
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +73,13 @@ private class Results(
     val series: List<VodEntity>,
 )
 
+/** I risultati restano mentre si guarda un titolo o un canale: tornando la schermata è già pronta, com'era. */
+private class SearchMemory : ViewModel() {
+    var query = ""
+    var results: Results? = null
+    var opened = false
+}
+
 /** Ricerca unica su canali, programmi della guida, film e serie della sorgente attiva. */
 @Composable
 fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) {
@@ -72,20 +90,44 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
     var recent by remember { mutableStateOf(history.load()) }
     /** La tastiera si apre da sola solo entrando nella ricerca, non tornando da un risultato. */
     var firstOpen by rememberSaveable { mutableStateOf(true) }
-    val autoKeyboard = remember { firstOpen }
-    LaunchedEffect(Unit) { firstOpen = false }
+    val kept = viewModel { SearchMemory() }
+    val autoKeyboard = remember { firstOpen && !kept.opened }
+    LaunchedEffect(Unit) { firstOpen = false; kept.opened = true }
+    // Tornando da un risultato il fuoco riprende la sua card: passando dal campo, le TV lente riaprono la tastiera.
+    val memory = rememberSaveable(saver = FocusMemory.Saver) { FocusMemory() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Finché la card non ha ripreso il fuoco il campo non può averlo: riporterebbe la pagina in cima.
+    var returning by remember { mutableStateOf(memory.pending != null) }
+    // La pagina è già dov'era: la card che riprende il fuoco non deve farla scorrere.
+    var still by remember { mutableStateOf(returning) }
+    val scrolling = LocalBringIntoViewSpec.current
+    val spec = remember(scrolling) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+                if (still) 0f else scrolling.calculateScrollDistance(offset, size, containerSize)
+        }
+    }
+    LaunchedEffect(returning) { if (!returning) { delay(300); still = false } }
     fun saveQuery(q: String = query.text.toString()) {
         if (q.trim().length >= 2) { history.add(q.trim()); recent = history.load() }
     }
-    var results by remember { mutableStateOf<Results?>(null) }
+    var results by remember { mutableStateOf(kept.results) }
     var menu by remember { mutableStateOf<Pair<ChannelEntity, ChannelProgramme>?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val reminders by app.reminders.items.collectAsState()
     LaunchedEffect(notice) { if (notice != null) { delay(3_000); notice = null } }
-    LaunchedEffect(Unit) { awaitFrame(); if (!autoKeyboard) focus.requestFocus() } // con la tastiera il fuoco lo prende il campo
+    LaunchedEffect(Unit) {
+        if (autoKeyboard) return@LaunchedEffect // il fuoco lo prende il campo, in scrittura
+        keyboard?.hide()
+        // La card può non esserci più (o i risultati si stanno ricaricando dopo una chiusura di Android): dopo un po' si ripiega sul campo.
+        withTimeoutOrNull(1_500) { while (memory.pending != null) awaitFrame() }
+        returning = false
+        if (memory.last == null || memory.pending != null) { memory.pending = null; awaitFrame(); focus.requestFocus() }
+    }
     LaunchedEffect(Unit) {
         snapshotFlow { query.text.toString().trim() }.collectLatest { q ->
-            if (q.length < 2) { results = null; return@collectLatest }
+            if (q == kept.query && results != null) return@collectLatest // si torna da un risultato: è già tutto qui
+            if (q.length < 2) { results = null; kept.results = null; return@collectLatest }
             delay(300) // aspetta che si smetta di scrivere
             val src = app.settings.current().activeSource ?: return@collectLatest
             val dao = app.db.content()
@@ -96,20 +138,22 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
                 dao.searchVod(src.id, ContentKind.MOVIE, q, 60).filterNot { s.isGroupHidden(ContentKind.MOVIE, it.groupName) }.take(40),
                 dao.searchVod(src.id, ContentKind.SERIES, q, 60).filterNot { s.isGroupHidden(ContentKind.SERIES, it.groupName) }.take(40),
             )
+            kept.query = q; kept.results = results
         }
     }
     val r = results
-    LazyColumn(
+    CompositionLocalProvider(LocalFocusMemory provides memory, LocalBringIntoViewSpec provides spec) { LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = Spacing.ScreenV),
         verticalArrangement = Arrangement.spacedBy(Spacing.RowGap),
     ) {
         item {
-            Row(Modifier.padding(horizontal = Spacing.ScreenH), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.focusProperties { canFocus = !returning }.padding(horizontal = Spacing.ScreenH), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TvTextField(
                     tr("Cerca"), query, placeholder = tr("Canali, programmi, film, serie…"), focusRequester = focus,
                     startEditing = autoKeyboard, onSearch = { saveQuery() },
-                    modifier = Modifier.weight(1f),
+                    // Dal campo non si torna a una card di prima.
+                    modifier = Modifier.weight(1f).onFocusChanged { if (it.hasFocus && memory.pending == null) memory.last = null },
                 )
                 com.iptvapp.tv.ui.components.VpnKey()
             }
@@ -168,7 +212,7 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
             }
         }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 24.dp)) }
-    }
+    } }
     menu?.let { (ch, p) ->
         val t = System.currentTimeMillis()
         val actions = buildList {

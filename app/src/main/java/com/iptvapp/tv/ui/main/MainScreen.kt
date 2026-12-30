@@ -102,7 +102,7 @@ fun MainScreen(
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var shown by rememberSaveable { mutableIntStateOf(0) }
-    val memory = rememberSaveable(saver = Saver(save = { it.last ?: "" }, restore = { FocusMemory(it.ifEmpty { null }) })) { FocusMemory() }
+    val memory = rememberSaveable(saver = FocusMemory.Saver) { FocusMemory() }
     // Un punto d'ingresso del fuoco per sezione: ogni sezione visitata resta composta (vedi sotto).
     val contentRequesters = remember { List(Sections.size) { FocusRequester() } }
 

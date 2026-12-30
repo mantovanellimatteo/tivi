@@ -855,7 +855,7 @@
 "Carta da zucchero": "Slate blue",
 "Mattone": "Brick",
 "Vetro liquido": "Liquid glass",
-"Lastre trasparenti, curve ampie e riflessi": "Clear panes, wide curves and reflections",
+"Barre e menu di vetro su grigi neutri": "Glass bars and menus on neutral greys",
 "Material": "Material",
 "Speciali": "Special",
 "Chiaro": "Light",
@@ -873,5 +873,16 @@
 "Film o serie": "Films or series",
 "Le TV non si allineano": "My TVs don't sync",
 "Altro": "Other",
-"Altri": "Other"
+"Altri": "Other",
+"◀ torna ai preferiti": "◀ back to favourites",
+"{0} nei preferiti": "{0} in favourites",
+"Un gruppo preferito resta un gruppo: sta in testa in Live TV e nell'elenco canali mentre guardi. Aggiungendo i canali, invece, finiscono uno per uno in ★ Preferiti.": "A favourite group stays a group: it comes first in Live TV and in the channel list while you watch. Adding the channels puts them one by one in ★ Favourites instead.",
+"Togli il gruppo dai preferiti": "Remove the group from favourites",
+"Metti il gruppo fra i preferiti": "Keep the group in favourites",
+"Aggiungi tutti i canali ai preferiti ({0})": "Add all channels to favourites ({0})",
+"Togli i suoi canali dai preferiti ({0})": "Remove its channels from favourites ({0})",
+"Togli il gruppo «{0}» dai preferiti": "Remove group “{0}” from favourites",
+"Gruppo «{0}» fra i preferiti": "Keep group “{0}” in favourites",
+"Togli la categoria «{0}» dai preferiti": "Remove category “{0}” from favourites",
+"Categoria «{0}» fra i preferiti": "Keep category “{0}” in favourites"
 }

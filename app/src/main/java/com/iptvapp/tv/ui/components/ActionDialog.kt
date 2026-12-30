@@ -75,7 +75,7 @@ fun ActionDialog(title: String, subtitle: String?, actions: List<DialogAction>, 
             // Elenco scorrevole: serve anche per scegliere fra molti gruppi.
             LazyColumn(Modifier.heightIn(max = 380.dp), state = rememberLazyListState(initialFirstVisibleItemIndex = (focusIndex - 2).coerceAtLeast(0)), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp)) {
                 itemsIndexed(actions) { i, a ->
-                    PillButton(a.label, a.icon, onClick = { a.onClick(); onDismiss() }, focusRequester = if (i == focusIndex) first else null)
+                    PillButton(a.label, a.icon, onClick = { a.onClick(); onDismiss() }, focusRequester = if (i == focusIndex) first else null, fill = LocalPalette.current.glass)
                 }
             }
         }
@@ -90,8 +90,8 @@ internal fun dialogPanel(): Modifier {
     return when {
         LocalPalette.current.beam -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge).border(1.dp, Color(0xFF79AEFF), AppShapes.CardLarge)
         !glass -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge)
-        // Vetro: chiaro e trasparente sopra la schermata sfocata, fumé dove la sfocatura non c'è.
-        else -> Modifier.background(if (blur) Color(0x2EFFFFFF) else Color(0xF01B1B28), AppShapes.CardLarge)
+        // Vetro: grigio trasparente sopra la schermata sfocata, quasi pieno dove la sfocatura non c'è.
+        else -> Modifier.background(if (blur) Color(0x992C2C2E) else Color(0xF528282B), AppShapes.CardLarge)
             .liquidGlass(AppShapes.CardLarge)
     }
 }

@@ -289,8 +289,8 @@ private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playin
     Column(Modifier.fillMaxWidth().background(Scrim).padding(start = 64.dp, end = 64.dp, top = 120.dp, bottom = 44.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "↺ CATCHUP", style = MaterialTheme.typography.labelMedium, color = AppColors.OnPrimary,
-                modifier = Modifier.background(AppColors.Primary, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp),
+                "↺ CATCHUP", style = MaterialTheme.typography.labelMedium, color = AppColors.OnBadge,
+                modifier = Modifier.background(AppColors.Badge, AppShapes.Small).padding(horizontal = 6.dp, vertical = 1.dp),
             )
             Spacer(Modifier.width(12.dp))
             Text(setup.title ?: setup.channel.name, style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -302,11 +302,11 @@ private fun CatchupControls(setup: CatchupSetup, start: Long, stop: Long, playin
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(44.dp).clip(AppShapes.Pill).background(AppColors.FocusFill)
+                Modifier.size(44.dp).clip(AppShapes.Pill).playCircle()
                     .then(if (touch != null) Modifier.clickable(onClick = touch.playPause) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = AppColors.OnFocusFill, modifier = Modifier.size(28.dp))
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = playTint(), modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.width(20.dp))
             SeekBar(position.toFloat() / length, seeking, Modifier.weight(1f), onSeek = touch?.seekTo)

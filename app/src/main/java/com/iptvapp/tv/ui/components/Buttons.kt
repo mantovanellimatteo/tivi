@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +20,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.liquidGlass
 
 /** Pulsante a pillola: a riposo traslucido, a fuoco pieno chiaro (stile Apple TV). */
 @Composable
@@ -32,7 +34,12 @@ fun PillButton(
     onFocus: (() -> Unit)? = null,
     /** Voce scelta in un gruppo (stagione, giorno, scheda): resta colorata anche senza fuoco. */
     selected: Boolean = false,
+    /** Sopra un'immagine: col tema di vetro è una lastra trasparente. */
+    onMedia: Boolean = false,
+    /** Largo quanto il contenitore, scritta al centro (menu). */
+    fill: Boolean = false,
 ) {
+    val glass = onMedia && com.iptvapp.tv.ui.theme.LocalPalette.current.glass
     FocusSurface(
         onClick = onClick,
         onFocus = onFocus,
@@ -46,11 +53,13 @@ fun PillButton(
         val fg = when { focused -> AppColors.OnFocusFill; selected -> AppColors.OnSelectedFill; else -> AppColors.TextPrimary }
         Row(
             Modifier
-                .background(when { focused -> AppColors.FocusFill; selected -> AppColors.SelectedFill; else -> AppColors.tint(0.14f) }, AppShapes.Pill)
+                .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                .background(when { focused -> AppColors.FocusFill; glass -> Color(0x47FFFFFF); selected -> AppColors.SelectedFill; else -> AppColors.tint(0.14f) }, AppShapes.Pill)
+                .then(if (glass && !focused) Modifier.liquidGlass(AppShapes.Pill) else Modifier)
                 .padding(horizontal = 22.dp)
                 .height(44.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = if (fill) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(8.dp),
         ) {
             if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, color = fg)

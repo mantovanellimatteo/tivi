@@ -58,6 +58,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -67,7 +70,6 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.R
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.drawBeamEdge
-import com.iptvapp.tv.ui.theme.liquidGlass
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.withContext
@@ -120,14 +122,8 @@ fun TopNav(
             .padding(horizontal = Spacing.ScreenH),
         contentAlignment = Alignment.CenterStart,
     ) {
-        // Vetro: tutta la barra è una lastra che sta sopra al contenuto, un po' più larga delle voci.
-        if (com.iptvapp.tv.ui.theme.LocalPalette.current.glass) Box(
-            Modifier.fillMaxWidth().layout { m, c ->
-                val extra = 14.dp.roundToPx()
-                val p = m.measure(Constraints.fixed(c.maxWidth + extra * 2, 56.dp.roundToPx()))
-                layout(c.maxWidth, p.height) { p.place(-extra, 0) }
-            }.background(Color(0x4D1B1B2C), AppShapes.Pill).liquidGlass(AppShapes.Pill),
-        )
+        // Vetro: due capsule staccate, le sezioni e le impostazioni, larghe quanto le voci che contengono.
+        if (com.iptvapp.tv.ui.theme.LocalPalette.current.glass) GlassBars(bounds, 0..sections.size, settingsIndex..(if (vpnOn != null) vpnIndex else settingsIndex))
         Capsule(bounds, highlighted, barFocused)
         Row(
             // Entrando nella barra (da sotto) si arriva sempre sulla sezione attiva, non sull'icona
@@ -135,7 +131,7 @@ fun TopNav(
             Modifier.fillMaxWidth().focusProperties { enter = { tabRequesters[selected] } }.focusGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp), colorFilter = ColorFilter.tint(AppColors.Primary, BlendMode.Modulate))
+            Image(painterResource(R.drawable.logo), "TiVì", Modifier.height(34.dp), colorFilter = ColorFilter.tint(if (com.iptvapp.tv.ui.theme.LocalPalette.current.glass) Color.White else AppColors.Primary, BlendMode.Modulate))
             Spacer(Modifier.width(14.dp))
             fun item(i: Int) = Modifier.onPlaced { c -> bounds[i] = c.positionInParent().x to c.size.width.toFloat() }
             NavItem(
@@ -206,6 +202,30 @@ private fun navColor(target: Color, millis: Int = NavMillis): State<Color> {
     return c.asState()
 }
 
+/** Le lastre dietro alle voci: seguono la loro larghezza leggendola solo nel disegno, senza ricomporre. */
+@Composable
+private fun GlassBars(bounds: Map<Int, Pair<Float, Float>>, vararg groups: IntRange) {
+    Box(
+        Modifier.fillMaxWidth().height(NavItemHeight + 10.dp).drawWithCache {
+            // Sfumature solo in verticale: valgono per ogni larghezza e non si ricreano mentre le voci si aprono.
+            val rim = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.50f), 0.4f to Color.White.copy(alpha = 0.12f), 0.75f to Color.White.copy(alpha = 0.08f), 1f to Color.White.copy(alpha = 0.26f))
+            val fill = Brush.verticalGradient(listOf(Color(0xB84A4A50), Color(0xB8323236)))
+            val line = 1.dp.toPx()
+            val pad = 5.dp.toPx() // quanto la capsula dista dal bordo sopra e sotto: gli angoli restano concentrici
+            onDrawBehind {
+                for (g in groups) {
+                    val a = bounds[g.first] ?: continue
+                    val b = bounds[g.last] ?: continue
+                    val left = a.first - pad
+                    val width = b.first + b.second + pad - left
+                    drawRoundRect(fill, Offset(left, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+                    drawRoundRect(rim, Offset(left + line / 2, line / 2), Size(width - line, size.height - line), CornerRadius(size.height / 2), style = Stroke(line))
+                }
+            }
+        },
+    )
+}
+
 /**
  * La capsula sotto la voce evidenziata: piena e con ombra quando la barra ha il fuoco, tenue fuori.
  *
@@ -232,8 +252,8 @@ private fun Capsule(bounds: Map<Int, Pair<Float, Float>>, target: Int, focused: 
     }
     val fill = navColor(if (focused) AppColors.FocusFill else AppColors.tint(0.14f))
     val beam = com.iptvapp.tv.ui.theme.LocalPalette.current.beam
-    // I temi Material sono piatti: solo un filo d'ombra attaccato alla capsula, niente alone.
-    val flat = !com.iptvapp.tv.ui.theme.LocalPalette.current.drawn
+    // Material e vetro sono piatti: solo un filo d'ombra attaccato alla capsula, niente alone.
+    val flat = !beam
     val shadow = remember { Animatable(if (focused) 1f else 0f) }
     LaunchedEffect(focused) { withContext(FullSpeed) { shadow.animateTo(if (focused) 1f else 0f, navTween()) } }
     Box(

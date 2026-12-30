@@ -134,7 +134,7 @@ fun FeaturedHero(
                 .padding(start = Spacing.ScreenH, bottom = 8.dp)
                 .width(520.dp),
         ) {
-            Text(info.label, style = MaterialTheme.typography.labelMedium, color = AppColors.Primary)
+            Text(info.label, style = MaterialTheme.typography.labelMedium, color = AppColors.Overline)
             Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
             Text(
                 info.title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium,
@@ -148,8 +148,8 @@ fun FeaturedHero(
             }
             Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, onPlay, focusKey = "$focusKeyPrefix/play", onFocus = onFocus)
-                PillButton(tr("Dettagli"), Icons.Rounded.Info, onInfo, focusKey = "$focusKeyPrefix/info", onFocus = onFocus)
+                PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, onPlay, focusKey = "$focusKeyPrefix/play", onMedia = true, onFocus = onFocus)
+                PillButton(tr("Dettagli"), Icons.Rounded.Info, onInfo, focusKey = "$focusKeyPrefix/info", onMedia = true, onFocus = onFocus)
             }
         }
     }

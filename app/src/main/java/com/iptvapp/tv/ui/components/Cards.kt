@@ -124,7 +124,7 @@ fun RemoteImage(
 }
 
 @Composable
-fun ProgressLine(progress: Float, modifier: Modifier = Modifier, color: Color = AppColors.Primary) {
+fun ProgressLine(progress: Float, modifier: Modifier = Modifier, color: Color = AppColors.Progress) {
     Box(modifier.height(4.dp).background(Color.White.copy(alpha = 0.25f), AppShapes.Pill)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(color, AppShapes.Pill))
     }
@@ -226,8 +226,8 @@ fun ChannelCard(
             )
             if (badge != null) {
                 Text(
-                    badge, style = MaterialTheme.typography.labelMedium, color = AppColors.OnPrimary,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(AppColors.Primary, AppShapes.Pill).padding(horizontal = 8.dp, vertical = 2.dp),
+                    badge, style = MaterialTheme.typography.labelMedium, color = AppColors.OnBadge,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(AppColors.Badge, AppShapes.Pill).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
             if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp))

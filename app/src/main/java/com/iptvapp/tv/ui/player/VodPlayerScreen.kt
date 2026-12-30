@@ -77,6 +77,7 @@ import com.iptvapp.tv.player.VodItems
 import com.iptvapp.tv.ui.components.RemoteImage
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.liquidGlass
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -328,11 +329,11 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(44.dp).clip(AppShapes.Pill).background(AppColors.FocusFill)
+                Modifier.size(44.dp).clip(AppShapes.Pill).playCircle()
                     .then(if (touch != null) Modifier.clickable(onClick = touch.playPause) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = AppColors.OnFocusFill, modifier = Modifier.size(28.dp))
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = playTint(), modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.width(20.dp))
             SeekBar(if (duration > 0) position.toFloat() / duration else 0f, seeking, Modifier.weight(1f), onSeek = touch?.seekTo)
@@ -353,6 +354,12 @@ private fun Controls(item: VodItem, playing: Boolean, position: Long, seeking: B
     }
 }
 
+/** Tondo di pausa e riproduzione (non è a fuoco: indica lo stato): col vetro è trasparente. */
+@Composable
+internal fun Modifier.playCircle() = if (com.iptvapp.tv.ui.theme.LocalPalette.current.glass) background(Color.White.copy(alpha = 0.28f)).liquidGlass(AppShapes.Pill) else background(AppColors.FocusFill)
+@Composable
+internal fun playTint() = if (com.iptvapp.tv.ui.theme.LocalPalette.current.glass) Color.White else AppColors.OnFocusFill
+
 @Composable
 internal fun SeekBar(fraction: Float, seeking: Boolean, modifier: Modifier, onSeek: ((Float) -> Unit)? = null) {
     var widthPx by remember { mutableIntStateOf(0) }
@@ -363,7 +370,16 @@ internal fun SeekBar(fraction: Float, seeking: Boolean, modifier: Modifier, onSe
     val touch = if (onSeek == null) Modifier else Modifier
         .pointerInput(Unit) { detectTapGestures { o -> seek?.invoke((o.x / size.width).coerceIn(0f, 1f)) } }
         .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> seek?.invoke((change.position.x / size.width).coerceIn(0f, 1f)) } }
+    val glass = com.iptvapp.tv.ui.theme.LocalPalette.current.glass
     Box(modifier.height(if (onSeek != null) 36.dp else 18.dp).then(touch).onSizeChanged { widthPx = it.width }, contentAlignment = Alignment.CenterStart) {
+        if (glass) {
+            // Vetro: barra alta e trasparente, la parte vista più chiara e una lineetta bianca dove si è arrivati.
+            Box(Modifier.fillMaxWidth().height(12.dp).clip(AppShapes.Pill).background(Color.White.copy(alpha = 0.28f)).liquidGlass(AppShapes.Pill)) {
+                Box(Modifier.fillMaxWidth(f).height(12.dp).background(Color.White.copy(alpha = if (seeking) 0.75f else 0.5f)))
+            }
+            Box(Modifier.offset(x = with(density) { (widthPx * f).toDp() } - 1.5.dp).size(3.dp, 18.dp).background(Color.White, AppShapes.Pill))
+            return@Box
+        }
         Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = 0.25f), AppShapes.Pill))
         Box(Modifier.fillMaxWidth(f).height(6.dp).background(if (seeking) AppColors.Primary else Color.White, AppShapes.Pill))
         val x = with(density) { (widthPx * f).toDp() } - 9.dp

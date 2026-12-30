@@ -67,7 +67,7 @@ You can change everything later in Settings. Wherever a **QR code** appears you 
 | ▶ | Recent channels |
 | OK twice | Options: favourites, record, audio and subtitles |
 
-**Favourites**: in the channel list, hold OK on a channel. You'll find them in the “Favourites” group, always first.
+**Favourites**: in the channel list, hold OK on a channel. You'll find them in the “Favourites” group, always first. ◀ from the groups goes back to the top, to your favourites.
 
 On opening, the last channel you watched resumes. Turn this off in **Settings › Startup and sleep**.
 
@@ -88,6 +88,8 @@ On opening, the last channel you watched resumes. Turn this off in **Settings �
 ## Sorting and hiding
 
 **Settings › Channels and groups**: the eye hides, ↕ moves, the star picks favourites. It works for channels, films and series.
+
+**Favourite groups and categories** (beta): the star on a channel group, or on a film or series category, moves it to the top of its section, marked with a ★. You can also do it by holding OK on a channel, film or series. For channel groups the star can also add all the channels to “Favourites” in one go.
 
 Adult groups are hidden from the start, recognised by name (XXX, Adult, Porn, 18+). You can show them from the same page.
 

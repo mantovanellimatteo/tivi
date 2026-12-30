@@ -38,6 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +68,9 @@ import com.iptvapp.tv.ui.components.FocusSurface
 import com.iptvapp.tv.ui.components.RemoteImage
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.LocalPalette
+import com.iptvapp.tv.ui.theme.liquidGlass
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -72,6 +82,11 @@ import com.iptvapp.tv.i18n.groupTitle
 
 private val LeftScrim = Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.92f), 0.75f to Color.Black.copy(alpha = 0.8f), 1f to Color.Transparent)
 private val RightScrim = Brush.horizontalGradient(0f to Color.Transparent, 0.25f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black.copy(alpha = 0.92f))
+
+/** Fondo di un pannello laterale: velatura fino al bordo, oppure lastra staccata col tema di vetro. */
+@Composable
+private fun Modifier.sidePanel(scrim: Brush, scrimWidth: Dp, glassWidth: Dp): Modifier = if (!LocalPalette.current.glass) fillMaxHeight().width(scrimWidth).background(scrim)
+    else padding(16.dp).fillMaxHeight().width(glassWidth).background(AppColors.SurfaceHigh, AppShapes.CardLarge).liquidGlass(AppShapes.CardLarge)
 
 /** Riga di un elenco nei pannelli: a fuoco diventa una pillola chiara, come i pulsanti. */
 @Composable
@@ -140,24 +155,42 @@ fun ChannelListPanel(sourceId: String, current: ChannelEntity, onPick: (ChannelE
         if (ids.isEmpty()) return@produceState
         value = app.epgDb.epg().current(ids.take(900), System.currentTimeMillis()).associate { it.channelId to it.title }
     }
-    Box(Modifier.fillMaxHeight().width(980.dp).background(LeftScrim)) {
+    Box(Modifier.sidePanel(LeftScrim, 980.dp, 790.dp)) {
         Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
             // Gruppi
             Column(Modifier.width(260.dp)) {
-                PanelTitle(tr("Gruppi"))
+                val scope = rememberCoroutineScope()
+                val top = remember { FocusRequester() }
+                val hasFavorites = settings.favorites.isNotEmpty() || groups.any { settings.isGroupFavorite(ContentKind.LIVE, it.name) }
+                PanelTitle(tr("Gruppi"), if (hasFavorites && !LocalTouchUi.current) tr("◀ torna ai preferiti") else null)
                 val shownGroups = groups.filter { it.name == current.groupName || !settings.isGroupHidden(ContentKind.LIVE, it.name) }
                 val initial = shownGroups.indexOfFirst { it.name == current.groupName }.coerceAtLeast(0)
                 // Lo stato nasce quando i gruppi sono caricati: così la lista parte già dal gruppo in visione.
                 val state = remember(groups.isEmpty()) { LazyListState((initial - 3).coerceAtLeast(0)) }
                 // Con ◀ dai canali, il fuoco entra sul gruppo del canale in visione (poi su quello lasciato).
                 val groupFocus = remember { FocusRequester() }
-                LazyColumn(state = state, modifier = Modifier.focusRestorer(groupFocus), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    itemsIndexed(shownGroups, key = { _, g -> g.name }) { _, g ->
+                LazyColumn(state = state, modifier = Modifier.onPreviewKeyEvent { ev ->
+                    // ◀ dai gruppi: in cima, dove stanno Preferiti e i gruppi preferiti.
+                    if (ev.key != Key.DirectionLeft) return@onPreviewKeyEvent false
+                    if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) scope.launch {
+                        state.scrollToItem(0)
+                        awaitFrame()
+                        runCatching { top.requestFocus() }
+                    }
+                    true
+                }.focusRestorer(groupFocus), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    itemsIndexed(shownGroups, key = { _, g -> g.name }) { i, g ->
+                        // OK tenuto premuto: tutto il gruppo fra i preferiti (o via); si sposta in cima alla prossima apertura.
                         PanelRow(
                             onClick = { group = g.name }, onFocus = { group = g.name },
+                            modifier = if (i == 0) Modifier.focusRequester(top) else Modifier,
+                            onLongClick = if (g.name == FAVORITES_GROUP) null else {
+                                { app.appScope.launch { app.settings.setGroupFavorite(ContentKind.LIVE, g.name, !settings.isGroupFavorite(ContentKind.LIVE, g.name)) } }
+                            },
                             focusRequester = if (g.name == current.groupName) groupFocus else null,
                         ) { _, fg ->
                             Text(if (g.name == FAVORITES_GROUP) tr("★ Preferiti") else groupTitle(g.name), color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            if (settings.isGroupFavorite(ContentKind.LIVE, g.name)) Text("★", color = if (fg == AppColors.OnFocusFill) fg else AppColors.Rating, style = MaterialTheme.typography.titleSmall)
                             Text("${g.count}", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -222,7 +255,7 @@ fun HistoryPanel(currentId: String, onPick: (String) -> Unit, modifier: Modifier
     val dao = LocalContext.current.app.userDb.user()
     val items by produceState<List<HistoryEntity>?>(null) { value = dao.history(30) }
     val fmt = remember { SimpleDateFormat("HH:mm", Lang.locale) }
-    Box(modifier.fillMaxHeight().width(620.dp).background(RightScrim), contentAlignment = Alignment.TopEnd) {
+    Box(modifier.sidePanel(RightScrim, 620.dp, 490.dp), contentAlignment = Alignment.TopEnd) {
         Column(Modifier.width(460.dp).fillMaxHeight().padding(top = 40.dp, end = 36.dp, bottom = 24.dp)) {
             PanelTitle(tr("Visti di recente"))
             val list = items ?: return@Column
@@ -294,7 +327,7 @@ fun OptionsPanel(
     var refresh by remember { mutableStateOf(0) } // ridisegna i segni di spunta dopo una scelta
     val first = remember { FocusRequester() }
 
-    Box(modifier.fillMaxHeight().width(620.dp).background(RightScrim), contentAlignment = Alignment.TopEnd) {
+    Box(modifier.sidePanel(RightScrim, 620.dp, 450.dp), contentAlignment = Alignment.TopEnd) {
         LazyColumn(
             Modifier.width(420.dp).fillMaxHeight().padding(end = 36.dp),
             contentPadding = PaddingValues(top = 40.dp, bottom = 32.dp),
@@ -369,7 +402,7 @@ fun EpisodesPanel(seriesId: String, currentId: String, onPick: (String) -> Unit,
     // Il fuoco va sull'episodio in visione solo all'apertura, non ogni volta che si ripassa sulla sua stagione.
     var opened by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxHeight().width(1100.dp).background(LeftScrim)) {
+    Box(Modifier.sidePanel(LeftScrim, 1100.dp, 910.dp)) {
         Row(Modifier.fillMaxHeight().padding(start = 36.dp, top = 40.dp, bottom = 24.dp)) {
             // Stagioni (e scorciatoia alle opzioni)
             Column(Modifier.width(260.dp)) {

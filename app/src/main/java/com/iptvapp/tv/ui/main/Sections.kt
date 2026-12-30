@@ -110,7 +110,7 @@ private const val ROW_LIMIT = 40
 private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int, settings: AppSettings): List<GroupEntity>? {
     val flow = remember(ctx.sourceId, kind) { dao.observeGroups(ctx.sourceId, kind) }
     val all = flow.collectAsState(initial = null).value ?: return null
-    return remember(all, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
+    return remember(all, settings.hiddenGroups, settings.hideAdult, settings.groupOrder, settings.favoriteGroups) {
         settings.sortGroups(kind, all.filterNot { settings.isGroupHidden(kind, it.name) }) { it.name }
     }
 }
@@ -118,7 +118,7 @@ private fun groups(dao: ContentDao, ctx: ContentContext, kind: Int, settings: Ap
 /** Canali preferiti visibili, nell'ordine scelto. */
 suspend fun ContentDao.favoriteChannels(s: AppSettings): List<ChannelEntity> =
     if (s.favorites.isEmpty()) emptyList()
-    else s.sortFavorites(channelsByIds(s.favorites.take(900))) { it.id }.filter { s.isChannelVisible(it.id, it.name) }
+    else s.sortFavorites(channelsByAnyIds(s.favorites)) { it.id }.filter { s.isChannelVisible(it.id, it.name) }
 
 /** Voce di menu "Aggiungi/Togli dai preferiti" per un canale (Live TV, guida, player). */
 fun favoriteAction(
@@ -134,6 +134,17 @@ fun favoriteAction(
             onDone(if (fav) tr("Tolto dai preferiti") else tr("Aggiunto ai preferiti"))
         }
     }
+}
+
+/** Voce di menu per tenere in testa alla sezione il gruppo di canali o la categoria di film e serie (o toglierla). */
+private fun groupFavoriteAction(app: com.iptvapp.tv.IptvApp, kind: Int, name: String, run: (suspend () -> Unit) -> Unit): DialogAction {
+    val fav = app.settingsState.value.isGroupFavorite(kind, name)
+    val label = groupTitle(name)
+    return DialogAction(
+        when { kind == ContentKind.LIVE && fav -> tr("Togli il gruppo «{0}» dai preferiti", label); kind == ContentKind.LIVE -> tr("Gruppo «{0}» fra i preferiti", label)
+            fav -> tr("Togli la categoria «{0}» dai preferiti", label); else -> tr("Categoria «{0}» fra i preferiti", label) },
+        if (fav) Icons.Rounded.StarBorder else Icons.Rounded.Star,
+    ) { run { app.settings.setGroupFavorite(kind, name, !fav) } }
 }
 
 /** Nome riservato del gruppo "Preferiti" (non può coincidere con un gruppo della playlist). */
@@ -168,21 +179,21 @@ private fun rowsFor(index: Int, ctx: ContentContext, dao: ContentDao, settings: 
             }.value
         }
         SectionIndex.LIVE -> groups(dao, ctx, ContentKind.LIVE, settings)?.let { list ->
-            remember(list, settings.hiddenChannels, settings.hideDashChannels, settings.favorites, settings.channelOrder) {
+            remember(list, settings.hiddenChannels, settings.hideDashChannels, settings.favorites, settings.favoriteGroups, settings.channelOrder) {
                 val fav = if (settings.favorites.isEmpty()) emptyList()
                 else listOf<RowSpec>(RowSpec.Channels("fav", tr("Preferiti")) { dao.favoriteChannels(settings) })
                 fav + list.map { g ->
-                    RowSpec.Channels("g:${g.name}", groupTitle(g.name)) { settings.sortChannels(visible(dao.channelsInGroup(id, g.name)), { it.id }, { it.groupName }) }
+                    RowSpec.Channels("g:${g.name}", (if (settings.isGroupFavorite(ContentKind.LIVE, g.name)) "★ " else "") + groupTitle(g.name)) { settings.sortChannels(visible(dao.channelsInGroup(id, g.name)), { it.id }, { it.groupName }) }
                 }
             }
         }
         SectionIndex.MOVIES, SectionIndex.SERIES -> {
             val kind = if (index == SectionIndex.MOVIES) ContentKind.MOVIE else ContentKind.SERIES
             groups(dao, ctx, kind, settings)?.let { list ->
-                remember(list) {
+                remember(list, settings.favoriteGroups) {
                     if (list.isEmpty()) emptyList() else listOf<RowSpec>(RowSpec.Vod("recent", tr("Aggiunti di recente")) {
                         dao.visibleRecentVod(id, kind, ROW_LIMIT, settings)
-                    }) + list.map { g -> RowSpec.Vod("g:${g.name}", groupTitle(g.name), group = g.name, kind = kind) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
+                    }) + list.map { g -> RowSpec.Vod("g:${g.name}", (if (settings.isGroupFavorite(kind, g.name)) "★ " else "") + groupTitle(g.name), group = g.name, kind = kind) { dao.vodInGroup(id, kind, g.name, ROW_LIMIT) } }
                 }
             }
         }
@@ -490,6 +501,7 @@ fun SectionContent(
                 // Togliendo, la card della riga Preferiti sparisce: il fuoco torna nella pagina.
                 if (settings.isFavorite(m.ch.id)) favoriteAction(app, m.ch.id, run = { hide(it) }) else favoriteAction(app, m.ch.id),
                 DialogAction(tr("Nascondi canale"), Icons.Rounded.VisibilityOff) { hide { app.settings.setChannelHidden(m.ch.id, true) } },
+                groupFavoriteAction(app, ContentKind.LIVE, m.ch.groupName) { hide(it) },
                 DialogAction(tr("Nascondi gruppo «{0}»", groupTitle(m.ch.groupName)), Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(ContentKind.LIVE, m.ch.groupName, true) } },
                 DialogAction(tr("Annulla"), null) {},
             ),
@@ -530,6 +542,7 @@ fun SectionContent(
                     } else DialogAction(tr("Aggiungi a Da guardare"), Icons.Rounded.BookmarkBorder) {
                         scope.launch { app.settings.addToWatchlist(m.v.id) }
                     },
+                    groupFavoriteAction(app, m.v.kind, m.v.groupName) { hide(it) },
                     DialogAction(tr("Nascondi categoria «{0}»", groupTitle(m.v.groupName)), Icons.Rounded.VisibilityOff) { hide { app.settings.setGroupHidden(m.v.kind, m.v.groupName, true) } },
                     DialogAction(tr("Annulla"), null) {},
                 ),

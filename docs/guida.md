@@ -67,7 +67,7 @@ Tutto si cambia poi dalle Impostazioni. Dove compare un **codice QR** puoi scriv
 | ▶ | Canali recenti |
 | OK due volte | Opzioni: preferiti, registra, audio e sottotitoli |
 
-**Preferiti**: nell'elenco tieni premuto OK su un canale. Li ritrovi nel gruppo «Preferiti», sempre per primo.
+**Preferiti**: nell'elenco tieni premuto OK su un canale. Li ritrovi nel gruppo «Preferiti», sempre per primo. ◀ dai gruppi torna in cima, ai preferiti.
 
 All'apertura riparte l'ultimo canale visto. Si spegne in **Impostazioni › Avvio e spegnimento**.
 
@@ -88,6 +88,8 @@ All'apertura riparte l'ultimo canale visto. Si spegne in **Impostazioni › Avvi
 ## Ordinare e nascondere
 
 **Impostazioni › Canali e gruppi**: l'occhio nasconde, ↕ sposta, la stella sceglie i preferiti. Vale per canali, film e serie.
+
+**Gruppi e categorie preferiti** (beta): la stella su un gruppo di canali o su una categoria di film o serie la porta in testa alla sua sezione, con una ★. Si fa anche tenendo premuto OK su un canale, un film o una serie. Per i gruppi di canali la stella può anche aggiungere tutti i canali a «Preferiti» in un colpo solo.
 
 I gruppi per adulti sono nascosti dall'inizio, riconosciuti dal nome (XXX, Adult, Porn, 18+). Si mostrano dalla stessa pagina.
 

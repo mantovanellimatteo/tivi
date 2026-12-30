@@ -88,7 +88,7 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
                 // Vetro: la colonna è una lastra staccata dai bordi dello schermo; le voci restano dove sono.
                 .then(
                     if (!glass) Modifier.background(AppColors.Surface)
-                    else Modifier.padding(start = 26.dp, top = 10.dp, bottom = 14.dp).background(AppColors.Surface, AppShapes.CardLarge).liquidGlass(AppShapes.CardLarge),
+                    else Modifier.padding(start = 26.dp, top = 10.dp, bottom = 14.dp).background(AppColors.SurfaceHigh, AppShapes.CardLarge).liquidGlass(AppShapes.CardLarge),
                 )
                 .padding(start = if (glass) Spacing.ScreenH - 26.dp else Spacing.ScreenH, end = 20.dp, top = if (glass) Spacing.ScreenV - 10.dp else Spacing.ScreenV),
         ) {

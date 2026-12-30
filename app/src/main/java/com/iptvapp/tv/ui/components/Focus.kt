@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.drawBeamEdge
-import com.iptvapp.tv.ui.theme.liquidGlass
+import com.iptvapp.tv.ui.theme.glassLift
 import androidx.compose.ui.draw.drawWithContent
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Motion
@@ -44,6 +44,11 @@ class FocusMemory(initial: String? = null) {
     var last: String? = initial
     /** Chiave da rimettere a fuoco alla prossima composizione (consumata una volta). */
     var pending: String? = initial
+
+    companion object {
+        /** Con rememberSaveable: uscendo si salva l'elemento a fuoco, tornando lo riprende. */
+        val Saver = androidx.compose.runtime.saveable.Saver<FocusMemory, String>(save = { it.last ?: "" }, restore = { FocusMemory(it.ifEmpty { null }) })
+    }
 }
 
 val LocalFocusMemory = compositionLocalOf<FocusMemory?> { null }
@@ -112,9 +117,8 @@ fun FocusSurface(
             .then(
                 when {
                     palette.beam -> if (focused) Modifier.drawWithContent { drawContent(); drawBeamEdge() } else Modifier
-                    // Vetro: lastra con bordo che riflette, più luminoso a fuoco; attorno alle immagini anche l'anello.
-                    glass && focused && ringWidth > 0.dp -> Modifier.border(ringWidth, AppColors.FocusRing, shape)
-                    glass -> Modifier.liquidGlass(shape, strong = focused)
+                    // Vetro: solo la copertina a fuoco; tutto il resto è contenuto e non ha bordi.
+                    glass && ringWidth > 0.dp -> if (focused) Modifier.glassLift(shape) else Modifier
                     ringWidth <= 0.dp -> Modifier
                     focused -> Modifier.border(ringWidth, AppColors.FocusRing, shape)
                     else -> Modifier

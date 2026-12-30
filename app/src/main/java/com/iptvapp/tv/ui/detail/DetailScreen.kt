@@ -236,8 +236,8 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val resume = movieProgress?.takeIf { !it.finished && it.positionMs > 30_000 }
                 // Serie: il player sceglie l'episodio (ultimo iniziato o successivo). Film: riprende dal punto salvato.
-                PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (series || resume != null) -1 else 0) }, focusRequester = playFocus, onFocus = onHeaderFocus)
-                if (resume != null) PillButton(tr("Dall'inizio"), Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) }, onFocus = onHeaderFocus)
+                PillButton(playText, Icons.Rounded.PlayArrow, onClick = { onPlay(v.id, if (series || resume != null) -1 else 0) }, focusRequester = playFocus, onFocus = onHeaderFocus, onMedia = true)
+                if (resume != null) PillButton(tr("Dall'inizio"), Icons.Rounded.Replay, onClick = { onPlay(v.id, 0) }, onFocus = onHeaderFocus, onMedia = true)
                 val app = context.app
                 val listedIds = com.iptvapp.tv.data.watch.Watchlist.idsFor(
                     v, com.iptvapp.tv.data.watch.rememberWatchEntries(), com.iptvapp.tv.ui.components.rememberAppSettings().watchlist,
@@ -246,14 +246,14 @@ private fun Header(v: VodEntity, m: MetaEntity?, playFocus: FocusRequester, play
                 PillButton(
                     if (listed) tr("Nella lista") else tr("Da guardare"),
                     if (listed) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    onFocus = onHeaderFocus,
+                    onFocus = onHeaderFocus, onMedia = true,
                     onClick = {
                         app.appScope.launch { if (listed) app.settings.removeFromWatchlist(listedIds) else app.settings.addToWatchlist(v.id) }
                     },
                 )
                 m?.trailerKey?.let { key ->
                     val label = if (m.trailerLang != Lang.code && m.trailerLang in setOf("it", "en")) "Trailer (${m.trailerLang!!.uppercase()})" else "Trailer"
-                    PillButton(label, Icons.Rounded.Movie, onFocus = onHeaderFocus, onClick = {
+                    PillButton(label, Icons.Rounded.Movie, onFocus = onHeaderFocus, onMedia = true, onClick = {
                         if (!openYouTube(context, key)) Toast.makeText(context, tr("YouTube non è installato"), Toast.LENGTH_SHORT).show()
                     })
                 }

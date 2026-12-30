@@ -94,7 +94,7 @@ object Palettes {
         primary = Color(0xFFB9A3FF), onPrimary = Color(0xFF21005D), accent = Color(0xFFFFB4A1),
         textPrimary = Color(0xFFF1EFF7), textSecondary = Color(0xFFB4B1C0), textTertiary = Color(0xFF928F9F),
         focusFill = Color(0xFFF7F4FF), onFocusFill = Color(0xFF14121C),
-        bright = Color(0xFF9B6BFF), onBright = Color(0xFFFFFFFF),
+        bright = Color(0xFF7C4DFF), onBright = Color(0xFFFFFFFF),
     )
     private val ViolaLight = Palette(
         "viola", "Viola", true,
@@ -136,13 +136,14 @@ object Palettes {
         focusFill = Color(0xFFA3452A), onFocusFill = Color(0xFFFFFFFF),
         bright = Color(0xFFC9400F), onBright = Color(0xFFFFFFFF),
     )
+    /** Grigi neutri e bianco, come i sistemi Apple in scuro: il colore lo mettono le copertine. Blu solo per i dettagli. */
     val Vetro = Palette(
         "vetro", "Vetro liquido", false,
-        background = Color(0xFF07070F), surface = Color(0x1AFFFFFF), surfaceHigh = Color(0x26FFFFFF), surfaceHighest = Color(0x38FFFFFF),
-        primary = Color(0xFF7CC0FF), onPrimary = Color(0xFF001B36), accent = Color(0xFFFFB340),
-        textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFFD9DBE6), textTertiary = Color(0xFFACB0C2),
-        focusFill = Color(0xF2FFFFFF), onFocusFill = Color(0xFF0B0B14),
-        bright = Color(0xFFE0305A), onBright = Color(0xFFFFFFFF),
+        background = Color(0xFF0B0B0D), surface = Color(0x33787880), surfaceHigh = Color(0x4D787880), surfaceHighest = Color(0x73787880),
+        primary = Color(0xFF5EB0FF), onPrimary = Color(0xFF00182E), accent = Color(0xFFFF9F0A),
+        textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFFBCBCC4), textTertiary = Color(0xFF9C9CA4),
+        focusFill = Color(0xFFFFFFFF), onFocusFill = Color(0xFF1C1C1E),
+        bright = Color(0xFFD70015), onBright = Color(0xFFFFFFFF),
         glass = true,
     )
     val Satellite = Palette(
@@ -232,10 +233,16 @@ object AppColors {
      * Voce scelta ma non a fuoco (gruppo, stagione, giorno…). Dove il colore principale somiglia troppo a quello
      * del fuoco (tema chiaro, decoder) si usa una tinta più tenue, se no sembrano a fuoco due voci insieme.
      */
-    val SelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.beam) it.primary.copy(alpha = 0.32f).compositeOver(it.surfaceHigh) else it.primary }
-    val OnSelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.beam) it.textPrimary else it.onPrimary }
+    val SelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass) Color(0x52FFFFFF) else if (it.isLight || it.beam) it.primary.copy(alpha = 0.32f).compositeOver(it.surfaceHigh) else it.primary }
+    val OnSelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass || it.isLight || it.beam) it.textPrimary else it.onPrimary }
     /** Programma in onda nella guida: si stacca da quelli futuri ([SurfaceHigh]) ma non quanto il fuoco. */
-    val OnAirFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { it.primary.copy(alpha = if (it.isLight) 0.35f else 0.28f).compositeOver(it.surfaceHigh) }
+    val OnAirFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass) Color(0x3DFFFFFF) else it.primary.copy(alpha = if (it.isLight) 0.35f else 0.28f).compositeOver(it.surfaceHigh) }
+    /** Scritte piccole sopra ai titoli e targhette sulle card: col vetro il colore resta alle immagini. */
+    val Overline: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass) it.textSecondary else it.primary }
+    val Badge: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass) Color(0xCC48484C) else it.primary }
+    val OnBadge: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass) it.textPrimary else it.onPrimary }
+    /** Barra di avanzamento sulle card. */
+    val Progress: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.glass) Color.White else it.primary }
     /** Velatura leggera per superfici non a fuoco: si adatta a tema chiaro o scuro. */
     @Composable @ReadOnlyComposable
     fun tint(alpha: Float): Color = LocalPalette.current.ink.copy(alpha = if (LocalPalette.current.isLight) alpha * 0.9f else alpha)
@@ -248,9 +255,9 @@ object AppColors {
 object AppShapes {
     /** Forme del tema: [AppTheme] le imposta prima di disegnare il contenuto. */
     enum class Style(val card: Int, val cardLarge: Int, val small: Int, internal val pill: RoundedCornerShape) {
-        Material(16, 24, 8, RoundedCornerShape(50)),
-        /** Vetro: curve ampie. */
-        Liquid(22, 34, 12, RoundedCornerShape(50)),
+        Material(16, 28, 8, RoundedCornerShape(50)),
+        /** Vetro: 18 su una card alta 110 (un sesto, come le icone di Apple TV); i pannelli hanno il raggio della riga più il margine attorno (concentrici). */
+        Liquid(18, 36, 10, RoundedCornerShape(50)),
         /** Decoder: angoli vivi. */
         Sharp(2, 2, 2, RoundedCornerShape(2.dp)),
         ;
@@ -313,13 +320,23 @@ private val typography = Typography(
     labelSmall = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
 )
 
+/** Vetro: titoli in grassetto un po' stretti ed etichette senza spaziatura. */
+private val glassTypography = typography.copy(
+    displayMedium = typography.displayMedium.copy(letterSpacing = (-0.8).sp),
+    headlineMedium = typography.headlineMedium.copy(letterSpacing = (-0.4).sp),
+    headlineSmall = typography.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+    titleLarge = typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    labelLarge = typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = typography.labelMedium.copy(letterSpacing = 0.1.sp),
+)
+
 @Composable
 fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit) {
     val scheme = remember(palette) { colorsFor(palette) }
     val style = if (palette.beam) AppShapes.Style.Sharp else if (palette.glass) AppShapes.Style.Liquid else AppShapes.Style.Material
     if (AppShapes.style != style) AppShapes.style = style
     CompositionLocalProvider(LocalPalette provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = typography) {
+        MaterialTheme(colorScheme = scheme, typography = if (palette.glass) glassTypography else typography) {
             // I testi senza colore esplicito usano LocalContentColor, che fuori da una Surface è nero:
             // il colore predefinito è quindi il testo principale del tema.
             CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides palette.textPrimary) {
@@ -347,7 +364,7 @@ fun VideoTheme(content: @Composable () -> Unit) {
     val body = remember { movableContentOf { current() } }
     // Sopra il video il vetro trasparente non si leggerebbe: vetro fumé, quasi opaco.
     if (p.glass) {
-        val smoke = remember(p) { p.copy(surface = Color(0xD9141420), surfaceHigh = Color(0xE6202030), surfaceHighest = Color(0xF02E2E42)) }
+        val smoke = remember(p) { p.copy(surface = Color(0xD91C1C1E), surfaceHigh = Color(0xE62C2C2E), surfaceHighest = Color(0xF03A3A3C)) }
         CompositionLocalProvider(LocalPalette provides smoke) { body() }
         return
     }
@@ -355,38 +372,66 @@ fun VideoTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Fondo del vetro: macchie di colore molto sfumate (indaco, acqua, rosa e arancio, come gli sfondi di un
- * telefono), perché il vetro si vede solo se dietro c'è qualcosa. Il fondo sta
- * in un livello suo (vedi [AppTheme]): si disegna una volta sola.
+ * Fondo del vetro: grafite quasi nero con un po' di luce in alto. Neutro di proposito: il vetro si vede
+ * sopra le copertine, e un fondo colorato farebbe a gara con loro. Il fondo sta in un livello suo
+ * (vedi [AppTheme]): si disegna una volta sola.
  */
 fun Modifier.glassBackdrop(p: Palette): Modifier = if (p.beam) beamBackdrop() else drawWithCache {
-    val w = size.width; val h = size.height; val r = maxOf(w, h)
-    val blobs = listOf(
-        Triple(Offset(w * 0.08f, h * 0.02f), r * 0.55f, Color(0xFF4B49D8)),
-        Triple(Offset(w * 0.95f, h * 0.05f), r * 0.48f, Color(0xFF0A93B8)),
-        Triple(Offset(w * 0.88f, h * 1.02f), r * 0.52f, Color(0xFFC23A6E)),
-        Triple(Offset(w * 0.42f, h * 1.10f), r * 0.42f, Color(0xFF7A35C4)),
-        Triple(Offset(w * 0.00f, h * 1.00f), r * 0.36f, Color(0xFFC46A1C)),
-    ).map { (c, rad, col) -> Brush.radialGradient(listOf(col.copy(alpha = 0.62f), col.copy(alpha = 0f)), c, rad) }
+    val w = size.width; val h = size.height
+    val base = Brush.verticalGradient(listOf(Color(0xFF26272C), Color(0xFF151619), p.background))
+    val light = Brush.radialGradient(listOf(Color(0xFF4A5468).copy(alpha = 0.45f), Color.Transparent), Offset(w * 0.18f, -h * 0.1f), w * 0.6f)
     onDrawBehind {
-        drawRect(p.background)
-        blobs.forEach { drawRect(it) }
+        drawRect(base)
+        drawRect(light)
     }
 }
 
 /**
- * Lastra di vetro: sotto al contenuto un velo di luce che scende dall'alto, sopra il bordo che riflette.
- * Su un contenuto pieno (locandine) si vede solo il bordo.
+ * Lastra di vetro. Solo per ciò che sta sopra ai contenuti: barra, pannelli, menu, pulsanti su immagini e video.
+ * Card, righe ed elenchi sono contenuto e restano senza bordo.
  */
-fun Modifier.liquidGlass(shape: Shape, strong: Boolean = false): Modifier = drawWithCache {
+fun Modifier.liquidGlass(shape: Shape): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
-    val veil = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.5f to Color.White.copy(alpha = 0.02f), 1f to Color.White.copy(alpha = 0.06f))
-    val edge = glassEdgeBrush(strong)
-    val line = Stroke((if (strong) 1.5.dp else 1.dp).toPx())
+    val sheen = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.10f), 0.35f to Color.Transparent)
+    val rim = glassRim(size.height)
+    val line = Stroke(1.dp.toPx())
     onDrawWithContent {
-        drawOutline(outline, veil)
+        drawOutline(outline, sheen)
         drawContent()
-        drawOutline(outline, edge, style = line)
+        drawOutline(outline, rim, style = line)
+    }
+}
+
+/** Bordo del vetro: un filo di luce, vivo in alto a sinistra, quasi assente a metà e riflesso in basso. */
+fun glassRim(height: Float) = Brush.linearGradient(
+    0f to Color.White.copy(alpha = 0.62f),
+    0.35f to Color.White.copy(alpha = 0.16f),
+    0.7f to Color.White.copy(alpha = 0.10f),
+    1f to Color.White.copy(alpha = 0.34f),
+    start = Offset.Zero, end = Offset(height * 0.35f, height),
+)
+
+/**
+ * Copertina a fuoco, come su Apple TV: niente anello, si solleva. Ombra morbida sotto (tre sagome, senza
+ * sfocature: la fa anche una GPU debole), un riflesso in alto e il bordo che prende luce.
+ */
+fun Modifier.glassLift(shape: Shape): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val sheen = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.20f), 0.45f to Color.Transparent)
+    val rim = Brush.verticalGradient(0f to Color.White, 0.5f to Color.White.copy(alpha = 0.72f), 1f to Color.White.copy(alpha = 0.90f))
+    val line = Stroke(2.dp.toPx())
+    val radius = (outline as? androidx.compose.ui.graphics.Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
+    onDrawWithContent {
+        for (k in 1..4) {
+            val g = k * 2.dp.toPx()
+            drawRoundRect(
+                Color.Black.copy(alpha = 0.09f), Offset(-g, -g + 2.dp.toPx()), Size(size.width + 2 * g, size.height + 2 * g),
+                androidx.compose.ui.geometry.CornerRadius(radius + g),
+            )
+        }
+        drawContent()
+        drawOutline(outline, sheen)
+        drawOutline(outline, rim, style = line)
     }
 }
 
@@ -430,11 +475,3 @@ fun DrawScope.drawBeamEdge(alpha: Float = 1f) {
         scale(r, r * 0.16f, Offset.Zero) { drawCircle(BeamHalo, 1f, Offset.Zero, alpha) }
     }
 }
-
-/** Bordo del vetro: la luce lo prende in alto a sinistra e, riflessa, in basso a destra. */
-fun glassEdgeBrush(strong: Boolean = false) = Brush.linearGradient(
-    0f to Color.White.copy(alpha = if (strong) 1f else 0.60f),
-    0.32f to Color.White.copy(alpha = if (strong) 0.50f else 0.12f),
-    0.68f to Color.White.copy(alpha = if (strong) 0.40f else 0.06f),
-    1f to Color.White.copy(alpha = if (strong) 0.90f else 0.42f),
-)

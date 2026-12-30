@@ -149,7 +149,7 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     fun isOff(g: String) = specialKey(g)?.let { it in settings.guideHidden } == true
     var chosen by rememberSaveable { mutableStateOf<String?>(null) } // null = non ancora scelto: la prima capsula accesa
     val groups by produceState<List<String>?>(null, ctx, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
-        value = settings.sortGroups(ContentKind.LIVE, dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }) { it }
+        value = settings.sortGroups(ContentKind.LIVE, dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }, favoritesFirst = false) { it }
     }
     val group = chosen?.takeIf { it != FAVORITES_GROUP || it in specials } ?: specials.firstOrNull { !isOff(it) } ?: groups?.firstOrNull() ?: specials.first()
     val groupOff = isOff(group)

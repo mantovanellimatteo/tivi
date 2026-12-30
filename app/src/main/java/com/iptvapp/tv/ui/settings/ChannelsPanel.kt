@@ -21,6 +21,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -61,6 +63,8 @@ import androidx.tv.material3.Text
 import com.iptvapp.tv.app
 import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.settings.AppSettings
+import com.iptvapp.tv.ui.components.ActionDialog
+import com.iptvapp.tv.ui.components.DialogAction
 import com.iptvapp.tv.ui.components.FocusSurface
 import com.iptvapp.tv.ui.components.PillButton
 import com.iptvapp.tv.ui.components.rememberAppSettings
@@ -110,6 +114,8 @@ fun ChannelsPanel() {
     // Gruppo live aperto (null = elenco dei gruppi).
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var moving by remember { mutableStateOf<String?>(null) }
+    /** Gruppo di cui si è premuta la stella, con i suoi canali. */
+    var starMenu by remember { mutableStateOf<Pair<Entry, List<String>>?>(null) }
     var localOrder by remember { mutableStateOf<List<String>?>(null) }
     val listState = rememberLazyListState()
     // Punto di sosta invisibile per il fuoco mentre l'elenco cambia (vedi parkFocus).
@@ -181,6 +187,7 @@ fun ChannelsPanel() {
     }
 
     BackHandler(enabled = openGroup != null && moving == null) { closeGroup() }
+    starMenu?.let { (e, ids) -> GroupStarMenu(e, ids) { starMenu = null } }
 
     // Una sola riga fissa in alto (schede, oppure «Gruppi» e nome del gruppo): il resto è per l'elenco.
     val header = if (openGroup == null) tabRequesters[tab] else backFocus
@@ -262,7 +269,15 @@ fun ChannelsPanel() {
                             e.hideable -> scope.launch { toggleHidden(app.settings, kind, openGroup, e) }
                         }
                     },
-                    onStar = { scope.launch { app.settings.setFavorite(e.key, e.favorite != true) } },
+                    onStar = {
+                        scope.launch {
+                            if (kind != ContentKind.LIVE) app.settings.setGroupFavorite(kind, e.key, e.favorite != true)
+                            else if (!e.opens) app.settings.setFavorite(e.key, e.favorite != true)
+                            // Gruppo: si chiede se tenerlo intero o aggiungere i suoi canali (nell'ordine scelto, senza quelli nascosti).
+                            else starMenu = e to settings.sortChannels(dao.channelsInGroup(source.id, e.key), { it.id }, { it.groupName })
+                                .filter { settings.isChannelVisible(it.id, it.name) || settings.isFavorite(it.id) }.map { it.id }
+                        }
+                    },
                     onEye = { scope.launch { toggleHidden(app.settings, kind, openGroup, e) } },
                     onMove = { moving = e.key; localOrder = list?.map { it.key } },
                     onMoveKey = { delta -> move(e.key, delta) },
@@ -271,6 +286,28 @@ fun ChannelsPanel() {
             }
         }
     }
+}
+
+/** Stella su un gruppo: tenerlo intero fra i preferiti oppure aggiungere (o togliere) tutti i suoi canali. */
+@Composable
+private fun GroupStarMenu(group: Entry, ids: List<String>, onDismiss: () -> Unit) {
+    val app = LocalContext.current.app
+    val settings = rememberAppSettings()
+    val inside = remember(ids) { ids.count { settings.isFavorite(it) } }
+    val pinned = group.favorite == true
+    fun run(block: suspend () -> Unit) { app.appScope.launch { block() } }
+    ActionDialog(
+        group.title,
+        tr("Un gruppo preferito resta un gruppo: sta in testa in Live TV e nell'elenco canali mentre guardi. Aggiungendo i canali, invece, finiscono uno per uno in ★ Preferiti."),
+        buildList {
+            add(DialogAction(if (pinned) tr("Togli il gruppo dai preferiti") else tr("Metti il gruppo fra i preferiti"), if (pinned) Icons.Rounded.StarBorder else Icons.Rounded.Star) {
+                run { app.settings.setGroupFavorite(ContentKind.LIVE, group.key, !pinned) }
+            })
+            if (inside < ids.size) add(DialogAction(tr("Aggiungi tutti i canali ai preferiti ({0})", ids.size - inside), Icons.Rounded.PlaylistAdd) { run { app.settings.setFavorites(ids, true) } })
+            if (inside > 0) add(DialogAction(tr("Togli i suoi canali dai preferiti ({0})", inside), Icons.Rounded.PlaylistRemove) { run { app.settings.setFavorites(ids, false) } })
+        },
+        onDismiss,
+    )
 }
 
 private suspend fun toggleHidden(repo: com.iptvapp.tv.data.settings.SettingsRepository, kind: Int, openGroup: String?, e: Entry) {
@@ -282,19 +319,21 @@ private suspend fun loadEntries(
     dao: com.iptvapp.tv.data.db.ContentDao, sourceId: String, kind: Int, openGroup: String?, s: AppSettings,
 ): List<Entry> = when {
     kind != ContentKind.LIVE || openGroup == null -> {
-        val groups = s.sortGroups(kind, dao.groups(sourceId, kind)) { it.name }.map { g ->
+        val live = kind == ContentKind.LIVE
+        val starred = if (live) dao.channelsByAnyIds(s.favorites).filter { it.sourceId == sourceId }.groupingBy { it.groupName }.eachCount() else emptyMap()
+        val groups = s.sortGroups(kind, dao.groups(sourceId, kind), favoritesFirst = false) { it.name }.map { g ->
             val hidden = s.isGroupHidden(kind, g.name)
             val adult = s.isAdultGroup(g.name)
             Entry(
-                g.name, groupTitle(g.name), if (adult) tr("Escluso: contenuti per adulti") else "${g.count} ${if (kind == ContentKind.LIVE) tr("canali") else tr("titoli")}",
-                hidden = hidden, hideable = !adult, favorite = null, movable = true, opens = kind == ContentKind.LIVE,
+                g.name, groupTitle(g.name), if (adult) tr("Escluso: contenuti per adulti") else "${g.count} ${if (live) tr("canali") else tr("titoli")}" + (starred[g.name]?.let { " · " + tr("{0} nei preferiti", it) } ?: ""),
+                hidden = hidden, hideable = !adult, favorite = s.isGroupFavorite(kind, g.name), movable = true, opens = kind == ContentKind.LIVE,
             )
         }
         if (kind == ContentKind.LIVE) listOf(
             Entry(FAVORITES_GROUP, tr("★ Preferiti"), tr("{0} canali · sempre per primo", s.favorites.size), false, hideable = false, favorite = null, movable = false, opens = true),
         ) + groups else groups
     }
-    openGroup == FAVORITES_GROUP -> s.sortFavorites(dao.channelsByIds(s.favorites.take(900))) { it.id }.map { ch ->
+    openGroup == FAVORITES_GROUP -> s.sortFavorites(dao.channelsByAnyIds(s.favorites)) { it.id }.map { ch ->
         Entry(ch.id, ch.name, groupTitle(ch.groupName), hidden = !s.isChannelVisible(ch.id, ch.name), hideable = false, favorite = true, movable = true, opens = false)
     }
     else -> s.sortChannels(dao.channelsInGroup(sourceId, openGroup), { it.id }, { it.groupName }).map { ch ->

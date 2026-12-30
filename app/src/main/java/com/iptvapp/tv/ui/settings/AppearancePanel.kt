@@ -110,7 +110,7 @@ private fun ThemeRow(p: Palette, checked: Boolean, requester: FocusRequester?, o
             Column(Modifier.weight(1f)) {
                 Text(tr(p.name), style = MaterialTheme.typography.titleMedium, color = fg)
                 Text(
-                    if (p.glass) tr("Lastre trasparenti, curve ampie e riflessi") else if (p.beam) tr("Da decoder: angoli vivi e bagliori") else if (p.isLight) tr("Tema chiaro") else tr("Tema scuro"),
+                    if (p.glass) tr("Barre e menu di vetro su grigi neutri") else if (p.beam) tr("Da decoder: angoli vivi e bagliori") else if (p.isLight) tr("Tema chiaro") else tr("Tema scuro"),
                     style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f),
                 )
             }

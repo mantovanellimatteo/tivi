@@ -163,6 +163,8 @@ interface ContentDao {
 
     @Query("SELECT * FROM channels WHERE id = :id") suspend fun channel(id: String): ChannelEntity?
     @Query("SELECT * FROM channels WHERE id IN (:ids)") suspend fun channelsByIds(ids: List<String>): List<ChannelEntity>
+    /** Come [channelsByIds] senza limite di numero (SQLite accetta 999 parametri per volta). */
+    suspend fun channelsByAnyIds(ids: List<String>): List<ChannelEntity> = ids.chunked(900).flatMap { channelsByIds(it) }
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND catchupDays > 0 AND groupName = :group ORDER BY sort")
     suspend fun catchupChannelsInGroup(sourceId: String, group: String): List<ChannelEntity>
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND number = :number ORDER BY sort LIMIT 1")
