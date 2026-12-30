@@ -111,7 +111,7 @@ def copertina():
     return 1600, 800, f'''<div class="card" style="width:1600px;height:800px"><div class="scena">{s}</div>
 <div class="txt" style="left:76px;width:560px"><div style="display:flex;align-items:center;gap:34px">{icona(168)}<div style="width:270px">{logotipo()}</div></div>
 <h1 style="font-size:50px;margin:46px 0 16px">La tua IPTV, bella<br>come una vera TV.</h1>
-<p style="font-size:23px">Dirette, guida, film e serie in un'unica app per Google TV e Android TV. Tutta in italiano.</p></div></div>'''
+<p style="font-size:23px">Dirette, guida, film e serie in un'unica app per Google TV e Android TV. In italiano e in inglese.</p></div></div>'''
 
 
 def pannello(occhiello, titolo, testo, chips, s, lato="left:68px", largo=560):
@@ -198,7 +198,7 @@ IMMAGINI = {
 
 INGLESE = {
     "copertina": [("La tua IPTV, bella<br>come una vera TV.", "Your IPTV, as good<br>as real TV."),
-                  ("Dirette, guida, film e serie in un'unica app per Google TV e Android TV. Tutta in italiano.",
+                  ("Dirette, guida, film e serie in un'unica app per Google TV e Android TV. In italiano e in inglese.",
                    "Live channels, guide, films and series in one app for Google TV and Android TV. In English and Italian.")],
     "numeri": [("3,2 MB", "3.2 MB"), ("Leggera anche<br>sui Chromecast", "Light, even<br>on a Chromecast"), ("5 temi", "5 themes"),
                ("Chiari di giorno,<br>scuri la sera", "Light by day,<br>dark at night"), ("TV, telefoni<br>e tablet", "TVs, phones<br>and tablets"),

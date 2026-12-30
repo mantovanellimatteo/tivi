@@ -16,7 +16,7 @@
 <p align="center">🌐 <a href="https://www.mantovanelli.org/tivi/"><b>La pagina di TiVì</b></a> · <a href="docs/guida.md"><b>Guida</b></a> · <a href="docs/problemi.md">Problemi frequenti</a> · <a href="https://www.mantovanelli.org/tivi/privacy.html">Privacy</a> · <a href="https://www.mantovanelli.org/">mantovanelli.org</a></p>
 
 <p align="center">
-  <img src="docs/readme/numeri.webp" width="100%" alt="3,2 MB. Sette temi. Da Android 7.1 in su. Nessuna pubblicità, nessun account. Password cifrate con AES-256 sulla tua share">
+  <img src="docs/readme/numeri.webp" width="100%" alt="3,2 MB. Cinque temi. Da Android 7.1 in su. Nessuna pubblicità, nessun account. Password cifrate con AES-256 sulla tua share">
 </p>
 
 ---
@@ -126,6 +126,17 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.9b3 (beta, in prova)
+# ★ GRUPPI E CATEGORIE FRA I PREFERITI
+**METTI UNA STELLA SU UN GRUPPO DI CANALI O SU UNA CATEGORIA DI FILM E SERIE**: sale in cima a Live TV, Film e Serie TV, con tutto quello che contiene. La stella è in Impostazioni › Canali e gruppi, oppure nel menu che si apre tenendo premuto OK su un canale o una locandina.
+
+- **TUTTI I CANALI DI UN GRUPPO IN UN COLPO SOLO**: dalla stella di un gruppo di canali puoi anche aggiungerli tutti ai preferiti, o toglierli.
+- **Mentre guardi un canale**: con ◀ i gruppi preferiti sono in cima all'elenco. L'ordine della Guida TV non cambia.
+- **RICERCA**: tornando indietro da un titolo ritrovi i risultati dov'erano, sulla stessa locandina. Prima la pagina si ridisegnava e su alcune TV si riapriva la tastiera.
+- **VETRO LIQUIDO RIFATTO**: grigi neutri, vetro solo su barre, menu e comandi, locandine che si sollevano quando le scegli. A dare colore ora sono film e canali.
+- **Temi Material**: pannelli più arrotondati e pillola «Novità» più leggibile sul viola scuro.
+- **AGGIORNA TUTTE LE TV**: i gruppi e le categorie preferiti passano da una all'altra solo se hanno tutte questa versione.
+
 ### 0.9b2 (beta, in prova)
 # 🎨 CINQUE TEMI TUTTI NUOVI
 **CHIARO DI GIORNO, SCURO DAL TRAMONTO.** Viola, Carta da zucchero e Mattone ora sono chiari, scuri o **AUTOMATICI**: ci pensa TiVì, all'ora del tramonto della tua città. Li trovi in Impostazioni › Aspetto.
@@ -137,17 +148,6 @@ Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.
 - **CANALI E GRUPPI PIÙ COMODA**: in Impostazioni ora si vedono molti più canali per volta, e «← Gruppi» si raggiunge col telecomando.
 - **Loghi bianchi**: con un tema chiaro hanno dietro una targhetta scura, così si vedono sempre.
 - **AGGIORNA TUTTE LE TV E TIVÌ LAUNCHER**: il tema passa da una all'altra, e finché non sono tutte aggiornate i colori possono essere diversi.
-
-### 0.9b1 (beta, in prova)
-# 🌍 TIVÌ PARLA ANCHE INGLESE
-**SCEGLI LA LINGUA IN IMPOSTAZIONI › ASPETTO.** Menu, guida ai tasti, procedura iniziale e pagine da telefono sono in italiano e in inglese.
-
-- **PER CHI AGGIORNA NON CAMBIA NIENTE**: TiVì resta in italiano finché non scegli altro. Playlist, preferiti e punti di visione restano dove sono.
-- **Ogni TV ha la sua lingua**: cambiarla in una stanza non la cambia nelle altre.
-- **Trame, generi e trailer** seguono la lingua scelta. I nomi di canali e programmi restano quelli della tua playlist.
-- **Sottotitoli in inglese**: ora si possono scegliere in Impostazioni › Riproduzione.
-- **PILLOLA «NOVITÀ»**: dopo un aggiornamento compare in alto a destra e apre queste note. Sparisce dopo averle lette, e le ritrovi in Impostazioni › Informazioni.
-- **VERSO LA 1.0**: questa è la prova generale. Se qualcosa non va, manda un rapporto da Impostazioni › Informazioni › Diagnostica.
 
 ### 0.7.6
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA

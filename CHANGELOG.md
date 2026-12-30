@@ -2,6 +2,17 @@
 
 Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases). Le versioni con la «b» sono beta: si ricevono da **Impostazioni › Informazioni › Ricevi le versioni beta**.
 
+## 0.9b3 (beta, in prova)
+### ★ GRUPPI E CATEGORIE FRA I PREFERITI
+**METTI UNA STELLA SU UN GRUPPO DI CANALI O SU UNA CATEGORIA DI FILM E SERIE**: sale in cima a Live TV, Film e Serie TV, con tutto quello che contiene. La stella è in Impostazioni › Canali e gruppi, oppure nel menu che si apre tenendo premuto OK su un canale o una locandina.
+
+- **TUTTI I CANALI DI UN GRUPPO IN UN COLPO SOLO**: dalla stella di un gruppo di canali puoi anche aggiungerli tutti ai preferiti, o toglierli.
+- **Mentre guardi un canale**: con ◀ i gruppi preferiti sono in cima all'elenco. L'ordine della Guida TV non cambia.
+- **RICERCA**: tornando indietro da un titolo ritrovi i risultati dov'erano, sulla stessa locandina. Prima la pagina si ridisegnava e su alcune TV si riapriva la tastiera.
+- **VETRO LIQUIDO RIFATTO**: grigi neutri, vetro solo su barre, menu e comandi, locandine che si sollevano quando le scegli. A dare colore ora sono film e canali.
+- **Temi Material**: pannelli più arrotondati e pillola «Novità» più leggibile sul viola scuro.
+- **AGGIORNA TUTTE LE TV**: i gruppi e le categorie preferiti passano da una all'altra solo se hanno tutte questa versione.
+
 ## 0.9b2 (beta, in prova)
 ### 🎨 CINQUE TEMI TUTTI NUOVI
 **CHIARO DI GIORNO, SCURO DAL TRAMONTO.** Viola, Carta da zucchero e Mattone ora sono chiari, scuri o **AUTOMATICI**: ci pensa TiVì, all'ora del tramonto della tua città. Li trovi in Impostazioni › Aspetto.

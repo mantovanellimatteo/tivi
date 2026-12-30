@@ -19,7 +19,7 @@
 > **The English interface is in the beta versions.** The stable version is still in Italian only. The TV screens in the pictures show the Italian interface.
 
 <p align="center">
-  <img src="docs/readme/en/numeri.webp" width="100%" alt="3.2 MB. Seven themes. Android 7.1 and up. No ads, no account. Passwords encrypted with AES-256 on your share">
+  <img src="docs/readme/en/numeri.webp" width="100%" alt="3.2 MB. Five themes. Android 7.1 and up. No ads, no account. Passwords encrypted with AES-256 on your share">
 </p>
 
 ---
@@ -127,6 +127,17 @@ The app contains no personal data: playlists, keys and share are entered in the 
 
 ## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> What's new
 
+### 0.9b3 (beta, being tested)
+# ★ FAVOURITE GROUPS AND CATEGORIES
+**PUT A STAR ON A CHANNEL GROUP OR ON A FILM OR SERIES CATEGORY**: it moves to the top of Live TV, Films and Series, with everything inside it. The star is in Settings › Channels and groups, or in the menu you get by holding OK on a channel or a poster.
+
+- **A WHOLE GROUP OF CHANNELS IN ONE GO**: from a channel group's star you can also add all its channels to your favourites, or remove them.
+- **While watching a channel**: press ◀ and your favourite groups are at the top of the list. The order of the TV guide doesn't change.
+- **SEARCH**: going back from a title, you find the results where you left them, on the same poster. Before, the page was redrawn and on some TVs the keyboard opened again.
+- **LIQUID GLASS REDESIGNED**: neutral greys, glass only on bars, menus and controls, posters that lift when you select them. The colour now comes from your films and channels.
+- **Material themes**: rounder panels, and a “What's new” pill that is easier to read on dark violet.
+- **UPDATE ALL YOUR TVS**: favourite groups and categories travel between them only if they all have this version.
+
 ### 0.9b2 (beta, being tested)
 # 🎨 FIVE BRAND-NEW THEMES
 **LIGHT BY DAY, DARK FROM SUNSET.** Violet, Slate blue and Brick are now light, dark or **AUTOMATIC**: TiVì switches by itself at sunset in your town. Find them in Settings › Appearance.
@@ -138,17 +149,6 @@ The app contains no personal data: playlists, keys and share are entered in the 
 - **EASIER CHANNELS AND GROUPS**: in Settings you now see many more channels at once, and the button back to the groups can be reached with the remote.
 - **White logos**: on a light theme they get a dark plate behind them, so you can always see them.
 - **UPDATE ALL YOUR TVS AND TIVÌ LAUNCHER**: the theme travels between them, and until they're all updated the colours may differ.
-
-### 0.9b1 (beta, being tested)
-# 🌍 TIVÌ NOW SPEAKS ENGLISH
-**CHOOSE THE LANGUAGE IN SETTINGS › APPEARANCE** (in Italian: Impostazioni › Aspetto). Menus, tutorial, first setup and phone pages are in Italian and English.
-
-- **NEW INSTALLATIONS FOLLOW THE TV'S LANGUAGE**: Italian if the TV is in Italian, English otherwise. If you update, TiVì stays in Italian until you choose.
-- **Each TV has its own language**: changing it in one room doesn't change it in the others.
-- **Plots, genres and trailers** follow the language you choose. Channel and programme names stay as they are in your playlist.
-- **English subtitles** can now be chosen in Settings › Playback.
-- **“WHAT'S NEW” BUTTON**: after an update it appears at the top right and opens these notes. It goes away once you've read them, and you can find them again in Settings › About.
-- **TOWARDS 1.0**: this is the dress rehearsal. If something isn't working, send a report from Settings › About › Diagnostics.
 
 The notes for each version are in the [Releases](https://github.com/mantovanellimatteo/tivi/releases). The full history up to now is in the [CHANGELOG](CHANGELOG.md), in Italian.
 
