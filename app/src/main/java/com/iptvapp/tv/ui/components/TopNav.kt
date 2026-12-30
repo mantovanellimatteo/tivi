@@ -66,6 +66,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.iptvapp.tv.R
 import com.iptvapp.tv.ui.theme.AppColors
+import com.iptvapp.tv.ui.theme.drawBeamEdge
+import com.iptvapp.tv.ui.theme.liquidGlass
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.withContext
@@ -118,6 +120,14 @@ fun TopNav(
             .padding(horizontal = Spacing.ScreenH),
         contentAlignment = Alignment.CenterStart,
     ) {
+        // Vetro: tutta la barra è una lastra che sta sopra al contenuto, un po' più larga delle voci.
+        if (com.iptvapp.tv.ui.theme.LocalPalette.current.glass) Box(
+            Modifier.fillMaxWidth().layout { m, c ->
+                val extra = 14.dp.roundToPx()
+                val p = m.measure(Constraints.fixed(c.maxWidth + extra * 2, 56.dp.roundToPx()))
+                layout(c.maxWidth, p.height) { p.place(-extra, 0) }
+            }.background(Color(0x4D1B1B2C), AppShapes.Pill).liquidGlass(AppShapes.Pill),
+        )
         Capsule(bounds, highlighted, barFocused)
         Row(
             // Entrando nella barra (da sotto) si arriva sempre sulla sezione attiva, non sull'icona
@@ -221,6 +231,9 @@ private fun Capsule(bounds: Map<Int, Pair<Float, Float>>, target: Int, focused: 
         return x to w
     }
     val fill = navColor(if (focused) AppColors.FocusFill else AppColors.tint(0.14f))
+    val beam = com.iptvapp.tv.ui.theme.LocalPalette.current.beam
+    // I temi Material sono piatti: solo un filo d'ombra attaccato alla capsula, niente alone.
+    val flat = !com.iptvapp.tv.ui.theme.LocalPalette.current.drawn
     val shadow = remember { Animatable(if (focused) 1f else 0f) }
     LaunchedEffect(focused) { withContext(FullSpeed) { shadow.animateTo(if (focused) 1f else 0f, navTween()) } }
     Box(
@@ -236,16 +249,20 @@ private fun Capsule(bounds: Map<Int, Pair<Float, Float>>, target: Int, focused: 
                 // Ombra morbida fatta di aloni sovrapposti, leggermente spostata in basso: quella vera
                 // (elevazione) si ricalcola a ogni passo della corsa e su un Chromecast fa perdere fotogrammi.
                 val s = shadow.value
-                if (s > 0f) for (k in 1..5) {
+                if (s > 0f && flat) drawRoundRect(
+                    Color.Black.copy(alpha = 0.16f * s), topLeft = Offset(0f, 1.dp.toPx()), size = size,
+                    cornerRadius = CornerRadius(size.height / 2),
+                ) else if (s > 0f) for (k in 1..5) {
                     val g = k * 2.5.dp.toPx()
                     drawRoundRect(
                         Color.Black.copy(alpha = 0.075f * s),
                         topLeft = Offset(-g, -g + 4.dp.toPx()),
                         size = Size(size.width + 2 * g, size.height + 2 * g),
-                        cornerRadius = CornerRadius(size.height / 2 + g),
+                        cornerRadius = CornerRadius(if (beam) g else size.height / 2 + g),
                     )
                 }
-                drawRoundRect(fill.value, cornerRadius = CornerRadius(size.height / 2))
+                drawRoundRect(fill.value, cornerRadius = CornerRadius(if (beam) 2.dp.toPx() else size.height / 2))
+                if (beam && s > 0f) drawBeamEdge(s)
             },
     )
 }

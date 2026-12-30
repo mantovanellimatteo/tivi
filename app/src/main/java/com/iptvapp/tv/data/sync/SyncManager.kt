@@ -358,6 +358,8 @@ class SyncManager(private val app: IptvApp) {
             "watchlist" to { a, b -> a.copy(watchlist = b.watchlist) },
             "groupOrder" to { a, b -> a.copy(groupOrder = b.groupOrder) },
             "channelOrder" to { a, b -> a.copy(channelOrder = b.channelOrder) },
+            "guideAllFirst" to { a, b -> a.copy(guideAllFirst = b.guideAllFirst) },
+            "guideHidden" to { a, b -> a.copy(guideHidden = b.guideHidden) },
             "hideDashChannels" to { a, b -> a.copy(hideDashChannels = b.hideDashChannels) },
             "hideAdult" to { a, b -> a.copy(hideAdult = b.hideAdult) },
             "openLastChannel" to { a, b -> a.copy(openLastChannel = b.openLastChannel) },
@@ -370,6 +372,7 @@ class SyncManager(private val app: IptvApp) {
             "audioLang" to { a, b -> a.copy(audioLang = b.audioLang) },
             "subtitles" to { a, b -> a.copy(subtitles = b.subtitles) },
             "theme" to { a, b -> a.copy(theme = b.theme) },
+            "themeMode" to { a, b -> a.copy(themeMode = b.themeMode) },
         )
 
         fun mergeSettings(local: AppSettings, remote: AppSettings): AppSettings {

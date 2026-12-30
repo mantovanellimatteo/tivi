@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import com.iptvapp.tv.ui.theme.LocalPalette
-import com.iptvapp.tv.ui.theme.glassEdgeBrush
+import com.iptvapp.tv.ui.theme.liquidGlass
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
@@ -88,10 +88,11 @@ internal fun dialogPanel(): Modifier {
     val glass = LocalPalette.current.glass
     val blur = rememberDialogBlur(glass)
     return when {
+        LocalPalette.current.beam -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge).border(1.dp, Color(0xFF79AEFF), AppShapes.CardLarge)
         !glass -> Modifier.background(AppColors.SurfaceHigh, AppShapes.CardLarge)
         // Vetro: chiaro e trasparente sopra la schermata sfocata, fumé dove la sfocatura non c'è.
-        else -> Modifier.background(if (blur) Color(0x2EFFFFFF) else Color(0xF0141828), AppShapes.CardLarge)
-            .border(1.dp, glassEdgeBrush(), AppShapes.CardLarge)
+        else -> Modifier.background(if (blur) Color(0x2EFFFFFF) else Color(0xF01B1B28), AppShapes.CardLarge)
+            .liquidGlass(AppShapes.CardLarge)
     }
 }
 

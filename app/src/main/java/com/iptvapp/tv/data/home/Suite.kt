@@ -19,6 +19,7 @@ import com.iptvapp.tv.data.settings.LauncherValue
 import com.iptvapp.tv.ui.main.favoriteChannels
 import com.iptvapp.tv.ui.main.visibleRecentVod
 import com.iptvapp.tv.ui.theme.Palettes
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -51,7 +52,7 @@ object Suite {
     fun start(app: IptvApp) {
         fun notify(uri: Uri) = app.contentResolver.notifyChange(uri, null)
         app.appScope.launch {
-            app.settings.settings.map { it.theme to it.launcher }.distinctUntilChanged().drop(1).collect { notify(SETTINGS) }
+            combine(app.settings.settings, app.palette) { s, p -> listOf(s.theme, s.themeMode, p.isLight, s.launcher) }.distinctUntilChanged().drop(1).collect { notify(SETTINGS) }
         }
         app.appScope.launch {
             app.settings.settings.map { listOf(it.favorites, it.hiddenGroups, it.hiddenChannels, it.activeSourceId) }.distinctUntilChanged().drop(1).collect { notify(CHANNELS) }
@@ -74,6 +75,12 @@ class SuiteProvider : ContentProvider() {
                     "state" -> state()
                     "theme" -> {
                         if (Palettes.all.any { it.id == arg } && app.settings.current().theme != arg) app.settings.setTheme(arg!!)
+                        state()
+                    }
+                    // Chiaro, scuro o automatico: vale per il tema in uso, anche se è salvato con un id vecchio.
+                    "themeMode" -> {
+                        val s = app.settings.current()
+                        if (arg in Palettes.MODES && arg != Palettes.modeOf(s)) app.settings.setThemeMode(Palettes.idOf(s.theme), arg!!)
                         state()
                     }
                     "merge" -> {
@@ -102,7 +109,12 @@ class SuiteProvider : ContentProvider() {
         val s = app.settings.current()
         return Bundle().apply {
             putInt("api", 1)
-            putString("theme", s.theme)
+            putString("theme", Palettes.idOf(s.theme))
+            // Temi Material: modo scelto e versione mostrata adesso (in automatico cambia col sole).
+            putString("themeMode", Palettes.modeOf(s))
+            putBoolean("themeLight", Palettes.now(s).isLight)
+            // Temi che questa versione conosce: il launcher offre solo questi.
+            putString("themes", Palettes.all.joinToString(",") { it.id })
             putBoolean("share", app.sync.active()) // anche con Google Drive: le impostazioni passano da una TV all'altra
             putString("launcher", json.encodeToString(s.launcher))
         }

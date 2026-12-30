@@ -63,7 +63,6 @@ import com.iptvapp.tv.ui.components.FeaturedHero
 import com.iptvapp.tv.ui.components.FocusMemory
 import com.iptvapp.tv.ui.components.LocalFocusMemory
 import com.iptvapp.tv.ui.components.PosterCard
-import com.iptvapp.tv.ui.components.Snowfall
 import com.iptvapp.tv.ui.components.TopNav
 import com.iptvapp.tv.ui.components.WideCard
 import com.iptvapp.tv.ui.components.rememberVpnKey
@@ -201,11 +200,6 @@ fun MainScreen(
                         modifier = if (i == SectionIndex.GUIDE) Modifier else Modifier.focusRequester(contentRequesters[i]).focusRestorer(),
                     )
                 }
-            }
-            // Tema Natale: neve sopra il contenuto, sotto la barra. Non nella guida (anteprima video e
-            // griglia fitta: lì ogni fotogramma in più si paga).
-            if (com.iptvapp.tv.ui.theme.LocalPalette.current.festive) {
-                Snowfall(running = shown != SectionIndex.GUIDE && !idle.screensaver.value)
             }
             Box(
                 Modifier

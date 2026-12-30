@@ -22,6 +22,20 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.tv.material3.Icon
+import com.iptvapp.tv.i18n.tr
+import com.iptvapp.tv.ui.player.LocalTouchUi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -133,32 +147,93 @@ internal val GroupBarHeight = 46.dp
 /**
  * Gruppi della guida in una fila di schede. ▲ dalla prima riga entra sul gruppo attuale,
  * ◀ ▶ lo cambiano (dopo una breve pausa), OK o ▼ tornano nella griglia.
+ * In testa, separate da una lineetta, le capsule speciali: OK le spegne o riaccende, OK tenuto
+ * premuto e poi ◀ ▶ le scambia di posto (solo fra loro).
  */
 @Composable
-fun GroupBar(options: List<String?>, selected: String?, current: FocusRequester, onFocusGroup: (String?) -> Unit, onPick: (String?) -> Unit) {
-    val sel = options.indexOf(selected).coerceAtLeast(0)
+fun GroupBar(
+    specials: List<String>, groups: List<String>, selected: String, current: FocusRequester,
+    isOff: (String) -> Boolean, moving: String?,
+    onSpecialFocus: (String, Boolean) -> Unit, onToggle: (String) -> Unit, onMoving: (String?) -> Unit, onSwap: () -> Unit,
+    onFocusGroup: (String) -> Unit, onPick: (String) -> Unit,
+) {
+    val sel = selected.takeIf { it in specials || it in groups } ?: specials.first()
+    val touch = LocalTouchUi.current
+    val scroll = rememberScrollState()
     Row(
         Modifier.fillMaxWidth().height(GroupBarHeight)
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(horizontal = Spacing.ScreenH, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        options.forEachIndexed { i, g ->
-            val on = i == sel
-            FocusSurface(
-                onClick = { onPick(g) }, shape = AppShapes.Pill, focusedScale = 1.06f, ringWidth = 0.dp,
-                onFocus = { onFocusGroup(g) },
-                modifier = if (on) Modifier.focusRequester(current) else Modifier,
-            ) { focused ->
-                Text(
-                    groupLabel(g), style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                    color = when { focused -> AppColors.OnFocusFill; on -> AppColors.OnSelectedFill; else -> AppColors.TextSecondary },
+        // key: scambiando di posto la capsula si porta dietro il fuoco.
+        specials.forEachIndexed { i, g ->
+            key(g) {
+                val isMoving = moving == g
+                Capsule(
+                    g, on = g == sel, current, off = isOff(g),
+                    arrow = if (!isMoving) 0 else if (i == 0) 1 else -1,
                     modifier = Modifier
-                        .background(when { focused -> AppColors.FocusFill; on -> AppColors.SelectedFill; else -> AppColors.tint(0.08f) }, AppShapes.Pill)
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                        .onFocusChanged { onSpecialFocus(g, it.isFocused); if (!it.isFocused && isMoving) onMoving(null) }
+                        .onPreviewKeyEvent { ev ->
+                            if (!isMoving) return@onPreviewKeyEvent false
+                            when (ev.key) {
+                                Key.DirectionRight -> { if (ev.type == KeyEventType.KeyDown && i == 0) onSwap(); true }
+                                Key.DirectionLeft -> { if (ev.type == KeyEventType.KeyDown && i == 1) onSwap(); true }
+                                Key.DirectionUp, Key.DirectionDown, Key.Back, Key.Escape -> { if (ev.type == KeyEventType.KeyUp) onMoving(null); true }
+                                else -> false
+                            }
+                        },
+                    onFocus = { onFocusGroup(g) },
+                    onLongClick = { if (specials.size > 1) onMoving(g) },
+                    onClick = {
+                        when {
+                            isMoving -> { if (touch) onSwap(); onMoving(null) }
+                            // Col dito il primo tocco sceglie la capsula, il secondo la spegne; se è spenta la riaccende.
+                            touch && g != sel && !isOff(g) -> onPick(g)
+                            else -> onToggle(g)
+                        }
+                    },
                 )
             }
+        }
+        Box(Modifier.size(1.dp, 20.dp).background(AppColors.tint(0.3f)))
+        groups.forEach { g -> key(g) { Capsule(g, on = g == sel, current, onFocus = { onFocusGroup(g) }, onClick = { onPick(g) }) } }
+    }
+}
+
+/** [arrow]: -1 o 1 mentre si sposta, verso l'altro posto. [off]: spenta, grigia. */
+@Composable
+private fun Capsule(
+    g: String, on: Boolean, current: FocusRequester, modifier: Modifier = Modifier, off: Boolean = false, arrow: Int = 0,
+    onFocus: () -> Unit, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
+) {
+    FocusSurface(
+        onClick = onClick, onLongClick = onLongClick, shape = AppShapes.Pill, focusedScale = 1.06f, ringWidth = 0.dp, onFocus = onFocus,
+        modifier = modifier.then(if (on) Modifier.focusRequester(current) else Modifier),
+    ) { focused ->
+        val moving = arrow != 0
+        val fg = when {
+            moving -> AppColors.OnPrimary
+            focused -> AppColors.OnFocusFill
+            off -> AppColors.TextTertiary
+            on -> AppColors.OnSelectedFill
+            else -> AppColors.TextSecondary
+        }.let { if (off && !moving) it.copy(alpha = 0.5f) else it }
+        Row(
+            Modifier
+                .background(
+                    when { moving -> AppColors.Primary; focused -> AppColors.FocusFill; off -> AppColors.tint(0.04f); on -> AppColors.SelectedFill; else -> AppColors.tint(0.08f) },
+                    AppShapes.Pill,
+                )
+                .padding(horizontal = 16.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (arrow < 0) Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = fg, modifier = Modifier.size(16.dp))
+            if (off) Icon(Icons.Rounded.VisibilityOff, tr("Nascosto"), tint = fg, modifier = Modifier.size(16.dp))
+            Text(groupLabel(g), style = MaterialTheme.typography.labelLarge, maxLines = 1, color = fg)
+            if (arrow > 0) Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = fg, modifier = Modifier.size(16.dp))
         }
     }
 }

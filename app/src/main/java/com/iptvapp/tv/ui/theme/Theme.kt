@@ -1,5 +1,9 @@
 package com.iptvapp.tv.ui.theme
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -22,6 +26,22 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.unit.Dp
+import com.iptvapp.tv.data.settings.AppSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.transformLatest
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,13 +74,19 @@ data class Palette(
     val onBright: Color,
     /** Tema "vetro": sfondo sfumato, superfici trasparenti con bordo luminoso, sfocatura dietro i menu. */
     val glass: Boolean = false,
-    /** Tema delle feste: fondo con riflessi colorati e una leggera nevicata nelle schermate principali. */
-    val festive: Boolean = false,
+    /** Tema da decoder: blu sfumato con un taglio di luce, angoli vivi, voce a fuoco scura con cornice e bagliori. */
+    val beam: Boolean = false,
 ) {
+    /** Il fondo è un disegno ([glassBackdrop]) e non un colore pieno. */
+    val drawn: Boolean get() = glass || beam
     /** Colore "inchiostro" per velature e superfici leggere: bianco sui temi scuri, quasi nero su quelli chiari. */
     val ink: Color get() = if (isLight) Color(0xFF0B1220) else Color.White
 }
 
+/**
+ * I temi: tre Material (chiari o scuri, anche in automatico col sole), il vetro e quello da decoder.
+ * Una versione chiara e la sua scura hanno lo stesso id: quale mostrare lo decide [resolve].
+ */
 object Palettes {
     val Viola = Palette(
         "viola", "Viola", false,
@@ -70,13 +96,13 @@ object Palettes {
         focusFill = Color(0xFFF7F4FF), onFocusFill = Color(0xFF14121C),
         bright = Color(0xFF9B6BFF), onBright = Color(0xFFFFFFFF),
     )
-    val Azzurro = Palette(
-        "azzurro", "Chiaro e azzurro", true,
-        background = Color(0xFFF3F6FA), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFE4EBF4), surfaceHighest = Color(0xFFD2DDEA),
-        primary = Color(0xFF0A7CFF), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFF00A3E0),
-        textPrimary = Color(0xFF0E1726), textSecondary = Color(0xFF4A5668), textTertiary = Color(0xFF5D697B),
-        focusFill = Color(0xFF0A7CFF), onFocusFill = Color(0xFFFFFFFF),
-        bright = Color(0xFF00B2FF), onBright = Color(0xFFFFFFFF),
+    private val ViolaLight = Palette(
+        "viola", "Viola", true,
+        background = Color(0xFFF8F5FF), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFEAE4F6), surfaceHighest = Color(0xFFDBD2EE),
+        primary = Color(0xFF6A4BDB), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFFB4553A),
+        textPrimary = Color(0xFF1B1823), textSecondary = Color(0xFF4A4559), textTertiary = Color(0xFF615B70),
+        focusFill = Color(0xFF6A4BDB), onFocusFill = Color(0xFFFFFFFF),
+        bright = Color(0xFF7C4DFF), onBright = Color(0xFFFFFFFF),
     )
     val CartaDaZucchero = Palette(
         "zucchero", "Carta da zucchero", false,
@@ -86,13 +112,13 @@ object Palettes {
         focusFill = Color(0xFFEAF1F8), onFocusFill = Color(0xFF0F1720),
         bright = Color(0xFF5FB0FF), onBright = Color(0xFF041A33),
     )
-    val Petrolio = Palette(
-        "petrolio", "Nero e petrolio", false,
-        background = Color(0xFF000000), surface = Color(0xFF0A0E0F), surfaceHigh = Color(0xFF131A1B), surfaceHighest = Color(0xFF1D2729),
-        primary = Color(0xFF3FAEB5), onPrimary = Color(0xFF001A1C), accent = Color(0xFF7FD0D4),
-        textPrimary = Color(0xFFECEFEF), textSecondary = Color(0xFFA6AFB0), textTertiary = Color(0xFF7A8586),
-        focusFill = Color(0xFFE6F3F4), onFocusFill = Color(0xFF041314),
-        bright = Color(0xFF19D3DA), onBright = Color(0xFF002224),
+    private val CartaDaZuccheroLight = Palette(
+        "zucchero", "Carta da zucchero", true,
+        background = Color(0xFFF2F6FA), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFDFE8F1), surfaceHighest = Color(0xFFCBD8E6),
+        primary = Color(0xFF34618F), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFF4E7FA8),
+        textPrimary = Color(0xFF0F1926), textSecondary = Color(0xFF435262), textTertiary = Color(0xFF566575),
+        focusFill = Color(0xFF34618F), onFocusFill = Color(0xFFFFFFFF),
+        bright = Color(0xFF0A6FDB), onBright = Color(0xFFFFFFFF),
     )
     val Mattone = Palette(
         "mattone", "Mattone", false,
@@ -102,27 +128,84 @@ object Palettes {
         focusFill = Color(0xFFFCF3EF), onFocusFill = Color(0xFF1C110E),
         bright = Color(0xFFFF6B3D), onBright = Color(0xFF2A0A00),
     )
+    private val MattoneLight = Palette(
+        "mattone", "Mattone", true,
+        background = Color(0xFFFCF6F3), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFF3E3DC), surfaceHighest = Color(0xFFE7CFC5),
+        primary = Color(0xFFA3452A), onPrimary = Color(0xFFFFFFFF), accent = Color(0xFFB96A4C),
+        textPrimary = Color(0xFF231511), textSecondary = Color(0xFF5B443C), textTertiary = Color(0xFF705850),
+        focusFill = Color(0xFFA3452A), onFocusFill = Color(0xFFFFFFFF),
+        bright = Color(0xFFC9400F), onBright = Color(0xFFFFFFFF),
+    )
     val Vetro = Palette(
-        "vetro", "Vetro", false,
-        background = Color(0xFF080A16),
-        surface = Color(0x14FFFFFF), surfaceHigh = Color(0x1FFFFFFF), surfaceHighest = Color(0x2EFFFFFF),
-        primary = Color(0xFF9AD8FF), onPrimary = Color(0xFF00263D), accent = Color(0xFFC9B8FF),
-        textPrimary = Color(0xFFF6F8FF), textSecondary = Color(0xFFC6CCDC), textTertiary = Color(0xFF8F97AD),
-        focusFill = Color(0xEBFFFFFF), onFocusFill = Color(0xFF0A0F24),
-        bright = Color(0xFFFFA24C), onBright = Color(0xFF2A1200),
+        "vetro", "Vetro liquido", false,
+        background = Color(0xFF07070F), surface = Color(0x1AFFFFFF), surfaceHigh = Color(0x26FFFFFF), surfaceHighest = Color(0x38FFFFFF),
+        primary = Color(0xFF7CC0FF), onPrimary = Color(0xFF001B36), accent = Color(0xFFFFB340),
+        textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFFD9DBE6), textTertiary = Color(0xFFACB0C2),
+        focusFill = Color(0xF2FFFFFF), onFocusFill = Color(0xFF0B0B14),
+        bright = Color(0xFFE0305A), onBright = Color(0xFFFFFFFF),
         glass = true,
     )
-    val Natale = Palette(
-        "natale", "Natale", false,
-        background = Color(0xFF05130C), surface = Color(0xFF0D2318), surfaceHigh = Color(0xFF153222), surfaceHighest = Color(0xFF20432F),
-        primary = Color(0xFFE6C36A), onPrimary = Color(0xFF2B1D00), accent = Color(0xFFE0645C),
-        textPrimary = Color(0xFFF8F3E6), textSecondary = Color(0xFFC9CDBB), textTertiary = Color(0xFF909886),
-        focusFill = Color(0xFFF4E2A8), onFocusFill = Color(0xFF1C1505),
-        bright = Color(0xFFC8262E), onBright = Color(0xFFFFFFFF),
-        festive = true,
+    val Satellite = Palette(
+        "satellite", "Blu satellite", false,
+        background = Color(0xFF0F2C9C), surface = Color(0xFF12339F), surfaceHigh = Color(0xFF1A43BE), surfaceHighest = Color(0xFF2B5CDE),
+        primary = Color(0xFFA6D0FF), onPrimary = Color(0xFF04134F), accent = Color(0xFF7FE0FF),
+        textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFFD5E2FF), textTertiary = Color(0xFFB4C8FA),
+        focusFill = Color(0xFF051352), onFocusFill = Color(0xFFFFFFFF),
+        bright = Color(0xFFE4002B), onBright = Color(0xFFFFFFFF),
+        beam = true,
     )
-    val all = listOf(Viola, Azzurro, CartaDaZucchero, Petrolio, Mattone, Vetro, Natale)
-    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: Viola
+
+    private val light = mapOf("viola" to ViolaLight, "zucchero" to CartaDaZuccheroLight, "mattone" to MattoneLight)
+    /** I temi da scegliere, nella versione scura. */
+    val all = listOf(Viola, CartaDaZucchero, Mattone, Vetro, Satellite)
+    val material = all.filter { it.id in light }
+    val special = all - material.toSet()
+
+    /**
+     * Temi tolti con la 1.0 → il più vicino. Le impostazioni salvate non si riscrivono: le altre TV
+     * potrebbero avere ancora una versione che li conosce.
+     */
+    private val retired = mapOf("azzurro" to "zucchero", "petrolio" to "zucchero", "natale" to "viola")
+
+    /** Tema in uso per l'id salvato (anche di un tema tolto o sconosciuto). */
+    fun idOf(saved: String?) = (retired[saved] ?: saved).takeIf { id -> all.any { it.id == id } } ?: Viola.id
+
+    /** Modo salvato: chi non l'ha mai scelto resta com'era (scuro, chiaro solo se aveva «Chiaro e azzurro»). */
+    fun modeOf(s: AppSettings) = when {
+        s.theme == "azzurro" -> MODE_LIGHT
+        s.themeMode in MODES -> s.themeMode
+        else -> MODE_DARK
+    }
+
+    /** [day]: il sole è sorto, conta solo in automatico. */
+    fun resolve(s: AppSettings, day: Boolean) = version(idOf(s.theme), when (modeOf(s)) { MODE_LIGHT -> true; MODE_AUTO -> day; else -> false })
+
+    /** Palette giusta in questo momento. */
+    fun now(s: AppSettings) = place(s).let { (lat, lon) -> resolve(s, Sun.isUp(System.currentTimeMillis(), lat, lon)) }
+
+    /** Versione chiara o scura di un tema; vetro e decoder ne hanno una sola. */
+    fun version(id: String, light: Boolean) = this.light[id]?.takeIf { light } ?: all.first { it.id == id }
+
+    /** Coordinate per alba e tramonto: la località del meteo, se c'è, se no il fuso orario. */
+    fun place(s: AppSettings) = s.weather?.let { it.lat to it.lon } ?: Sun.fromTimeZone()
+
+    /** Palette da mostrare, che in automatico cambia da sola all'alba e al tramonto. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun flow(settings: Flow<AppSettings>): Flow<Palette> = settings.distinctUntilChangedBy { listOf(it.theme, it.themeMode, it.weather) }.transformLatest { s ->
+        while (true) {
+            val now = System.currentTimeMillis()
+            val (lat, lon) = place(s)
+            emit(now(s))
+            if (modeOf(s) != MODE_AUTO) break
+            // Mai più di un quarto d'ora: dopo lo standby o un cambio d'ora ci si riallinea presto.
+            delay(((Sun.nextChange(now, lat, lon) ?: Long.MAX_VALUE) - now).coerceIn(1_000L, 15 * 60_000L))
+        }
+    }.distinctUntilChanged()
+
+    const val MODE_AUTO = "auto"
+    const val MODE_LIGHT = "light"
+    const val MODE_DARK = "dark"
+    val MODES = setOf(MODE_AUTO, MODE_LIGHT, MODE_DARK)
 }
 
 val LocalPalette = staticCompositionLocalOf { Palettes.Viola }
@@ -147,10 +230,10 @@ object AppColors {
     val OnBright: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onBright
     /**
      * Voce scelta ma non a fuoco (gruppo, stagione, giorno…). Dove il colore principale somiglia troppo a quello
-     * del fuoco (tema chiaro, Natale) si usa una tinta più tenue, se no sembrano a fuoco due voci insieme.
+     * del fuoco (tema chiaro, decoder) si usa una tinta più tenue, se no sembrano a fuoco due voci insieme.
      */
-    val SelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.festive) it.primary.copy(alpha = 0.32f).compositeOver(it.surfaceHigh) else it.primary }
-    val OnSelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.festive) it.textPrimary else it.onPrimary }
+    val SelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.beam) it.primary.copy(alpha = 0.32f).compositeOver(it.surfaceHigh) else it.primary }
+    val OnSelectedFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { if (it.isLight || it.beam) it.textPrimary else it.onPrimary }
     /** Programma in onda nella guida: si stacca da quelli futuri ([SurfaceHigh]) ma non quanto il fuoco. */
     val OnAirFill: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.let { it.primary.copy(alpha = if (it.isLight) 0.35f else 0.28f).compositeOver(it.surfaceHigh) }
     /** Velatura leggera per superfici non a fuoco: si adatta a tema chiaro o scuro. */
@@ -163,10 +246,31 @@ object AppColors {
 }
 
 object AppShapes {
-    val Card = RoundedCornerShape(16.dp)
-    val CardLarge = RoundedCornerShape(24.dp)
-    val Pill = RoundedCornerShape(50)
-    val Small = RoundedCornerShape(8.dp)
+    /** Forme del tema: [AppTheme] le imposta prima di disegnare il contenuto. */
+    enum class Style(val card: Int, val cardLarge: Int, val small: Int, internal val pill: RoundedCornerShape) {
+        Material(16, 24, 8, RoundedCornerShape(50)),
+        /** Vetro: curve ampie. */
+        Liquid(22, 34, 12, RoundedCornerShape(50)),
+        /** Decoder: angoli vivi. */
+        Sharp(2, 2, 2, RoundedCornerShape(2.dp)),
+        ;
+        internal val cardShape = RoundedCornerShape(card.dp)
+        internal val cardLargeShape = RoundedCornerShape(cardLarge.dp)
+        internal val smallShape = RoundedCornerShape(small.dp)
+    }
+    var style by mutableStateOf(Style.Material)
+        internal set
+    val square get() = style == Style.Sharp
+    val Card get() = style.cardShape
+    val CardLarge get() = style.cardLargeShape
+    val Pill get() = style.pill
+    val Small get() = style.smallShape
+    /** Raggio per gli angoli delle immagini, pensato per il tema Material. */
+    fun corner(material: Dp): Dp = when {
+        material <= 0.dp || style == Style.Material -> material
+        style == Style.Sharp -> 2.dp
+        else -> material * (style.card / Style.Material.card.toFloat())
+    }
 }
 
 object Spacing {
@@ -212,6 +316,8 @@ private val typography = Typography(
 @Composable
 fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit) {
     val scheme = remember(palette) { colorsFor(palette) }
+    val style = if (palette.beam) AppShapes.Style.Sharp else if (palette.glass) AppShapes.Style.Liquid else AppShapes.Style.Material
+    if (AppShapes.style != style) AppShapes.style = style
     CompositionLocalProvider(LocalPalette provides palette) {
         MaterialTheme(colorScheme = scheme, typography = typography) {
             // I testi senza colore esplicito usano LocalContentColor, che fuori da una Surface è nero:
@@ -222,7 +328,7 @@ fun AppTheme(palette: Palette = Palettes.Viola, content: @Composable () -> Unit)
                 // fotogramma (anche solo la capsula della barra che scorre) ridipinge quattro sfumature a
                 // tutto schermo, e su un Chromecast la GPU non ce la fa.
                 Box(Modifier.fillMaxSize()) {
-                    if (palette.glass || palette.festive) Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.glassBackdrop(palette))
+                    if (palette.drawn) Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.glassBackdrop(palette))
                     else Box(Modifier.fillMaxSize().background(palette.background))
                     content()
                 }
@@ -241,40 +347,94 @@ fun VideoTheme(content: @Composable () -> Unit) {
     val body = remember { movableContentOf { current() } }
     // Sopra il video il vetro trasparente non si leggerebbe: vetro fumé, quasi opaco.
     if (p.glass) {
-        val smoke = remember(p) { p.copy(surface = Color(0xD9101322), surfaceHigh = Color(0xE61A1E30), surfaceHighest = Color(0xF0262B40)) }
+        val smoke = remember(p) { p.copy(surface = Color(0xD9141420), surfaceHigh = Color(0xE6202030), surfaceHighest = Color(0xF02E2E42)) }
         CompositionLocalProvider(LocalPalette provides smoke) { body() }
         return
     }
-    if (!p.isLight) body() else AppTheme(Palettes.Viola.copy(primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF00213F), accent = p.accent), body)
+    if (!p.isLight) body() else AppTheme(Palettes.version(p.id, light = false), body)
 }
 
 /**
- * Fondo dei temi vetro e Natale: alcune macchie di colore molto sfumate (blu e viola per il vetro;
- * rosso scuro, verde e un bagliore d'oro per il Natale). Disegnate una volta
- * (gradienti radiali in cache, nessuna animazione): costano quanto un fondo pieno.
+ * Fondo del vetro: macchie di colore molto sfumate (indaco, acqua, rosa e arancio, come gli sfondi di un
+ * telefono), perché il vetro si vede solo se dietro c'è qualcosa. Il fondo sta
+ * in un livello suo (vedi [AppTheme]): si disegna una volta sola.
  */
-fun Modifier.glassBackdrop(p: Palette): Modifier = drawWithCache {
+fun Modifier.glassBackdrop(p: Palette): Modifier = if (p.beam) beamBackdrop() else drawWithCache {
     val w = size.width; val h = size.height; val r = maxOf(w, h)
-    val blobs = (if (p.festive) listOf(
-        Triple(Offset(w * 0.10f, h * 0.05f), r * 0.55f, Color(0xFF8A1520)),
-        Triple(Offset(w * 0.95f, h * 0.20f), r * 0.50f, Color(0xFF0F6A3A)),
-        Triple(Offset(w * 0.72f, h * 1.00f), r * 0.55f, Color(0xFF7A5A12)),
-        Triple(Offset(w * 0.02f, h * 0.95f), r * 0.40f, Color(0xFF6E0F18)),
-    ) else listOf(
-        Triple(Offset(w * 0.12f, h * 0.08f), r * 0.55f, Color(0xFF3B2B9E)),
-        Triple(Offset(w * 0.92f, h * 0.18f), r * 0.50f, Color(0xFF0E6E8C)),
-        Triple(Offset(w * 0.70f, h * 1.00f), r * 0.60f, Color(0xFF6A1F7A)),
-        Triple(Offset(w * 0.05f, h * 0.95f), r * 0.40f, Color(0xFF123E6B)),
-    )).map { (c, rad, col) -> Brush.radialGradient(listOf(col.copy(alpha = 0.55f), col.copy(alpha = 0f)), c, rad) }
+    val blobs = listOf(
+        Triple(Offset(w * 0.08f, h * 0.02f), r * 0.55f, Color(0xFF4B49D8)),
+        Triple(Offset(w * 0.95f, h * 0.05f), r * 0.48f, Color(0xFF0A93B8)),
+        Triple(Offset(w * 0.88f, h * 1.02f), r * 0.52f, Color(0xFFC23A6E)),
+        Triple(Offset(w * 0.42f, h * 1.10f), r * 0.42f, Color(0xFF7A35C4)),
+        Triple(Offset(w * 0.00f, h * 1.00f), r * 0.36f, Color(0xFFC46A1C)),
+    ).map { (c, rad, col) -> Brush.radialGradient(listOf(col.copy(alpha = 0.62f), col.copy(alpha = 0f)), c, rad) }
     onDrawBehind {
         drawRect(p.background)
         blobs.forEach { drawRect(it) }
     }
 }
 
-/** Bordo "riflesso" del vetro: più luminoso in alto a sinistra, quasi invisibile in basso a destra. */
+/**
+ * Lastra di vetro: sotto al contenuto un velo di luce che scende dall'alto, sopra il bordo che riflette.
+ * Su un contenuto pieno (locandine) si vede solo il bordo.
+ */
+fun Modifier.liquidGlass(shape: Shape, strong: Boolean = false): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val veil = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.5f to Color.White.copy(alpha = 0.02f), 1f to Color.White.copy(alpha = 0.06f))
+    val edge = glassEdgeBrush(strong)
+    val line = Stroke((if (strong) 1.5.dp else 1.dp).toPx())
+    onDrawWithContent {
+        drawOutline(outline, veil)
+        drawContent()
+        drawOutline(outline, edge, style = line)
+    }
+}
+
+/** Fondo "decoder": blu sfumato, un grande arco di luce in diagonale e qualche cerchio trasparente in alto a destra. */
+private fun Modifier.beamBackdrop(): Modifier = drawWithCache {
+    val w = size.width; val h = size.height
+    val base = Brush.linearGradient(
+        0f to Color(0xFF0A2186), 0.45f to Color(0xFF173BBB), 1f to Color(0xFF2B62EC), start = Offset(0f, 0f), end = Offset(w, h),
+    )
+    val arc = Offset(w * 1.02f, h * 1.05f); val arcR = w * 0.80f
+    val light = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.01f)), Offset(w * 0.25f, h * 0.2f), Offset(w * 0.8f, h))
+    val circles = listOf(Triple(0.99f, 0.02f, 0.13f), Triple(0.69f, 0.17f, 0.075f), Triple(0.77f, 0.10f, 0.032f))
+    onDrawBehind {
+        drawRect(base)
+        drawCircle(light, arcR, arc)
+        circles.forEach { (x, y, r) ->
+            drawCircle(Color.White.copy(alpha = 0.045f), w * r, Offset(w * x, h * y))
+            drawCircle(Color.White.copy(alpha = 0.08f), w * r, Offset(w * x, h * y), style = Stroke(1.dp.toPx()))
+        }
+    }
+}
+
+private val BeamEdge = Color(0xFF79AEFF)
+
+// Bagliori larghi 1, creati una volta e poi scalati: la cornice si ridisegna a ogni passo della corsa della
+// capsula, e creare gradienti nuovi ogni volta su un Chromecast fa perdere fotogrammi.
+private val BeamLine by lazy {
+    ShaderBrush(LinearGradientShader(Offset(-1f, 0f), Offset(1f, 0f), listOf(Color.Transparent, Color.White, Color.Transparent)))
+}
+private val BeamHalo by lazy { ShaderBrush(RadialGradientShader(Offset.Zero, 1f, listOf(Color.White.copy(alpha = 0.75f), Color.Transparent))) }
+
+/** Cornice azzurra della voce a fuoco, con un bagliore bianco al centro dei lati sopra e sotto. */
+fun DrawScope.drawBeamEdge(alpha: Float = 1f) {
+    val line = 1.5.dp.toPx()
+    drawRect(BeamEdge.copy(alpha = alpha), style = Stroke(line))
+    val half = minOf(size.width * 0.38f, 90.dp.toPx())
+    val r = half * 0.55f
+    for (y in floatArrayOf(0f, size.height)) translate(size.width / 2, y) {
+        scale(half, line, Offset.Zero) { drawRect(BeamLine, Offset(-1f, -1f), Size(2f, 2f), alpha) }
+        // Alone: un cerchio di luce schiacciato sulla linea.
+        scale(r, r * 0.16f, Offset.Zero) { drawCircle(BeamHalo, 1f, Offset.Zero, alpha) }
+    }
+}
+
+/** Bordo del vetro: la luce lo prende in alto a sinistra e, riflessa, in basso a destra. */
 fun glassEdgeBrush(strong: Boolean = false) = Brush.linearGradient(
-    0f to Color.White.copy(alpha = if (strong) 0.95f else 0.38f),
-    0.5f to Color.White.copy(alpha = if (strong) 0.55f else 0.10f),
-    1f to Color.White.copy(alpha = if (strong) 0.75f else 0.20f),
+    0f to Color.White.copy(alpha = if (strong) 1f else 0.60f),
+    0.32f to Color.White.copy(alpha = if (strong) 0.50f else 0.12f),
+    0.68f to Color.White.copy(alpha = if (strong) 0.40f else 0.06f),
+    1f to Color.White.copy(alpha = if (strong) 0.90f else 0.42f),
 )

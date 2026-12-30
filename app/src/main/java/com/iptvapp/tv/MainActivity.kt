@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -30,7 +32,6 @@ import com.iptvapp.tv.data.vpn.VpnStatus
 import com.iptvapp.tv.data.work.Refresh
 import com.iptvapp.tv.ui.AppNavHost
 import com.iptvapp.tv.ui.theme.AppTheme
-import com.iptvapp.tv.ui.theme.Palettes
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,10 +53,10 @@ class MainActivity : ComponentActivity() {
         val tv = isTv()
         if (!tv) hideSystemBars()
         setContent {
-            val theme = com.iptvapp.tv.ui.components.rememberAppSettings().theme
+            val palette by app.palette.collectAsState()
             DeviceScale(tv) {
                 CompositionLocalProvider(LocalTouchUi provides !tv) {
-                    AppTheme(Palettes.byId(theme)) { AppNavHost() }
+                    AppTheme(palette) { AppNavHost() }
                 }
             }
         }

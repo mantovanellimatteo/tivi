@@ -93,6 +93,10 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
 
     /** Ultime impostazioni lette, sempre disponibili in modo sincrono per l'interfaccia. */
     val settingsState: StateFlow<AppSettings> by lazy { settings.settings.stateIn(appScope, SharingStarted.Eagerly, AppSettings()) }
+    /** Colori da mostrare: seguono il tema scelto e, in automatico, il sole. */
+    val palette: StateFlow<com.iptvapp.tv.ui.theme.Palette> by lazy {
+        com.iptvapp.tv.ui.theme.Palettes.flow(settings.settings).stateIn(appScope, SharingStarted.Eagerly, com.iptvapp.tv.ui.theme.Palettes.resolve(settingsState.value, day = false))
+    }
 
     /** Con la scelta «Come la TV» la lingua può cambiare mentre l'app è chiusa o in secondo piano. */
     fun updateLanguage() {

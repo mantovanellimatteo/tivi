@@ -60,12 +60,18 @@ data class AppSettings(
     val groupOrder: Map<String, List<String>> = emptyMap(),
     /** Ordine scelto dei canali live: nome del gruppo → id dei canali. */
     val channelOrder: Map<String, List<String>> = emptyMap(),
+    /** Guida TV: «Tutti i canali» prima di «Preferiti» (di norma il contrario). */
+    val guideAllFirst: Boolean = false,
+    /** Guida TV: capsule spente fra [GUIDE_ALL] e [GUIDE_FAVORITES]; restano in fila, grigie. */
+    val guideHidden: Set<String> = emptySet(),
     /** Nasconde i canali il cui nome inizia con un trattino (molte liste li usano come separatori). */
     val hideDashChannels: Boolean = false,
     /** Nasconde i gruppi per adulti (nome con XXX, adult, porn, 18+…) di canali, film e serie. */
     val hideAdult: Boolean = true,
-    /** Combinazione di colori (id di Palettes). */
+    /** Tema (id di Palettes; le versioni vecchie ne avevano altri, vedi Palettes.idOf). */
     val theme: String = "viola",
+    /** Temi Material: "light", "dark" o "auto" (chiaro col sole). Vuoto = mai scelto. */
+    val themeMode: String = "",
     /** All'apertura dell'app (e dopo lo standby) si riparte dall'ultimo canale live visto. */
     val openLastChannel: Boolean = true,
     /** Salvaschermo nei menu dopo questi minuti senza usare il telecomando. 0 = mai. */
@@ -142,6 +148,8 @@ data class AppSettings(
         fun groupKey(kind: Int, name: String) = "$kind:$name"
         private val ADULT = Regex("""(?i)\b(xxx|adult[oi]?|adults|porn\w*|erotic\w*|hentai)\b|\b18\s*\+|\+\s*18\b""")
         private const val LIVE_KEY = "0"
+        const val GUIDE_ALL = "all"
+        const val GUIDE_FAVORITES = "favorites"
     }
 }
 
@@ -218,9 +226,16 @@ class SettingsRepository(context: Context) {
     suspend fun removeFromWatchlist(ids: Set<String>) = update("watchlist") { s -> s.copy(watchlist = s.watchlist - ids) }
     suspend fun setGroupOrder(kind: Int, names: List<String>) = update("groupOrder") { it.copy(groupOrder = it.groupOrder + (kind.toString() to names)) }
     suspend fun setChannelOrder(group: String, ids: List<String>) = update("channelOrder") { it.copy(channelOrder = it.channelOrder + (group to ids)) }
+    suspend fun setGuideAllFirst(first: Boolean) = update("guideAllFirst") { it.copy(guideAllFirst = first) }
+    suspend fun setGuideHidden(key: String, hidden: Boolean) = update("guideHidden") { s ->
+        s.copy(guideHidden = if (hidden) s.guideHidden + key else s.guideHidden - key)
+    }
     suspend fun setHideDashChannels(hide: Boolean) = update("hideDashChannels") { it.copy(hideDashChannels = hide) }
     suspend fun setHideAdult(hide: Boolean) = update("hideAdult") { it.copy(hideAdult = hide) }
-    suspend fun setTheme(id: String) = update("theme") { it.copy(theme = id) }
+    /** Scegliendo il modo, un tema tolto diventa per sempre quello che lo sostituisce ([id]). */
+    suspend fun setThemeMode(id: String, mode: String) = update("theme", "themeMode") { it.copy(theme = id, themeMode = mode) }
+    /** Chi viene da «Chiaro e azzurro» (tolto) era sul chiaro senza averlo scelto a parte: ci resta. */
+    suspend fun setTheme(id: String) = if (current().theme == "azzurro") setThemeMode(id, "light") else update("theme") { it.copy(theme = id) }
     suspend fun setOpenLastChannel(on: Boolean) = update("openLastChannel") { it.copy(openLastChannel = on) }
     suspend fun setScreensaverMinutes(min: Int) = update("screensaverMinutes") { it.copy(screensaverMinutes = min) }
     suspend fun setWeather(place: WeatherPlace?) = update("weather") { it.copy(weather = place) }

@@ -40,9 +40,9 @@
 - **Playlist e guida condivise**: le scarica una TV sola, le altre le copiano da lì.
 - **Google Drive, per chi non ha un NAS** (nella **versione beta**): impostazioni, playlist, preferiti e punti di visione passano da una TV all'altra con lo stesso account Google, cifrati. È un'alternativa alla share e non permette le registrazioni.
 
-<img src="docs/readme/temi.webp" width="100%" alt="Sette temi, fra cui Vetro e Natale con la neve">
+<img src="docs/readme/temi.webp" width="100%" alt="Cinque temi: chiari, scuri o automatici, più Vetro liquido e Blu satellite">
 
-- **Sette temi**, fra cui **Vetro**, con i menu trasparenti e la schermata sfocata dietro, e **Natale**, con una leggera nevicata.
+- **Cinque temi**: **Viola**, **Carta da zucchero** e **Mattone**, chiari, scuri o automatici col tramonto, **Vetro liquido**, a lastre trasparenti, e **Blu satellite**, in stile decoder.
 
 ---
 
@@ -86,7 +86,9 @@
   <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="Scheda di un film">
   <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Ricerca">
   <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Impostazioni: canali e gruppi">
-  <img src="docs/screenshots/natale-film.jpg" width="49%" alt="Film, con il tema di Natale">
+  <img src="docs/screenshots/tema-chiaro.jpg" width="49%" alt="Film, con il tema Viola chiaro">
+  <img src="docs/screenshots/tema-vetro.jpg" width="49%" alt="Scheda di un film, con il tema Vetro liquido">
+  <img src="docs/screenshots/tema-satellite.jpg" width="49%" alt="Film, con il tema Blu satellite">
 </p>
 
 </details>
@@ -126,6 +128,18 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.9b2 (beta, in prova)
+# 🎨 CINQUE TEMI TUTTI NUOVI
+**CHIARO DI GIORNO, SCURO DAL TRAMONTO.** Viola, Carta da zucchero e Mattone ora sono chiari, scuri o **AUTOMATICI**: ci pensa TiVì, all'ora del tramonto della tua città. Li trovi in Impostazioni › Aspetto.
+
+- **VETRO LIQUIDO**: rifatto da capo, con lastre trasparenti, curve ampie e bordi che riflettono la luce.
+- **BLU SATELLITE**: un tema nuovo in stile decoder, con angoli vivi e bagliori.
+- **TEMI TOLTI**: Natale, «Nero e petrolio» e «Chiaro e azzurro». Se ne usavi uno, TiVì passa da sola al più simile.
+- **GUIDA TV, PREFERITI PER PRIMI**: tieni premuto OK su «Preferiti» o «Tutti i canali» per scambiarli di posto. Con un OK breve li nascondi o li mostri.
+- **CANALI E GRUPPI PIÙ COMODA**: in Impostazioni ora si vedono molti più canali per volta, e «← Gruppi» si raggiunge col telecomando.
+- **Loghi bianchi**: con un tema chiaro hanno dietro una targhetta scura, così si vedono sempre.
+- **AGGIORNA TUTTE LE TV E TIVÌ LAUNCHER**: il tema passa da una all'altra, e finché non sono tutte aggiornate i colori possono essere diversi.
+
 ### 0.9b1 (beta, in prova)
 # 🌍 TIVÌ PARLA ANCHE INGLESE
 **SCEGLI LA LINGUA IN IMPOSTAZIONI › ASPETTO.** Menu, guida ai tasti, procedura iniziale e pagine da telefono sono in italiano e in inglese.
@@ -136,15 +150,6 @@ Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.
 - **Sottotitoli in inglese**: ora si possono scegliere in Impostazioni › Riproduzione.
 - **PILLOLA «NOVITÀ»**: dopo un aggiornamento compare in alto a destra e apre queste note. Sparisce dopo averle lette, e le ritrovi in Impostazioni › Informazioni.
 - **VERSO LA 1.0**: questa è la prova generale. Se qualcosa non va, manda un rapporto da Impostazioni › Informazioni › Diagnostica.
-
-### 0.8.1b8 (beta, in prova)
-# 🩺 QUALCOSA NON VA? MANDA UN RAPPORTO DALLA TV
-**IMPOSTAZIONI › INFORMAZIONI › DIAGNOSTICA**: scegli che cosa non funziona, aggiungi due parole se vuoi, e il rapporto arriva per email a chi sviluppa TiVì.
-
-- **Un codice di 4 caratteri**: compare a invio riuscito. Comunicalo a chi ti aiuta, così trova subito il tuo rapporto.
-- **PARTE SOLO SE LO INVII TU**: niente viene mandato da solo, e prima c'è sempre una conferma.
-- **Che cosa contiene**: modello e nome della TV, stato di playlist, guida e condivisione, **I TITOLI VISTI DI RECENTE, ANCHE SULLE ALTRE TV COLLEGATE**, e gli ultimi eventi dell'app. Password, chiavi e indirizzi di playlist e NAS vengono tolti prima. I dettagli sono nell'[informativa](https://www.mantovanelli.org/tivi/privacy.html#diagnostica).
-- **Senza email**: «Apri dal telefono» mostra un codice QR per scaricare o copiare il rapporto dalla stessa rete Wi-Fi.
 
 ### 0.7.6
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA

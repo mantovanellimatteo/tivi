@@ -3,6 +3,7 @@ package com.iptvapp.tv.ui.settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -65,6 +67,7 @@ import com.iptvapp.tv.ui.components.rememberAppSettings
 import com.iptvapp.tv.ui.main.FAVORITES_GROUP
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.LocalPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.iptvapp.tv.i18n.tr
@@ -85,6 +88,8 @@ private data class Entry(
 )
 
 private const val FIRST_ROW = "\u0000first"
+private const val SWITCHES = "\u0000switches"
+private val ROW_HEIGHT = 50.dp
 
 private val tabs by perLang { listOf(ContentKind.LIVE to tr("Canali live"), ContentKind.MOVIE to tr("Film"), ContentKind.SERIES to tr("Serie TV")) }
 
@@ -107,17 +112,22 @@ fun ChannelsPanel() {
     var moving by remember { mutableStateOf<String?>(null) }
     var localOrder by remember { mutableStateOf<List<String>?>(null) }
     val listState = rememberLazyListState()
-    val first = remember { FocusRequester() }
-    val adultFocus = remember { FocusRequester() }
+    // Punto di sosta invisibile per il fuoco mentre l'elenco cambia (vedi parkFocus).
+    val anchor = remember { FocusRequester() }
+    var parked by remember { mutableStateOf(false) }
     val listFocus = remember { FocusRequester() }
     val backFocus = remember { FocusRequester() }
     // Riga da mettere a fuoco appena compare (aprendo un gruppo: la prima; chiudendolo: il gruppo di prima).
     var focusKey by remember { mutableStateOf<String?>(null) }
     val tabRequesters = remember { List(tabs.size) { FocusRequester() } }
 
-    val entries by produceState<List<Entry>?>(null, source.id, tab, openGroup, settings) {
-        value = loadEntries(dao, source.id, kind, openGroup, settings)
+    // Con l'elenco si tiene anche di quale scheda e gruppo è: finché arriva il nuovo, il vecchio non si mostra.
+    val loaded by produceState<Pair<Any, List<Entry>>?>(null, source.id, tab, openGroup, settings) {
+        value = Triple(source.id, tab, openGroup) to loadEntries(dao, source.id, kind, openGroup, settings)
     }
+    val entries = loaded?.takeIf { it.first == Triple(source.id, tab, openGroup) }?.second
+    // Righe prima dei gruppi: gli interruttori, che scorrono via con l'elenco.
+    val headRows = if (openGroup == null) 1 else 0
     // Arrivati i dati aggiornati, l'ordine provvisorio dello spostamento non serve più.
     LaunchedEffect(entries) { if (moving == null) localOrder = null }
 
@@ -148,12 +158,12 @@ fun ChannelsPanel() {
         // "Preferiti" resta sempre in cima: non si scambia.
         if (i < 0 || j < 0 || j >= list.size || entries?.firstOrNull { it.key == list[j] }?.movable != true) return
         localOrder = list.toMutableList().apply { add(j, removeAt(i)) }
-        scope.launch { listState.animateScrollToItem((j - 3).coerceAtLeast(0)) }
+        scope.launch { listState.animateScrollToItem((j + headRows - 3).coerceAtLeast(0)) }
     }
 
-    // Prima di cambiare elenco il fuoco passa sulla scheda (che resta): se sparisse con la riga
+    // Prima di cambiare elenco il fuoco passa su un punto che resta: se sparisse con la riga
     // finirebbe nella colonna delle categorie e cambierebbe pagina.
-    fun parkFocus() { runCatching { tabRequesters[tab].requestFocus() } }
+    fun parkFocus() { parked = true; runCatching { anchor.requestFocus() } }
 
     fun openGroup(key: String) {
         parkFocus()
@@ -172,48 +182,59 @@ fun ChannelsPanel() {
 
     BackHandler(enabled = openGroup != null && moving == null) { closeGroup() }
 
-    Column(Modifier.focusProperties { enter = { first } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(tr("Canali e gruppi"), style = MaterialTheme.typography.headlineMedium)
-        Text(
-            if (com.iptvapp.tv.ui.player.LocalTouchUi.current) tr("Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e ✓ per lasciarla.")
-            else tr("Nascondi gruppi e canali, scegli i preferiti e riordina. ↕ sposta una riga: poi ▲ ▼ e OK per lasciarla."),
-            style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary,
-        )
-        SwitchRow(
-            tr("Nascondi i canali che iniziano con un trattino"),
-            tr("Molte liste li usano come titolo di sezione (es. «----Italia----»)."),
-            settings.hideDashChannels, first,
-        ) { scope.launch { app.settings.setHideDashChannels(!settings.hideDashChannels) } }
-        SwitchRow(
-            tr("Nascondi i contenuti per adulti"),
-            tr("Gruppi con XXX, Adult, Porn o 18+ nel nome: canali, film e serie."),
-            settings.hideAdult, adultFocus, Modifier.focusProperties { down = tabRequesters[tab] },
-        ) { scope.launch { app.settings.setHideAdult(!settings.hideAdult) } }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.focusProperties { down = listFocus }) {
-            tabs.forEachIndexed { i, (_, label) ->
+    // Una sola riga fissa in alto (schede, oppure «Gruppi» e nome del gruppo): il resto è per l'elenco.
+    val header = if (openGroup == null) tabRequesters[tab] else backFocus
+    Column(
+        Modifier.focusProperties { enter = { if (openGroup != null && !shown.isNullOrEmpty()) listFocus else header } }.focusGroup(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.focusProperties { canFocus = parked }.focusRequester(anchor).focusable())
+        Row(
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.focusProperties { down = listFocus },
+        ) {
+            if (openGroup == null) tabs.forEachIndexed { i, (_, label) ->
                 // La scheda cambia solo con OK: passandoci sopra per sbaglio non si cambia elenco.
                 PillButton(label, null, selected = tab == i, focusRequester = tabRequesters[i], onClick = {
-                    if (tab != i) { tab = i; openGroup = null; moving = null; localOrder = null }
+                    if (tab != i) { tab = i; moving = null; localOrder = null }
                 })
-            }
-        }
-        if (openGroup != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            } else {
                 PillButton(tr("Gruppi"), Icons.AutoMirrored.Rounded.ArrowBack, ::closeGroup, focusRequester = backFocus)
                 Text(
                     if (openGroup == FAVORITES_GROUP) tr("Preferiti") else openGroup!!,
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
         }
         val list = shown
         // Gruppo vuoto (es. nessun preferito): il fuoco va su "Gruppi".
-        LaunchedEffect(list) { if (list?.isEmpty() == true && focusKey == FIRST_ROW) { delay(120); runCatching { backFocus.requestFocus() }; focusKey = null } }
+        LaunchedEffect(list) { if (list?.isEmpty() == true && focusKey == FIRST_ROW) { delay(120); runCatching { backFocus.requestFocus() }; focusKey = null; parked = false } }
         LazyColumn(
             state = listState,
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.focusRequester(listFocus).focusRestorer(),
+            // ▲ dalla prima riga, da qualunque colonna: alla riga in alto (anche dalle stelle, lontane da «Gruppi»).
+            modifier = Modifier.focusProperties { exit = { if (it == FocusDirection.Up) header else FocusRequester.Default } }
+                .focusRequester(listFocus).focusRestorer(),
         ) {
+            if (openGroup == null) item(key = SWITCHES) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HalfSwitch(tr("Nascondi i canali che iniziano con un trattino"), settings.hideDashChannels, Modifier.weight(1f)) {
+                            scope.launch { app.settings.setHideDashChannels(!settings.hideDashChannels) }
+                        }
+                        HalfSwitch(tr("Nascondi i contenuti per adulti"), settings.hideAdult, Modifier.weight(1f)) {
+                            scope.launch { app.settings.setHideAdult(!settings.hideAdult) }
+                        }
+                    }
+                    Text(
+                        if (com.iptvapp.tv.ui.player.LocalTouchUi.current) tr("Occhio: nascondi. ☆ preferito. ↕ sposta: poi ▲ ▼ e ✓ per lasciare la riga.")
+                        else tr("Occhio: nascondi. ☆ preferito. ↕ sposta: poi ▲ ▼ e OK per lasciare la riga."),
+                        style = MaterialTheme.typography.labelSmall, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
             if (list != null && list.isEmpty()) item {
                 Text(
                     when {
@@ -231,8 +252,8 @@ fun ChannelsPanel() {
                     moving = moving == e.key,
                     focusRequester = if (wanted) remember { FocusRequester() }.also { r ->
                         LaunchedEffect(Unit) {
-                            listState.scrollToItem((i - 3).coerceAtLeast(0))
-                            delay(120); runCatching { r.requestFocus() }; focusKey = null
+                            listState.scrollToItem((i + headRows - 3).coerceAtLeast(0))
+                            delay(120); runCatching { r.requestFocus() }; focusKey = null; parked = false
                         }
                     } else null,
                     onMain = {
@@ -302,7 +323,7 @@ private fun EntryRow(
         FocusSurface(
             onClick = onMain, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp,
             focusRequester = focusRequester,
-            modifier = Modifier.weight(1f).height(58.dp),
+            modifier = Modifier.weight(1f).height(ROW_HEIGHT),
         ) { focused ->
             val fg = when {
                 focused -> AppColors.OnFocusFill
@@ -315,7 +336,7 @@ private fun EntryRow(
                 else -> AppColors.tint(0.05f)
             }
             Row(
-                Modifier.fillMaxWidth().height(58.dp).background(bg, AppShapes.Card).padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().height(ROW_HEIGHT).background(bg, AppShapes.Card).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
@@ -352,9 +373,9 @@ private fun EntryRow(
 
 @Composable
 private fun RowIcon(icon: ImageVector, description: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, highlight: Boolean = false) {
-    FocusSurface(onClick = onClick, modifier = modifier.size(52.dp), shape = AppShapes.Card, focusedScale = 1.06f, ringWidth = 0.dp) { focused ->
+    FocusSurface(onClick = onClick, modifier = modifier.size(ROW_HEIGHT), shape = AppShapes.Card, focusedScale = 1.06f, ringWidth = 0.dp) { focused ->
         Box(
-            Modifier.size(52.dp).background(
+            Modifier.size(ROW_HEIGHT).background(
                 when {
                     focused && highlight -> AppColors.Primary
                     focused -> AppColors.FocusFill
@@ -389,13 +410,34 @@ internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, reques
                 Text(title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
-            // Interruttore disegnato: pillola con pallino.
-            Box(
-                Modifier.size(48.dp, 28.dp).background(if (checked) AppColors.Primary else AppColors.tint(0.18f), AppShapes.Pill).padding(4.dp),
-                contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-            ) {
-                Box(Modifier.size(20.dp).background(if (checked) AppColors.OnPrimary else AppColors.TextSecondary, AppShapes.Pill))
-            }
+            SwitchKnob(checked)
+        }
+    }
+}
+
+/** Interruttore disegnato: pillola con pallino. */
+@Composable
+private fun SwitchKnob(checked: Boolean) = Box(
+    // Vetro: verde come gli interruttori dei telefoni.
+    Modifier.size(48.dp, 28.dp).background(if (checked && LocalPalette.current.glass) Color(0xFF30D158) else if (checked) AppColors.Primary else AppColors.tint(0.18f), AppShapes.Pill).padding(4.dp),
+    contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+) {
+    Box(Modifier.size(20.dp).background(if (checked && LocalPalette.current.glass) Color.White else if (checked) AppColors.OnPrimary else AppColors.TextSecondary, AppShapes.Pill))
+}
+
+/** Interruttore senza spiegazione, per metterne due sulla stessa riga. */
+@Composable
+private fun HalfSwitch(title: String, checked: Boolean, modifier: Modifier, onToggle: () -> Unit) {
+    FocusSurface(onClick = onToggle, shape = AppShapes.Card, focusedScale = 1.02f, ringWidth = 0.dp, modifier = modifier.height(ROW_HEIGHT)) { focused ->
+        Row(
+            Modifier.fillMaxWidth().height(ROW_HEIGHT).background(if (focused) AppColors.FocusFill else AppColors.tint(0.05f), AppShapes.Card).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                title, style = MaterialTheme.typography.labelLarge, color = if (focused) AppColors.OnFocusFill else AppColors.TextPrimary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            SwitchKnob(checked)
         }
     }
 }

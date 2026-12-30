@@ -18,6 +18,7 @@ Features marked **(beta)** are only in the [beta versions](#updates-and-betas). 
 - [VPN (beta)](#vpn-beta)
 - [TiVì Launcher (beta)](#tivì-launcher-beta)
 - [Screensaver and sleep](#screensaver-and-sleep)
+- [Themes](#themes)
 - [Language (beta)](#language-beta)
 - [Updates and betas](#updates-and-betas)
 
@@ -73,6 +74,7 @@ On opening, the last channel you watched resumes. Turn this off in **Settings �
 ## TV guide and catchup
 
 - The guide is a grid of channels and times. At the top right, a box shows the channel you stop on, live: if the TV slows down, turn it off in **Settings › TV guide**.
+- Above the grid are the groups, with **Favourites** and **All channels** first. OK on either one hides it or shows it again; hold OK and ◀ ▶ swaps their places.
 - Programmes with **↺** have already aired and can be watched again, if your provider offers catchup on that channel.
 - **Hold OK** on a programme to record it or get a reminder when it starts. The reminder comes one minute before and only on that TV.
 
@@ -141,6 +143,13 @@ The technical details are in [How sync works](sync.md).
 - **Screensaver**: clock, weather and the latest additions. It only starts in the menus, never over a video.
 - **Sleep timer**: to actually put the TV on standby it needs an Android permission, which TiVì uses only to lock the screen. **Remove it before uninstalling the app.**
 - **Show on the TV's home screen**: last channel, and films and series you've started, in the system's “Continue watching” row.
+
+## Themes
+
+**Settings › Appearance**
+- **Violet, Slate blue and Brick** are light, dark or automatic (beta). On automatic, TiVì is light by day and dark from sunset: the time comes from your weather location or, if there isn't one, from an estimate based on the time zone.
+- **Liquid glass** and **Satellite blue** (beta) have a single look.
+- The theme applies to all connected TVs. Video always stays on a black background.
 
 ## Language (beta)
 

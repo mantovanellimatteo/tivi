@@ -139,7 +139,6 @@ interface EpgDao {
     )
     suspend fun range(channelIds: List<String>, from: Long, to: Long): List<ChannelProgramme>
 
-    @Query("SELECT channelId FROM channel_map") suspend fun mappedChannelIds(): List<String>
 
     /** Programmi in onda o futuri il cui titolo contiene [q] (per la ricerca). */
     @Query(

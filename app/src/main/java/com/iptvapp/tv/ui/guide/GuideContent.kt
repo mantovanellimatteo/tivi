@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -72,6 +73,7 @@ import com.iptvapp.tv.app
 import com.iptvapp.tv.data.db.ChannelEntity
 import com.iptvapp.tv.data.db.ContentKind
 import com.iptvapp.tv.data.epg.ChannelProgramme
+import com.iptvapp.tv.data.settings.AppSettings
 import com.iptvapp.tv.data.epg.EpgImporter
 import com.iptvapp.tv.data.epg.withoutOverlaps
 import com.iptvapp.tv.ui.components.ActionDialog
@@ -91,6 +93,8 @@ import com.iptvapp.tv.player.Catchup
 import com.iptvapp.tv.ui.catchup.LocalCatchupNav
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.drawBeamEdge
+import androidx.compose.ui.draw.drawWithContent
 import com.iptvapp.tv.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,9 +117,11 @@ private val ChannelColumn = 230.dp
 /** Chiave della griglia in [com.iptvapp.tv.ui.components.FocusMemory]. */
 private const val GRID_KEY = "guide/grid"
 
-/** Filtro speciale: solo i canali che hanno la guida. */
-private const val WITH_EPG = "\u0000epg"
-internal fun groupLabel(g: String?) = when (g) { null -> tr("Tutti i canali"); WITH_EPG -> tr("Solo con guida TV"); FAVORITES_GROUP -> tr("Preferiti"); else -> groupTitle(g) }
+/** Capsula speciale con i canali di tutti i gruppi. */
+private const val ALL_CHANNELS = "\u0000all"
+/** Nome nelle impostazioni delle due capsule speciali (null = un gruppo della playlist). */
+private fun specialKey(g: String) = when (g) { ALL_CHANNELS -> AppSettings.GUIDE_ALL; FAVORITES_GROUP -> AppSettings.GUIDE_FAVORITES; else -> null }
+internal fun groupLabel(g: String) = when (g) { ALL_CHANNELS -> tr("Tutti i canali"); FAVORITES_GROUP -> tr("Preferiti"); else -> groupTitle(g) }
 
 private fun floorSlot(t: Long) = t - Math.floorMod(t, SLOT)
 
@@ -134,16 +140,25 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     val dao = app.db.content()
     val epg = app.epgDb.epg()
 
-    var group by rememberSaveable { mutableStateOf<String?>(null) } // null = tutti
+    // Capsule speciali in testa: Preferiti (se ce ne sono) e Tutti i canali, scambiabili e spegnibili.
+    val specials = when {
+        settings.favorites.isEmpty() -> listOf(ALL_CHANNELS)
+        settings.guideAllFirst -> listOf(ALL_CHANNELS, FAVORITES_GROUP)
+        else -> listOf(FAVORITES_GROUP, ALL_CHANNELS)
+    }
+    fun isOff(g: String) = specialKey(g)?.let { it in settings.guideHidden } == true
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) } // null = non ancora scelto: la prima capsula accesa
     val groups by produceState<List<String>?>(null, ctx, settings.hiddenGroups, settings.hideAdult, settings.groupOrder) {
         value = settings.sortGroups(ContentKind.LIVE, dao.groups(ctx.sourceId, ContentKind.LIVE).map { it.name }.filterNot { settings.isGroupHidden(ContentKind.LIVE, it) }) { it }
     }
+    val group = chosen?.takeIf { it != FAVORITES_GROUP || it in specials } ?: specials.firstOrNull { !isOff(it) } ?: groups?.firstOrNull() ?: specials.first()
+    val groupOff = isOff(group)
     val channels by produceState<List<ChannelEntity>?>(null, ctx, group, settings) {
+        if (groupOff) { value = emptyList(); return@produceState }
         if (group == FAVORITES_GROUP) { value = dao.favoriteChannels(settings); return@produceState }
         val all = when (group) {
-            null -> dao.allChannels(ctx.sourceId)
-            WITH_EPG -> epg.mappedChannelIds().toHashSet().let { ids -> dao.allChannels(ctx.sourceId).filter { it.id in ids } }
-            else -> dao.channelsInGroup(ctx.sourceId, group!!)
+            ALL_CHANNELS -> dao.allChannels(ctx.sourceId)
+            else -> dao.channelsInGroup(ctx.sourceId, group)
         }
         value = settings.sortChannels(
             all.filter { settings.isChannelVisible(it.id, it.name) && !settings.isGroupHidden(ContentKind.LIVE, it.groupName) }, { it.id }, { it.groupName },
@@ -174,7 +189,18 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
     // Barra dei gruppi: scorrendo con ◀ ▶ il gruppo cambia dopo una breve pausa (niente ricariche a ogni tasto).
     var pendingGroup by remember { mutableStateOf<String?>(null) }
     var pendingSet by remember { mutableStateOf(false) }
-    LaunchedEffect(pendingGroup, pendingSet) { if (pendingSet) { delay(350); group = pendingGroup; pendingSet = false } }
+    LaunchedEffect(pendingGroup, pendingSet) { if (pendingSet) { delay(350); chosen = pendingGroup; pendingSet = false } }
+    // Capsula speciale a fuoco (per il suggerimento in alto) e quella che si sta spostando.
+    var barFocus by remember { mutableStateOf<String?>(null) }
+    var moving by remember { mutableStateOf<String?>(null) }
+    // Lasciata una capsula spenta, la guida passa alla prima accesa. (La pausa copre il cambio di capsula e la riaccensione.)
+    LaunchedEffect(barFocus, groupOff) { if (barFocus == null && groupOff) { delay(500); chosen = null } }
+    val barHint = when {
+        barFocus == null -> null
+        moving != null -> tr("◀ ▶ scambia il posto, OK per confermare.")
+        specials.size > 1 -> tr("OK la nasconde o la mostra. Tieni premuto OK per spostarla.")
+        else -> tr("OK la nasconde o la mostra.")
+    }
     val gridRequester = remember { FocusRequester() }
     // Tornando da un canale il fuoco rientra nella griglia, sulla riga di prima.
     val memory = LocalFocusMemory.current
@@ -306,15 +332,21 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
 
             Column(Modifier.fillMaxSize()) {
                 // Dettaglio del programma a fuoco.
-                ProgrammeInfo(focusedChannel, focusedCell?.programme, now, notice, preview)
+                ProgrammeInfo(focusedChannel, focusedCell?.programme, now, notice ?: barHint, preview)
                 // Senza ancora le categorie la fila non si disegna: troppo corta, perderebbe lo scorrimento salvato.
                 val loaded = groups
                 if (loaded == null) Spacer(Modifier.height(GroupBarHeight))
                 else GroupBar(
-                    listOf<String?>(null) + (if (settings.favorites.isNotEmpty()) listOf(FAVORITES_GROUP) else emptyList()) + WITH_EPG + loaded,
-                    if (pendingSet) pendingGroup else group, barRequester,
+                    specials, loaded, (if (pendingSet) pendingGroup else null) ?: group, barRequester, ::isOff, moving,
+                    onSpecialFocus = { g, on -> if (on) barFocus = g else if (barFocus == g) barFocus = null },
+                    onToggle = { g ->
+                        chosen = g; pendingSet = false
+                        scope.launch { app.settings.setGuideHidden(specialKey(g)!!, !isOff(g)) }
+                    },
+                    onMoving = { g -> moving = g; if (g != null) { chosen = g; pendingSet = false } },
+                    onSwap = { scope.launch { app.settings.setGuideAllFirst(!settings.guideAllFirst) } },
                     onFocusGroup = { g -> if (g != group || pendingSet) { pendingGroup = g; pendingSet = true } },
-                    onPick = { g -> group = g; pendingSet = false; runCatching { gridRequester.requestFocus() } },
+                    onPick = { g -> chosen = g; pendingSet = false; runCatching { gridRequester.requestFocus() } },
                 )
                 LaunchedEffect(Unit) {
                     if (memory?.pending == GRID_KEY) {
@@ -337,6 +369,8 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                                     }
                                 },
                         )
+                        // Capsula spenta o gruppo vuoto: non c'è niente su cui andare.
+                        .focusProperties { canFocus = list.isNotEmpty() }
                         .focusRequester(gridRequester)
                         .onFocusChanged { gridFocused = it.isFocused; if (it.isFocused) memory?.last = GRID_KEY }
                         .onKeyEvent { ev ->
@@ -388,7 +422,12 @@ fun GuideContent(ctx: ContentContext, onOpenChannel: (String) -> Unit, onImmersi
                         .focusable(),
                 ) {
                     // Sotto alla griglia: si vede fra le righe e nei vuoti; dentro il programma in onda la ridisegna la cella, dietro al titolo.
-                    NowLine(viewStart, span, now)
+                    if (!groupOff) NowLine(viewStart, span, now)
+                    else Text(
+                        tr("«{0}» è nascosto. Premi OK sulla capsula per mostrarlo di nuovo.", groupLabel(group)),
+                        style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = Spacing.ScreenH, vertical = 20.dp),
+                    )
                     LazyColumn(state = listState, userScrollEnabled = touch, verticalArrangement = Arrangement.spacedBy(RowGap), contentPadding = PaddingValues(bottom = 40.dp)) {
                         itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
                             GuideRow(
@@ -536,6 +575,7 @@ private fun GuideRow(
         // Programmi
         Box(Modifier.width(areaWidth).fillMaxHeight().clipToBounds()) {
             val end = viewStart + span
+            val beam = com.iptvapp.tv.ui.theme.LocalPalette.current.beam
             val visible = programmes.orEmpty().filter { it.stop > viewStart && it.start < end }
             if (visible.isEmpty()) {
                 Box(
@@ -567,6 +607,7 @@ private fun GuideRow(
                 val nowX = if (live) PerMinute * ((now - s).toFloat() / MIN) else null
                 Column(
                     Modifier.offset(x = x).width(w).fillMaxHeight().padding(end = 3.dp).background(bg, AppShapes.Small)
+                        .then(if (isFocused && beam) Modifier.drawWithContent { drawContent(); drawBeamEdge() } else Modifier)
                         .then(if (nowX == null) Modifier else Modifier.drawBehind {
                             // Mai sulla curva degli angoli né oltre il bordo della cella.
                             val px = nowX.toPx()

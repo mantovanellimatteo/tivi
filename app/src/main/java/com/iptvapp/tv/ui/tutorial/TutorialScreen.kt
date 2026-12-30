@@ -87,7 +87,7 @@ object Tutorial {
 private enum class RKey { Up, Down, Left, Right, Ok, Back, Ch }
 
 /** Mini schermata d'esempio accanto al fumetto. */
-private enum class Scene { PerTe, Catalog, Christmas, Home, Sources, Player, ChannelList, History, Favorites, Guide, Detail, Episodes, Groups, Adult, Recording, Phone, Sync, Update }
+private enum class Scene { PerTe, Catalog, Themes, Home, Sources, Player, ChannelList, History, Favorites, Guide, Detail, Episodes, Groups, Adult, Recording, Phone, Sync, Update }
 
 private class Page(val title: String, val text: String, val scene: Scene, val keys: Set<RKey> = emptySet(), val hold: Boolean = false)
 
@@ -115,7 +115,7 @@ private val pages by perLang { listOf(
 private val newsPages by perLang { listOf(
     Page(tr("Per te è tutto tuo"), tr("In cima trovi «Continua a guardare»: film ed episodi iniziati, e il prossimo episodio delle serie che segui. Sotto, un titolo scelto in base a ciò che guardi, la tua lista, i tuoi canali con cosa va in onda, i nuovi episodi e «Perché hai guardato…»."), Scene.PerTe, setOf(RKey.Down)),
     Page(tr("Film e Serie TV"), tr("Sono la vetrina: in alto un titolo in evidenza, poi gli ultimi arrivati. Subito sotto ritrovi i film o le serie che hai iniziato, poi «Da guardare» e tutte le categorie."), Scene.Catalog, setOf(RKey.Up, RKey.Down)),
-    Page(tr("Buone feste!"), tr("C'è un tema di Natale: verde, rosso e oro, con una leggera nevicata sulle schermate principali. Lo attivi in Impostazioni › Aspetto › Natale."), Scene.Christmas, setOf(RKey.Ok)),
+    Page(tr("Temi nuovi"), tr("Viola, Carta da zucchero e Mattone ora sono chiari, scuri o automatici: chiari di giorno, scuri dal tramonto. E poi il vetro liquido e il blu satellite. Li trovi in Impostazioni › Aspetto."), Scene.Themes, setOf(RKey.Ok)),
 ) }
 
 /** Quale tutorial mostrare. */
@@ -388,19 +388,6 @@ private fun MiniHero(label: String, h: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Fiocchi che scendono piano sulla mini schermata di Natale. */
-@Composable
-private fun Snow() {
-    val t by rememberInfiniteTransition(label = "snow").animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "snow")
-    Canvas(Modifier.fillMaxSize()) {
-        for (i in 0 until 26) {
-            val x = ((i * 37) % 100) / 100f * size.width
-            val y = (((i * 53) % 100) / 100f + t) % 1f * size.height
-            drawCircle(Color.White.copy(alpha = 0.55f), (1 + i % 3) * 0.8.dp.toPx(), Offset(x + kotlin.math.sin((t * 6.28f) + i) * 4.dp.toPx(), y))
-        }
-    }
-}
-
 @Composable
 private fun TopBar(selected: String?, arrow: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -479,21 +466,11 @@ private fun Mock(scene: Scene) {
                 CardRow(tr("Continua a guardare"), 4, mark = 0, w = 44.dp, h = 22.dp)
             }
         }
-        Scene.Christmas -> Box(Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF5A0F16), Color(0xFF05130C), Color(0xFF0F4A2A)), Offset.Zero, Offset(900f, 500f)), RoundedCornerShape(9.dp),
-        )) {
-            Column {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Tiny("TiVì", Color(0xFFE6C36A), 8, true)
-                    Tiny(tr("Per te"), Color(0xFF1C1505), bold = true, modifier = Modifier.background(Color(0xFFF4E2A8), AppShapes.Pill).padding(horizontal = 4.dp, vertical = 1.dp))
-                    for (t in listOf("Live TV", tr("Film"), tr("Serie TV"))) Tiny(t, Dim)
-                }
-                Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tiny(tr("Buone feste da TiVì"), Color(0xFFE6C36A), 11, true)
-                    CardRow(tr("Continua a guardare"), 4, mark = 0, w = 50.dp, h = 28.dp)
-                }
+        Scene.Themes -> SettingsMock(tr("Impostazioni")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { MiniButton(tr("Automatico"), on = true); MiniButton(tr("Chiaro")); MiniButton(tr("Scuro")) }
+            for (p in com.iptvapp.tv.ui.theme.Palettes.all) Row(Modifier.width(170.dp).background(Block, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Tiny(tr(p.name), Color.White, modifier = Modifier.weight(1f)); Box(Modifier.size(16.dp, 7.dp).background(p.primary, RoundedCornerShape(2.dp)))
             }
-            Snow()
         }
         Scene.Home -> Column {
             TopBar(tr("Per te"))

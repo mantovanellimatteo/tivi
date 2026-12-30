@@ -2,6 +2,18 @@
 
 Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases). Le versioni con la «b» sono beta: si ricevono da **Impostazioni › Informazioni › Ricevi le versioni beta**.
 
+## 0.9b2 (beta, in prova)
+### 🎨 CINQUE TEMI TUTTI NUOVI
+**CHIARO DI GIORNO, SCURO DAL TRAMONTO.** Viola, Carta da zucchero e Mattone ora sono chiari, scuri o **AUTOMATICI**: ci pensa TiVì, all'ora del tramonto della tua città. Li trovi in Impostazioni › Aspetto.
+
+- **VETRO LIQUIDO**: rifatto da capo, con lastre trasparenti, curve ampie e bordi che riflettono la luce.
+- **BLU SATELLITE**: un tema nuovo in stile decoder, con angoli vivi e bagliori.
+- **TEMI TOLTI**: Natale, «Nero e petrolio» e «Chiaro e azzurro». Se ne usavi uno, TiVì passa da sola al più simile.
+- **GUIDA TV, PREFERITI PER PRIMI**: tieni premuto OK su «Preferiti» o «Tutti i canali» per scambiarli di posto. Con un OK breve li nascondi o li mostri.
+- **CANALI E GRUPPI PIÙ COMODA**: in Impostazioni ora si vedono molti più canali per volta, e «← Gruppi» si raggiunge col telecomando.
+- **Loghi bianchi**: con un tema chiaro hanno dietro una targhetta scura, così si vedono sempre.
+- **AGGIORNA TUTTE LE TV E TIVÌ LAUNCHER**: il tema passa da una all'altra, e finché non sono tutte aggiornate i colori possono essere diversi.
+
 ## 0.9b1 (beta, in prova)
 ### 🌍 TIVÌ PARLA ANCHE INGLESE
 **SCEGLI LA LINGUA IN IMPOSTAZIONI › ASPETTO.** Menu, guida ai tasti, procedura iniziale e pagine da telefono sono in italiano e in inglese.

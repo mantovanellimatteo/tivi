@@ -43,9 +43,9 @@
 - **Shared playlist and guide**: one TV downloads them, the others copy them from there.
 - **Google Drive, if you don't have a NAS** (in the **beta version**): settings, playlists, favourites and watch progress move from one TV to another with the same Google account, encrypted. It's an alternative to the share and doesn't allow recordings.
 
-<img src="docs/readme/en/temi.webp" width="100%" alt="Seven themes, including Glass and Christmas with snow">
+<img src="docs/readme/en/temi.webp" width="100%" alt="Five themes: light, dark or automatic, plus Liquid glass and Satellite blue">
 
-- **Seven themes**, including **Glass**, with transparent menus and the screen blurred behind them, and **Christmas**, with a light snowfall.
+- **Five themes**: **Violet**, **Slate blue** and **Brick**, light, dark or automatic at sunset, **Liquid glass**, with clear panes, and **Satellite blue**, in set-top box style.
 
 ---
 
@@ -89,7 +89,9 @@
   <img src="docs/screenshots/scheda-film-3.jpg" width="49%" alt="A film's page">
   <img src="docs/screenshots/ricerca-2.jpg" width="49%" alt="Search">
   <img src="docs/screenshots/canali-e-gruppi.jpg" width="49%" alt="Settings: channels and groups">
-  <img src="docs/screenshots/natale-film.jpg" width="49%" alt="Films, with the Christmas theme">
+  <img src="docs/screenshots/tema-chiaro.jpg" width="49%" alt="Films, with the light Violet theme">
+  <img src="docs/screenshots/tema-vetro.jpg" width="49%" alt="A film's page, with the Liquid glass theme">
+  <img src="docs/screenshots/tema-satellite.jpg" width="49%" alt="Films, with the Satellite blue theme">
 </p>
 
 </details>
@@ -126,6 +128,18 @@ The app contains no personal data: playlists, keys and share are entered in the 
 <a id="news"></a>
 
 ## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> What's new
+
+### 0.9b2 (beta, being tested)
+# 🎨 FIVE BRAND-NEW THEMES
+**LIGHT BY DAY, DARK FROM SUNSET.** Violet, Slate blue and Brick are now light, dark or **AUTOMATIC**: TiVì switches by itself at sunset in your town. Find them in Settings › Appearance.
+
+- **LIQUID GLASS**: redesigned from scratch, with clear panes, wide curves and edges that catch the light.
+- **SATELLITE BLUE**: a new theme in set-top box style, with sharp corners and light flares.
+- **REMOVED THEMES**: Christmas, “Black and teal” and “Light and blue”. If you were using one, TiVì moves to the closest one by itself.
+- **TV GUIDE, FAVOURITES FIRST**: hold OK on “Favourites” or “All channels” to swap them. A short press hides or shows them.
+- **EASIER CHANNELS AND GROUPS**: in Settings you now see many more channels at once, and the button back to the groups can be reached with the remote.
+- **White logos**: on a light theme they get a dark plate behind them, so you can always see them.
+- **UPDATE ALL YOUR TVS AND TIVÌ LAUNCHER**: the theme travels between them, and until they're all updated the colours may differ.
 
 ### 0.9b1 (beta, being tested)
 # 🌍 TIVÌ NOW SPEAKS ENGLISH

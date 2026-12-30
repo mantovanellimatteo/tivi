@@ -72,10 +72,10 @@ fun Backdrop(image: String?, seedLabel: String, modifier: Modifier = Modifier, f
                 Brush.verticalGradient(0.4f to Color.Transparent, 1f to bg)
         }
         Box(Modifier.fillMaxSize().background(fades.first))
-        // Con un fondo sfumato (vetro, Natale) sfumare verso un colore pieno lascerebbe un taglio netto in basso:
+        // Con un fondo sfumato (vetro, decoder) sfumare verso un colore pieno lascerebbe un taglio netto in basso:
         // si dissolve l'immagine stessa e sotto si vede il fondo vero.
         val palette = LocalPalette.current
-        if (!fadeTop && (palette.glass || palette.festive)) Box(Modifier.fillMaxSize().drawBehind { drawRect(FadeBottomMask, blendMode = BlendMode.DstIn) })
+        if (!fadeTop && palette.drawn) Box(Modifier.fillMaxSize().drawBehind { drawRect(FadeBottomMask, blendMode = BlendMode.DstIn) })
         else if (!fadeTop) Box(Modifier.fillMaxSize().background(fades.second))
         // Banner compatto in mezzo alla pagina: si dissolve sopra e sotto nel fondo del tema (anche se
         // sfumato), senza bordi netti. Maschera nel livello già disegnato una volta: nessun costo per fotogramma.

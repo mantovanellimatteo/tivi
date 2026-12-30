@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
@@ -102,14 +103,21 @@ fun RemoteImage(
     val density = LocalDensity.current
     // Angoli arrotondati "cotti" nell'immagine (in background) e non ritagliati in disegno:
     // sulla GPU della Chromecast il ritaglio arrotondato crea un livello fuori schermo per ogni card.
-    val request = remember(url, width, height, radius) {
+    val corner = AppShapes.corner(radius)
+    // Fit = logo di un canale (le locandine riempiono il riquadro).
+    val palette = com.iptvapp.tv.ui.theme.LocalPalette.current
+    val plate = if (palette.isLight && contentScale == ContentScale.Fit) com.iptvapp.tv.ui.theme.Palettes.version(palette.id, light = false).surfaceHighest.toArgb() else null
+    val request = remember(url, width, height, corner, plate) {
         val w = with(density) { width.roundToPx() }
         val h = with(density) { height.roundToPx() }
         ImageRequest.Builder(context)
             .data(url)
             .size(w, h)
             .scale(if (contentScale == ContentScale.Fit) Scale.FIT else Scale.FILL)
-            .apply { if (radius > 0.dp) transformations(RoundedCornersTransformation(with(density) { radius.toPx() })) }
+            .apply {
+                if (corner > 0.dp) transformations(RoundedCornersTransformation(with(density) { corner.toPx() }))
+                else if (plate != null) transformations(LogoPlate(plate))
+            }
             .build()
     }
     AsyncImage(model = request, contentDescription = null, contentScale = contentScale, modifier = modifier)

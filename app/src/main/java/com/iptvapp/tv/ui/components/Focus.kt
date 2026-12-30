@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iptvapp.tv.ui.theme.AppColors
-import com.iptvapp.tv.ui.theme.glassEdgeBrush
+import com.iptvapp.tv.ui.theme.drawBeamEdge
+import com.iptvapp.tv.ui.theme.liquidGlass
+import androidx.compose.ui.draw.drawWithContent
 import com.iptvapp.tv.ui.theme.AppShapes
 import com.iptvapp.tv.ui.theme.Motion
 
@@ -66,7 +68,8 @@ fun FocusSurface(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val glass = com.iptvapp.tv.ui.theme.LocalPalette.current.glass
+    val palette = com.iptvapp.tv.ui.theme.LocalPalette.current
+    val glass = palette.glass
     val scale by animateFloatAsState(
         targetValue = if (focused) focusedScale else 1f,
         animationSpec = tween(Motion.Fast, easing = Motion.Emphasized),
@@ -108,9 +111,11 @@ fun FocusSurface(
             )
             .then(
                 when {
+                    palette.beam -> if (focused) Modifier.drawWithContent { drawContent(); drawBeamEdge() } else Modifier
+                    // Vetro: lastra con bordo che riflette, più luminoso a fuoco; attorno alle immagini anche l'anello.
+                    glass && focused && ringWidth > 0.dp -> Modifier.border(ringWidth, AppColors.FocusRing, shape)
+                    glass -> Modifier.liquidGlass(shape, strong = focused)
                     ringWidth <= 0.dp -> Modifier
-                    // Vetro: bordo sottile "riflesso" sempre, più luminoso a fuoco.
-                    glass -> Modifier.border(if (focused) ringWidth else 1.dp, glassEdgeBrush(strong = focused), shape)
                     focused -> Modifier.border(ringWidth, AppColors.FocusRing, shape)
                     else -> Modifier
                 },

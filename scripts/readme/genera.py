@@ -140,7 +140,7 @@ VIOLA, BLU, VERDEACQUA, ARANCIO, VERDE = "#A07BFF,#6D3FE0", "#4F8DFF,#2F5BEA", "
 
 
 def numeri():
-    v = [("scarica", BLU, "3,2 MB", "Leggera anche<br>sui Chromecast"), ("tema", VIOLA, "7 temi", "Dal Vetro al Natale<br>con la neve"),
+    v = [("scarica", BLU, "3,2 MB", "Leggera anche<br>sui Chromecast"), ("tema", VIOLA, "5 temi", "Chiari di giorno,<br>scuri la sera"),
          ("tele", VERDEACQUA, "Android 7.1+", "TV, telefoni<br>e tablet"), ("zero", ARANCIO, "0 pubblicità", "Nessun account,<br>nessun tracciamento"),
          ("scudo", VERDE, "AES-256", "Password cifrate<br>sulla tua share")]
     t = "".join(f'''<div style="flex:1;border-radius:26px;padding:26px;background:linear-gradient(160deg,#1B1E37,#0E1020);border:1.5px solid rgba(255,255,255,.13)">
@@ -173,9 +173,9 @@ IMMAGINI = {
         ["In versione beta", "Si installa da TiVì", "Niente da configurare"],
         scena(740, 60, VERSO_SX, tv("film-4.jpg", 520, 400, -80, -220), tv("launcher-canali.jpg", 750, 20, 70, 50)), largo=620),
     "temi": lambda: pannello(
-        "Sette temi", "Cambia abito<br>alla tua TV.", "Pannelli di vetro, tinte scure, un tema chiaro e, a dicembre, verde, rosso e oro con una leggera nevicata.",
-        ["Vetro", "Natale", "Viola", "Mattone"],
-        scena(120, 245, PILA, tv("natale-aspetto.jpg", 580, 0, 60, -130), tv("live-tv-4.jpg", 580, 0, 60, 20), tv("natale-film.jpg", 580, 0, 60, 170)), "right:36px", 580),
+        "Cinque temi", "Cambia abito<br>alla tua TV.", "Chiari di giorno e scuri dal tramonto, lastre di vetro liquido o il blu dei decoder.",
+        ["Automatico", "Vetro liquido", "Blu satellite"],
+        scena(120, 245, PILA, tv("tema-satellite.jpg", 580, 0, 60, -130), tv("tema-vetro.jpg", 580, 0, 60, 20), tv("tema-chiaro.jpg", 580, 0, 60, 170)), "right:36px", 580),
     "p-scarica": lambda: pulsante("Scarica l'APK", 230, "#8F6BFF,#4B7BFF"),
     "p-installa": lambda: pulsante("Come si installa", 240),
     "p-novita": lambda: pulsante("Novità", 140),
@@ -195,8 +195,8 @@ INGLESE = {
     "copertina": [("La tua IPTV, bella<br>come una vera TV.", "Your IPTV, as good<br>as real TV."),
                   ("Dirette, guida, film e serie in un'unica app per Google TV e Android TV. Tutta in italiano.",
                    "Live channels, guide, films and series in one app for Google TV and Android TV. In English and Italian.")],
-    "numeri": [("3,2 MB", "3.2 MB"), ("Leggera anche<br>sui Chromecast", "Light, even<br>on a Chromecast"), ("7 temi", "7 themes"),
-               ("Dal Vetro al Natale<br>con la neve", "From Glass to<br>a snowy Christmas"), ("TV, telefoni<br>e tablet", "TVs, phones<br>and tablets"),
+    "numeri": [("3,2 MB", "3.2 MB"), ("Leggera anche<br>sui Chromecast", "Light, even<br>on a Chromecast"), ("5 temi", "5 themes"),
+               ("Chiari di giorno,<br>scuri la sera", "Light by day,<br>dark at night"), ("TV, telefoni<br>e tablet", "TVs, phones<br>and tablets"),
                ("0 pubblicità", "0 ads"), ("Nessun account,<br>nessun tracciamento", "No account,<br>no tracking"),
                ("Password cifrate<br>sulla tua share", "Passwords encrypted<br>on your share")],
     "film-e-serie": [("Film e serie TV", "Films and series"), ("Il catalogo<br>prende vita.", "The catalogue<br>comes alive."),
@@ -215,10 +215,10 @@ INGLESE = {
                  ("La schermata Home della TV che lavora in simbiosi con TiVì: i tuoi canali, lo stesso tema, le stesse impostazioni.",
                   "The TV home screen that works hand in hand with TiVì: your channels, the same theme, the same settings."),
                  ("In versione beta", "In beta"), ("Si installa da TiVì", "Installs from TiVì"), ("Niente da configurare", "Nothing to set up")],
-    "temi": [("Sette temi", "Seven themes"), ("Cambia abito<br>alla tua TV.", "Give your TV<br>a new look."),
-             ("Pannelli di vetro, tinte scure, un tema chiaro e, a dicembre, verde, rosso e oro con una leggera nevicata.",
-              "Glass panels, dark shades, a light theme and, in December, green, red and gold with a light snowfall."),
-             (">Vetro<", ">Glass<"), (">Natale<", ">Christmas<"), (">Viola<", ">Violet<"), (">Mattone<", ">Brick<")],
+    "temi": [("Cinque temi", "Five themes"), ("Cambia abito<br>alla tua TV.", "Give your TV<br>a new look."),
+             ("Chiari di giorno e scuri dal tramonto, lastre di vetro liquido o il blu dei decoder.",
+              "Light by day and dark from sunset, panes of liquid glass or set-top box blue."),
+             (">Automatico<", ">Automatic<"), (">Vetro liquido<", ">Liquid glass<"), (">Blu satellite<", ">Satellite blue<")],
     "p-scarica": [("Scarica l'APK", "Download the APK")],
     "p-installa": [("Come si installa", "Installing")],
     "p-novita": [("Novità", "What's new")],

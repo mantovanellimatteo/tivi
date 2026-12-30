@@ -50,6 +50,7 @@ import com.iptvapp.tv.ui.components.VpnKey
 import com.iptvapp.tv.ui.sources.SourcesPanel
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.AppShapes
+import com.iptvapp.tv.ui.theme.liquidGlass
 import com.iptvapp.tv.ui.theme.Spacing
 import com.iptvapp.tv.i18n.tr
 import com.iptvapp.tv.i18n.perLang
@@ -78,13 +79,18 @@ fun SettingsScreen(onAddSource: () -> Unit, onEditSource: (String) -> Unit, onTu
     // Anche tornando da una schermata aperta da qui (tutorial, sorgente): il fuoco riprende la voce di prima.
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
+    val glass = com.iptvapp.tv.ui.theme.LocalPalette.current.glass
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .width(340.dp)
                 .fillMaxHeight()
-                .background(AppColors.Surface)
-                .padding(start = Spacing.ScreenH, end = 20.dp, top = Spacing.ScreenV),
+                // Vetro: la colonna è una lastra staccata dai bordi dello schermo; le voci restano dove sono.
+                .then(
+                    if (!glass) Modifier.background(AppColors.Surface)
+                    else Modifier.padding(start = 26.dp, top = 10.dp, bottom = 14.dp).background(AppColors.Surface, AppShapes.CardLarge).liquidGlass(AppShapes.CardLarge),
+                )
+                .padding(start = if (glass) Spacing.ScreenH - 26.dp else Spacing.ScreenH, end = 20.dp, top = if (glass) Spacing.ScreenV - 10.dp else Spacing.ScreenV),
         ) {
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Impostazioni"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
@@ -151,7 +157,7 @@ private fun TutorialPanel(onStart: (news: Boolean) -> Unit) {
             style = MaterialTheme.typography.bodyLarge, color = AppColors.TextSecondary, modifier = Modifier.width(620.dp))
         androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             com.iptvapp.tv.ui.components.PillButton(tr("Avvia il tutorial"), Icons.Rounded.School, onClick = { onStart(false) })
-            com.iptvapp.tv.ui.components.PillButton(tr("Novità: sezioni e tema di Natale"), Icons.Rounded.School, onClick = { onStart(true) })
+            com.iptvapp.tv.ui.components.PillButton(tr("Novità: sezioni e temi"), Icons.Rounded.School, onClick = { onStart(true) })
         }
     }
 }

@@ -18,6 +18,7 @@ Le funzioni segnate con **(beta)** ci sono solo nelle [versioni beta](#aggiornam
 - [VPN (beta)](#vpn-beta)
 - [TiVì Launcher (beta)](#tivì-launcher-beta)
 - [Salvaschermo e spegnimento](#salvaschermo-e-spegnimento)
+- [Temi](#temi)
 - [Lingua (beta)](#lingua-beta)
 - [Aggiornamenti e beta](#aggiornamenti-e-beta)
 
@@ -73,6 +74,7 @@ All'apertura riparte l'ultimo canale visto. Si spegne in **Impostazioni › Avvi
 ## Guida TV e catchup
 
 - La guida è una griglia di canali e orari. In alto a destra un riquadro mostra in diretta il canale su cui ti fermi: se la TV rallenta, spegnilo in **Impostazioni › Guida TV**.
+- Sopra la griglia ci sono i gruppi, con **Preferiti** e **Tutti i canali** in testa. OK su una delle due la nasconde o la mostra di nuovo; tenendo premuto OK, ◀ ▶ le scambiano di posto.
 - I programmi con **↺** sono già andati in onda e si possono rivedere, se il fornitore offre il catchup su quel canale.
 - **Tieni premuto OK** su un programma per registrarlo o farti avvisare quando inizia. L'avviso arriva un minuto prima e vale solo su quella TV.
 
@@ -141,6 +143,13 @@ I dettagli tecnici sono in [Come funziona la sincronizzazione](sincronizzazione.
 - **Salvaschermo**: orologio, meteo e ultime aggiunte. Parte solo nei menu, mai sopra un video.
 - **Timer di spegnimento**: per mandare davvero la TV in standby serve un permesso di Android, che TiVì usa solo per bloccare lo schermo. **Prima di disinstallare l'app va tolto.**
 - **Mostra nella Home della TV**: ultimo canale, film e serie iniziati nella riga «Continua a guardare» del sistema.
+
+## Temi
+
+**Impostazioni › Aspetto**
+- **Viola, Carta da zucchero e Mattone** sono chiari, scuri o automatici (beta). In automatico TiVì è chiara di giorno e scura dal tramonto: l'ora viene dalla località del meteo o, se manca, da una stima sul fuso orario.
+- **Vetro liquido** e **Blu satellite** (beta) hanno un aspetto solo.
+- Il tema vale per tutte le TV collegate. Il video resta sempre su fondo nero.
 
 ## Lingua (beta)
 

@@ -194,8 +194,9 @@ fun DetailScreen(id: String, onPlay: (id: String, startMs: Long) -> Unit) {
 private fun WideBackdrop(url: String, modifier: Modifier) {
     val context = LocalContext.current
     val bg = AppColors.Background.toArgb()
-    val req = remember(url, bg) {
-        ImageRequest.Builder(context).data(url).size(BakedBackdrop.W, BakedBackdrop.H).transformations(BakedBackdrop(bg)).build()
+    val palette = com.iptvapp.tv.ui.theme.LocalPalette.current
+    val req = remember(url, palette) {
+        ImageRequest.Builder(context).data(url).size(BakedBackdrop.W, BakedBackdrop.H).transformations(BakedBackdrop(bg, palette.isLight, palette.drawn)).build()
     }
     AsyncImage(req, null, contentScale = ContentScale.FillBounds, modifier = modifier)
 }
@@ -297,9 +298,10 @@ private fun Badge(label: String, value: String, bg: Color, fg: Color) {
 
 @Composable
 private fun CastCard(c: CastMember) {
+    val shape = if (AppShapes.square) AppShapes.Card else CircleShape
     Column(Modifier.width(128.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        FocusSurface(onClick = {}, shape = CircleShape, focusedScale = 1.08f, modifier = Modifier.size(112.dp)) {
-            Box(Modifier.fillMaxSize().background(AppColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
+        FocusSurface(onClick = {}, shape = shape, focusedScale = 1.08f, modifier = Modifier.size(112.dp)) {
+            Box(Modifier.fillMaxSize().background(AppColors.SurfaceHigh, shape), contentAlignment = Alignment.Center) {
                 Text(c.name.split(' ').mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), style = MaterialTheme.typography.titleLarge, color = AppColors.TextSecondary)
             }
             RemoteImage(c.photo, 112.dp, 112.dp, Modifier.fillMaxSize(), radius = 56.dp)
