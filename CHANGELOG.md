@@ -2,6 +2,15 @@
 
 Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases). Le versioni con la «b» sono beta: si ricevono da **Impostazioni › Informazioni › Ricevi le versioni beta**.
 
+## 0.9b5 (beta, in prova)
+### 🎞️ LOCANDINE PIÙ FLUIDE, SCHERMATA FERMA
+**LA PAGINA NON TRABALLA PIÙ MENTRE SCORRI.** Quando una copertina si ingrandiva, tutta la schermata si spostava un po' su e giù. Ora si muove solo la copertina.
+
+- **SCORRIMENTO PIÙ MORBIDO**: le righe di film, serie e canali frenano in modo graduale, come la barra in alto.
+- **Copertina scelta**: si ingrandisce poco alla volta, e la cornice compare e sparisce sfumando.
+- **Se non vedi le animazioni**: controlla che non siano spente nelle impostazioni della TV (Accessibilità o Opzioni sviluppatore). TiVì rispetta quella scelta.
+- **Android 9 e precedenti**: i movimenti restano più rapidi, per non rallentare i dispositivi meno potenti.
+
 ## 0.9b4 (beta, in prova)
 ### ★ I PREFERITI NON SPARISCONO PIÙ
 **SE «★ PREFERITI» ERA VUOTO, I TUOI CANALI TORNANO DA SOLI** dopo l'aggiornamento, nello stesso ordine: non devi rimetterli.

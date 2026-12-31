@@ -127,6 +127,15 @@ The app contains no personal data: playlists, keys and share are entered in the 
 
 ## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> What's new
 
+### 0.9b5 (beta, being tested)
+# 🎞️ SMOOTHER POSTERS, STEADY SCREEN
+**THE PAGE NO LONGER WOBBLES WHILE YOU SCROLL.** When a cover grew, the whole screen moved slightly up and down. Now only the cover moves.
+
+- **SOFTER SCROLLING**: rows of films, series and channels slow down gradually, like the bar at the top.
+- **Selected cover**: it grows little by little, and its frame fades in and out.
+- **If you don't see the animations**: check that they aren't turned off in the TV's settings (Accessibility or Developer options). TiVì respects that choice.
+- **Android 9 and earlier**: movements stay quicker, so less powerful devices don't slow down.
+
 ### 0.9b4 (beta, being tested)
 # ★ FAVOURITES NO LONGER DISAPPEAR
 **IF “★ FAVOURITES” WAS EMPTY, YOUR CHANNELS COME BACK BY THEMSELVES** after the update, in the same order: you don't need to add them again.
@@ -135,17 +144,6 @@ The app contains no personal data: playlists, keys and share are entered in the 
 - **Also put right**: hidden channels, channel order, recent channels, scheduled recordings and reminders.
 - **IF THE PROVIDER DOESN'T RESPOND**, TiVì keeps the channels, films and series it already has, for up to 3 days, instead of switching to the M3U playlist straight away.
 - **UPDATE ALL YOUR TVS**: on a TV with an earlier version, favourites may look empty until you update it. They are not lost.
-
-### 0.9b3 (beta, being tested)
-# ★ FAVOURITE GROUPS AND CATEGORIES
-**PUT A STAR ON A CHANNEL GROUP OR ON A FILM OR SERIES CATEGORY**: it moves to the top of Live TV, Films and Series, with everything inside it. The star is in Settings › Channels and groups, or in the menu you get by holding OK on a channel or a poster.
-
-- **A WHOLE GROUP OF CHANNELS IN ONE GO**: from a channel group's star you can also add all its channels to your favourites, or remove them.
-- **While watching a channel**: press ◀ and your favourite groups are at the top of the list. The order of the TV guide doesn't change.
-- **SEARCH**: going back from a title, you find the results where you left them, on the same poster. Before, the page was redrawn and on some TVs the keyboard opened again.
-- **LIQUID GLASS REDESIGNED**: neutral greys, glass only on bars, menus and controls, posters that lift when you select them. The colour now comes from your films and channels.
-- **Material themes**: rounder panels, and a “What's new” pill that is easier to read on dark violet.
-- **UPDATE ALL YOUR TVS**: favourite groups and categories travel between them only if they all have this version.
 
 The notes for each version are in the [Releases](https://github.com/mantovanellimatteo/tivi/releases). The full history up to now is in the [CHANGELOG](CHANGELOG.md), in Italian.
 

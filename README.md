@@ -126,6 +126,15 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.9b5 (beta, in prova)
+# 🎞️ LOCANDINE PIÙ FLUIDE, SCHERMATA FERMA
+**LA PAGINA NON TRABALLA PIÙ MENTRE SCORRI.** Quando una copertina si ingrandiva, tutta la schermata si spostava un po' su e giù. Ora si muove solo la copertina.
+
+- **SCORRIMENTO PIÙ MORBIDO**: le righe di film, serie e canali frenano in modo graduale, come la barra in alto.
+- **Copertina scelta**: si ingrandisce poco alla volta, e la cornice compare e sparisce sfumando.
+- **Se non vedi le animazioni**: controlla che non siano spente nelle impostazioni della TV (Accessibilità o Opzioni sviluppatore). TiVì rispetta quella scelta.
+- **Android 9 e precedenti**: i movimenti restano più rapidi, per non rallentare i dispositivi meno potenti.
+
 ### 0.9b4 (beta, in prova)
 # ★ I PREFERITI NON SPARISCONO PIÙ
 **SE «★ PREFERITI» ERA VUOTO, I TUOI CANALI TORNANO DA SOLI** dopo l'aggiornamento, nello stesso ordine: non devi rimetterli.
@@ -134,17 +143,6 @@ Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.
 - **Tornano a posto anche** canali nascosti, ordine dei canali, canali recenti, registrazioni programmate e promemoria.
 - **SE IL FORNITORE NON RISPONDE**, TiVì tiene canali, film e serie che ha già, fino a 3 giorni, invece di passare subito alla playlist M3U.
 - **AGGIORNA TUTTE LE TV**: su una TV con una versione precedente i preferiti possono risultare vuoti finché non la aggiorni. Non sono persi.
-
-### 0.9b3 (beta, in prova)
-# ★ GRUPPI E CATEGORIE FRA I PREFERITI
-**METTI UNA STELLA SU UN GRUPPO DI CANALI O SU UNA CATEGORIA DI FILM E SERIE**: sale in cima a Live TV, Film e Serie TV, con tutto quello che contiene. La stella è in Impostazioni › Canali e gruppi, oppure nel menu che si apre tenendo premuto OK su un canale o una locandina.
-
-- **TUTTI I CANALI DI UN GRUPPO IN UN COLPO SOLO**: dalla stella di un gruppo di canali puoi anche aggiungerli tutti ai preferiti, o toglierli.
-- **Mentre guardi un canale**: con ◀ i gruppi preferiti sono in cima all'elenco. L'ordine della Guida TV non cambia.
-- **RICERCA**: tornando indietro da un titolo ritrovi i risultati dov'erano, sulla stessa locandina. Prima la pagina si ridisegnava e su alcune TV si riapriva la tastiera.
-- **VETRO LIQUIDO RIFATTO**: grigi neutri, vetro solo su barre, menu e comandi, locandine che si sollevano quando le scegli. A dare colore ora sono film e canali.
-- **Temi Material**: pannelli più arrotondati e pillola «Novità» più leggibile sul viola scuro.
-- **AGGIORNA TUTTE LE TV**: i gruppi e le categorie preferiti passano da una all'altra solo se hanno tutte questa versione.
 
 ### 0.7.6
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA
