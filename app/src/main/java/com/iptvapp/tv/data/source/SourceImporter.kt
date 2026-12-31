@@ -18,7 +18,7 @@ import java.io.IOException
 import com.iptvapp.tv.i18n.tr
 
 /** [fetchedAt]: quando i dati sono stati presi dal fornitore, se è prima di adesso (copia dalla share). */
-data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?, val serverTimezone: String? = null, val fetchedAt: Long? = null)
+data class ImportStats(val channels: Int, val movies: Int, val series: Int, val epgUrl: String?, val serverTimezone: String? = null, val fetchedAt: Long? = null, /** Dati di prima, lasciati com'erano. */ val kept: Boolean = false)
 
 /**
  * Scarica e salva il contenuto di una sorgente. Tutto avviene in un'unica transazione:
@@ -65,6 +65,7 @@ class SourceImporter(
                             .getOrElse { e ->
                                 if (e is kotlinx.coroutines.CancellationException) throw e
                                 com.iptvapp.tv.data.diag.EventLog.w(TAG, "Dati Xtream non scaricati (${e.javaClass.simpleName}: ${e.message}): si usa la playlist M3U")
+                                keepXtream(source)?.let { return@getOrElse it }
                                 // La playlist M3U di questi server spesso non indica la guida: senza, la guida
                                 // smetterebbe di aggiornarsi. Si usa quella del server Xtream.
                                 withXtreamEpg(source, importM3u(source, progress))
@@ -75,7 +76,7 @@ class SourceImporter(
         }
         val now = System.currentTimeMillis()
         result.fold(
-            onSuccess = { s -> dao.upsertState(SourceStateEntity(source.id, s.fetchedAt ?: now, true, if (s.fetchedAt != null) VIA_SHARE else "Aggiornata", s.channels, s.movies, s.series, s.epgUrl, s.serverTimezone)) },
+            onSuccess = { s -> dao.upsertState(SourceStateEntity(source.id, s.fetchedAt ?: now, true, if (s.kept) KEPT else if (s.fetchedAt != null) VIA_SHARE else "Aggiornata", s.channels, s.movies, s.series, s.epgUrl, s.serverTimezone)) },
             onFailure = { e ->
                 val old = dao.state(source.id)
                 dao.upsertState(
@@ -91,6 +92,16 @@ class SourceImporter(
 
     suspend fun clear(sourceId: String) = db.withTransaction {
         dao.deleteEpisodes(sourceId); dao.deleteVod(sourceId); dao.deleteChannels(sourceId); dao.deleteGroups(sourceId); dao.deleteState(sourceId)
+    }
+
+    /**
+     * I dati Xtream già salvati, se non hanno più di [KEEP_XTREAM]: la playlist M3U dello stesso server è più povera e
+     * dà codici diversi alle serie, quindi si perderebbero trame ed episodi iniziati per un server fermo qualche ora.
+     */
+    private suspend fun keepXtream(source: Source): ImportStats? {
+        val st = dao.state(source.id) ?: return null
+        if (System.currentTimeMillis() - st.lastRefresh !in 0..KEEP_XTREAM || !dao.fromXtream(source.id)) return null
+        return ImportStats(st.channels, st.movies, st.series, st.detectedEpgUrl, st.serverTimezone, fetchedAt = st.lastRefresh, kept = true)
     }
 
     /** La playlist M3U di un link Xtream spesso non indica la guida: senza, si usa quella del server. */
@@ -126,6 +137,7 @@ class SourceImporter(
                 storeXtream(source, client, xt, progress)
             } else {
                 val m3u = hit.files["playlist"] ?: return null
+                if (keepXtream(source) != null) return null
                 withXtreamEpg(source, storeM3u(source, m3u, progress))
             }
             return stats.copy(fetchedAt = hit.meta.fetchedAt)
@@ -156,7 +168,7 @@ class SourceImporter(
     private suspend fun storeM3u(source: Source, file: java.io.File, progress: (String) -> Unit): ImportStats {
             progress(tr("Elaboro la playlist…"))
             return file.bufferedReader().use { reader -> db.withTransaction {
-                val acc = Accumulator(source.id, xtream = false).apply { begin() }
+                val acc = Accumulator(source.id, xtream = false, login = SourceUrls.detectXtream(source.url)).apply { begin() }
                 var epg: String? = null
                 var n = 0
                 M3uParser.parse(
@@ -284,7 +296,7 @@ class SourceImporter(
      * Per Xtream gli episodi in archivio sono solo la cache di get_series_info: si buttano quelli
      * delle serie cambiate (nuovi episodi cambiano la data della serie) o sparite.
      */
-    private inner class Accumulator(private val sourceId: String, private val xtream: Boolean) {
+    private inner class Accumulator(private val sourceId: String, private val xtream: Boolean, /** Server Xtream della playlist M3U. */ private val login: SourceUrls.XtreamLogin? = null) {
         private val channels = ArrayList<ChannelEntity>(BATCH)
         private val vods = ArrayList<VodEntity>(BATCH)
         private val episodes = ArrayList<EpisodeEntity>(BATCH)
@@ -367,11 +379,11 @@ class SourceImporter(
 
         private fun countGroup(kind: Int, name: String) { groups[kind][name] = (groups[kind][name] ?: 0) + 1 }
 
-        fun addChannel(remoteId: String?, name: String, number: Int?, group: String, logo: String?, tvgId: String?, url: String, catchupDays: Int, catchupType: String?, catchupSource: String?) {
+        fun addChannel(remoteId: String?, name: String, number: Int?, group: String, logo: String?, tvgId: String?, url: String, catchupDays: Int, catchupType: String?, catchupSource: String?, code: String? = remoteId) {
             channelCount++
             countGroup(ContentKind.LIVE, group)
             val e = ChannelEntity(
-                id = "$sourceId:L:${remoteId ?: ("m" + Integer.toHexString("$name|$url".hashCode()))}", sourceId = sourceId, name = name, number = number ?: channelCount,
+                id = "$sourceId:L:${code ?: LegacyIds.channelCode(name, url)}", sourceId = sourceId, name = name, number = number ?: channelCount,
                 groupName = group, logo = logo, tvgId = tvgId, url = url, catchupDays = catchupDays,
                 catchupType = catchupType, catchupSource = catchupSource, remoteId = remoteId, sort = 0,
             )
@@ -404,7 +416,7 @@ class SourceImporter(
             val logo = e.attrs["tvg-logo"]?.takeIf { it.isNotBlank() }
             when (ContentClassifier.classify(e)) {
                 0 -> addChannel(
-                    remoteId = null, name = e.attrs["tvg-name"]?.takeIf { e.name.isBlank() } ?: e.name,
+                    remoteId = null, code = login?.let { SourceUrls.streamId(e.url, it) }, name = e.channelName,
                     number = e.attrs["tvg-chno"]?.toIntOrNull(), group = e.group, logo = logo,
                     tvgId = e.attrs["tvg-id"]?.takeIf { it.isNotBlank() }, url = e.url,
                     catchupDays = e.attrs["catchup-days"]?.toIntOrNull() ?: e.attrs["timeshift"]?.toIntOrNull() ?: 0,
@@ -510,6 +522,9 @@ class SourceImporter(
         private const val TAG = "IptvImport"
         /** Messaggio di stato quando i dati vengono dalla copia sulla share. */
         const val VIA_SHARE = "Copiata dalla share"
+        /** Il server non ha risposto: restano i dati di prima. */
+        const val KEPT = "Dati di prima"
+        private const val KEEP_XTREAM = 3 * 24 * 3_600_000L
     }
 }
 

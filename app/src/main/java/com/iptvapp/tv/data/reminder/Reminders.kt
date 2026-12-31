@@ -47,5 +47,10 @@ class Reminders(context: Context) {
 
     fun remove(channelId: String, start: Long) = save(_items.value.filterNot { it.channelId == channelId && it.start == start })
 
+    /** Canali che hanno cambiato codice (vecchio → nuovo). */
+    fun rename(ids: Map<String, String>) {
+        if (_items.value.any { it.channelId in ids }) save(_items.value.map { it.copy(channelId = ids[it.channelId] ?: it.channelId) })
+    }
+
     private companion object { const val KEY = "items" }
 }

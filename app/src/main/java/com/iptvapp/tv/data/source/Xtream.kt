@@ -39,6 +39,16 @@ object SourceUrls {
         val server = u.newBuilder().encodedPath(if (prefix.isEmpty()) "/" else prefix).query(null).build().toString().trimEnd('/')
         return XtreamLogin(server, user, pass)
     }
+
+    /**
+     * Numero del contenuto in un indirizzo della playlist M3U di un server Xtream (…/utente/password/123.ts): è lo
+     * stesso che danno i dati del server. null se l'indirizzo è fatto in un altro modo.
+     */
+    fun streamId(url: String, login: XtreamLogin): String? {
+        val parts = url.toHttpUrlOrNull()?.pathSegments ?: return null
+        if (parts.size < 3 || parts[parts.size - 2] != login.password || parts[parts.size - 3] != login.username) return null
+        return parts.last().substringBefore('.').takeIf { id -> id.isNotEmpty() && id.all { it in '0'..'9' } }
+    }
 }
 
 fun JsonObject.str(key: String): String? =

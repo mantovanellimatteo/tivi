@@ -132,6 +132,14 @@ interface ContentDao {
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId ORDER BY sort")
     suspend fun allChannels(sourceId: String): List<ChannelEntity>
 
+    /** I contenuti salvati vengono dai dati Xtream e non da una playlist M3U. */
+    @Query("SELECT EXISTS(SELECT 1 FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL)")
+    suspend fun fromXtream(sourceId: String): Boolean
+
+    /** Ci sono canali con i codici di una volta (vedi LegacyIds). */
+    @Query("SELECT EXISTS(SELECT 1 FROM channels WHERE sourceId = :sourceId AND id LIKE :sourceId || ':L:m%')")
+    suspend fun oldCodes(sourceId: String): Boolean
+
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId ORDER BY sort LIMIT :limit")
     suspend fun firstChannels(sourceId: String, limit: Int): List<ChannelEntity>
 

@@ -158,6 +158,13 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
                 if (epgUrlFor(src) != null) Refresh.runNow(this@IptvApp, epgOnly = true, queue = true)
             }
         }
+        // Preferiti salvati con i codici di una volta, anche appena arrivati da un'altra TV.
+        appScope.launch {
+            settings.settings.map { Triple(it.favorites, it.hiddenChannels, it.channelOrder) }.distinctUntilChanged().collectLatest {
+                delay(10_000)
+                runCatching { com.iptvapp.tv.data.source.LegacyIds.repair(this@IptvApp) }
+            }
+        }
         // All'avvio, se i dati sono più vecchi dell'intervallo, aggiorna subito in background.
         appScope.launch {
             val s = settings.current()
@@ -168,7 +175,7 @@ class IptvApp : Application(), SingletonImageLoader.Factory {
             val now = System.currentTimeMillis()
             // Senza dati (anche dopo un cambio di struttura del database) si scarica comunque,
             // pure con l'aggiornamento automatico spento: altrimenti l'app resterebbe vuota.
-            if (state == null || (s.refreshHours > 0 && now - last > maxAge)) { Refresh.runNow(this@IptvApp); return@launch }
+            if (state == null || com.iptvapp.tv.data.source.LegacyIds.needsRefresh(this@IptvApp, src) || (s.refreshHours > 0 && now - last > maxAge)) { Refresh.runNow(this@IptvApp); return@launch }
             // Playlist recente ma guida mancante o vecchia: si aggiorna solo la guida.
             val epg = epgDb.epg().state(src.id)
             if (epgUrlFor(src) != null && (epg == null || epg.url != epgUrlFor(src) || now - epg.lastRefresh > maxAge)) Refresh.runNow(this@IptvApp, epgOnly = true)

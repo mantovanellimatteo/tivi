@@ -38,6 +38,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 else Result.failure(workDataOf(KEY_MSG to (res.exceptionOrNull()?.message ?: tr("Errore"))))
             }
         }
+        runCatching { com.iptvapp.tv.data.source.LegacyIds.repair(app) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         // La guida è un di più: se fallisce, la playlist resta valida (l'errore si vede nelle impostazioni).
         app.epgUrlFor(source)?.let { url ->
             app.epgImporter.refresh(source.id, url, source.userAgent, guideChannels(source.id), report, shareMaxAge, ignoreLocal = inputData.getBoolean(KEY_TEST_SHARE, false))

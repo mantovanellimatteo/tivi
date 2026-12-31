@@ -11,6 +11,7 @@ class M3uEntry(
     val userAgent: String?,
 ) {
     val group: String get() = attrs["group-title"]?.takeIf { it.isNotBlank() } ?: extGroup ?: "Altri"
+    val channelName: String get() = attrs["tvg-name"]?.takeIf { name.isBlank() } ?: name
 }
 
 /**
