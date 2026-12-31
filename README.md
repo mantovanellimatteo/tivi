@@ -126,6 +126,15 @@ Nessun dato personale è incluso nell'app: playlist, chiavi e share si inserisco
 
 Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases).
 
+### 0.9b4 (beta, in prova)
+# ★ I PREFERITI NON SPARISCONO PIÙ
+**SE «★ PREFERITI» ERA VUOTO, I TUOI CANALI TORNANO DA SOLI** dopo l'aggiornamento, nello stesso ordine: non devi rimetterli.
+
+- **Cosa succedeva**: quando il fornitore non rispondeva, TiVì passava alla playlist M3U e i canali cambiavano codice. I preferiti salvati prima o dopo non li ritrovavano più.
+- **Tornano a posto anche** canali nascosti, ordine dei canali, canali recenti, registrazioni programmate e promemoria.
+- **SE IL FORNITORE NON RISPONDE**, TiVì tiene canali, film e serie che ha già, fino a 3 giorni, invece di passare subito alla playlist M3U.
+- **AGGIORNA TUTTE LE TV**: su una TV con una versione precedente i preferiti possono risultare vuoti finché non la aggiorni. Non sono persi.
+
 ### 0.9b3 (beta, in prova)
 # ★ GRUPPI E CATEGORIE FRA I PREFERITI
 **METTI UNA STELLA SU UN GRUPPO DI CANALI O SU UNA CATEGORIA DI FILM E SERIE**: sale in cima a Live TV, Film e Serie TV, con tutto quello che contiene. La stella è in Impostazioni › Canali e gruppi, oppure nel menu che si apre tenendo premuto OK su un canale o una locandina.
@@ -136,18 +145,6 @@ Le ultime versioni, stabili e beta. Gli APK sono nelle [Release](https://github.
 - **VETRO LIQUIDO RIFATTO**: grigi neutri, vetro solo su barre, menu e comandi, locandine che si sollevano quando le scegli. A dare colore ora sono film e canali.
 - **Temi Material**: pannelli più arrotondati e pillola «Novità» più leggibile sul viola scuro.
 - **AGGIORNA TUTTE LE TV**: i gruppi e le categorie preferiti passano da una all'altra solo se hanno tutte questa versione.
-
-### 0.9b2 (beta, in prova)
-# 🎨 CINQUE TEMI TUTTI NUOVI
-**CHIARO DI GIORNO, SCURO DAL TRAMONTO.** Viola, Carta da zucchero e Mattone ora sono chiari, scuri o **AUTOMATICI**: ci pensa TiVì, all'ora del tramonto della tua città. Li trovi in Impostazioni › Aspetto.
-
-- **VETRO LIQUIDO**: rifatto da capo, con lastre trasparenti, curve ampie e bordi che riflettono la luce.
-- **BLU SATELLITE**: un tema nuovo in stile decoder, con angoli vivi e bagliori.
-- **TEMI TOLTI**: Natale, «Nero e petrolio» e «Chiaro e azzurro». Se ne usavi uno, TiVì passa da sola al più simile.
-- **GUIDA TV, PREFERITI PER PRIMI**: tieni premuto OK su «Preferiti» o «Tutti i canali» per scambiarli di posto. Con un OK breve li nascondi o li mostri.
-- **CANALI E GRUPPI PIÙ COMODA**: in Impostazioni ora si vedono molti più canali per volta, e «← Gruppi» si raggiunge col telecomando.
-- **Loghi bianchi**: con un tema chiaro hanno dietro una targhetta scura, così si vedono sempre.
-- **AGGIORNA TUTTE LE TV E TIVÌ LAUNCHER**: il tema passa da una all'altra, e finché non sono tutte aggiornate i colori possono essere diversi.
 
 ### 0.7.6
 # ▶️ LE SERIE CONTINUANO DA UNA TV ALL'ALTRA

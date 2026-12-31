@@ -127,6 +127,15 @@ The app contains no personal data: playlists, keys and share are entered in the 
 
 ## <img src="docs/readme/i-novita.webp" width="30" align="top" alt=""> What's new
 
+### 0.9b4 (beta, being tested)
+# ★ FAVOURITES NO LONGER DISAPPEAR
+**IF “★ FAVOURITES” WAS EMPTY, YOUR CHANNELS COME BACK BY THEMSELVES** after the update, in the same order: you don't need to add them again.
+
+- **What was happening**: when the provider didn't respond, TiVì switched to the M3U playlist and the channels got different codes. Favourites saved before or after no longer matched them.
+- **Also put right**: hidden channels, channel order, recent channels, scheduled recordings and reminders.
+- **IF THE PROVIDER DOESN'T RESPOND**, TiVì keeps the channels, films and series it already has, for up to 3 days, instead of switching to the M3U playlist straight away.
+- **UPDATE ALL YOUR TVS**: on a TV with an earlier version, favourites may look empty until you update it. They are not lost.
+
 ### 0.9b3 (beta, being tested)
 # ★ FAVOURITE GROUPS AND CATEGORIES
 **PUT A STAR ON A CHANNEL GROUP OR ON A FILM OR SERIES CATEGORY**: it moves to the top of Live TV, Films and Series, with everything inside it. The star is in Settings › Channels and groups, or in the menu you get by holding OK on a channel or a poster.
@@ -137,18 +146,6 @@ The app contains no personal data: playlists, keys and share are entered in the 
 - **LIQUID GLASS REDESIGNED**: neutral greys, glass only on bars, menus and controls, posters that lift when you select them. The colour now comes from your films and channels.
 - **Material themes**: rounder panels, and a “What's new” pill that is easier to read on dark violet.
 - **UPDATE ALL YOUR TVS**: favourite groups and categories travel between them only if they all have this version.
-
-### 0.9b2 (beta, being tested)
-# 🎨 FIVE BRAND-NEW THEMES
-**LIGHT BY DAY, DARK FROM SUNSET.** Violet, Slate blue and Brick are now light, dark or **AUTOMATIC**: TiVì switches by itself at sunset in your town. Find them in Settings › Appearance.
-
-- **LIQUID GLASS**: redesigned from scratch, with clear panes, wide curves and edges that catch the light.
-- **SATELLITE BLUE**: a new theme in set-top box style, with sharp corners and light flares.
-- **REMOVED THEMES**: Christmas, “Black and teal” and “Light and blue”. If you were using one, TiVì moves to the closest one by itself.
-- **TV GUIDE, FAVOURITES FIRST**: hold OK on “Favourites” or “All channels” to swap them. A short press hides or shows them.
-- **EASIER CHANNELS AND GROUPS**: in Settings you now see many more channels at once, and the button back to the groups can be reached with the remote.
-- **White logos**: on a light theme they get a dark plate behind them, so you can always see them.
-- **UPDATE ALL YOUR TVS AND TIVÌ LAUNCHER**: the theme travels between them, and until they're all updated the colours may differ.
 
 The notes for each version are in the [Releases](https://github.com/mantovanellimatteo/tivi/releases). The full history up to now is in the [CHANGELOG](CHANGELOG.md), in Italian.
 

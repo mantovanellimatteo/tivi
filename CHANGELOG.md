@@ -2,6 +2,15 @@
 
 Gli APK sono nelle [Release](https://github.com/mantovanellimatteo/tivi/releases). Le versioni con la «b» sono beta: si ricevono da **Impostazioni › Informazioni › Ricevi le versioni beta**.
 
+## 0.9b4 (beta, in prova)
+### ★ I PREFERITI NON SPARISCONO PIÙ
+**SE «★ PREFERITI» ERA VUOTO, I TUOI CANALI TORNANO DA SOLI** dopo l'aggiornamento, nello stesso ordine: non devi rimetterli.
+
+- **Cosa succedeva**: quando il fornitore non rispondeva, TiVì passava alla playlist M3U e i canali cambiavano codice. I preferiti salvati prima o dopo non li ritrovavano più.
+- **Tornano a posto anche** canali nascosti, ordine dei canali, canali recenti, registrazioni programmate e promemoria.
+- **SE IL FORNITORE NON RISPONDE**, TiVì tiene canali, film e serie che ha già, fino a 3 giorni, invece di passare subito alla playlist M3U.
+- **AGGIORNA TUTTE LE TV**: su una TV con una versione precedente i preferiti possono risultare vuoti finché non la aggiorni. Non sono persi.
+
 ## 0.9b3 (beta, in prova)
 ### ★ GRUPPI E CATEGORIE FRA I PREFERITI
 **METTI UNA STELLA SU UN GRUPPO DI CANALI O SU UNA CATEGORIA DI FILM E SERIE**: sale in cima a Live TV, Film e Serie TV, con tutto quello che contiene. La stella è in Impostazioni › Canali e gruppi, oppure nel menu che si apre tenendo premuto OK su un canale o una locandina.
