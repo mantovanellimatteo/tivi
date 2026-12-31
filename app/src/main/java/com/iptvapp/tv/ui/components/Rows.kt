@@ -1,7 +1,6 @@
 package com.iptvapp.tv.ui.components
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -33,7 +32,7 @@ import com.iptvapp.tv.ui.theme.Spacing
 @OptIn(ExperimentalFoundationApi::class)
 class PivotBringIntoViewSpec(private val fraction: Float, private val minOffsetPx: Float = 0f) : BringIntoViewSpec {
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
-    override val scrollAnimationSpec: AnimationSpec<Float> = tween(Motion.Medium, easing = Motion.Emphasized)
+    override val scrollAnimationSpec: AnimationSpec<Float> = Motion.Scroll
 
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val target = maxOf(containerSize * fraction, minOffsetPx)

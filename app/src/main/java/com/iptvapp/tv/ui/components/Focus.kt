@@ -1,9 +1,7 @@
 package com.iptvapp.tv.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -13,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iptvapp.tv.ui.theme.AppColors
 import com.iptvapp.tv.ui.theme.drawBeamEdge
+import com.iptvapp.tv.ui.theme.focusRing
 import com.iptvapp.tv.ui.theme.glassLift
 import androidx.compose.ui.draw.drawWithContent
 import com.iptvapp.tv.ui.theme.AppShapes
@@ -75,11 +75,11 @@ fun FocusSurface(
     val focused by interaction.collectIsFocusedAsState()
     val palette = com.iptvapp.tv.ui.theme.LocalPalette.current
     val glass = palette.glass
-    val scale by animateFloatAsState(
-        targetValue = if (focused) focusedScale else 1f,
-        animationSpec = tween(Motion.Fast, easing = Motion.Emphasized),
-        label = "focusScale",
-    )
+    // Si legge solo nel disegno: a ogni fotogramma non si ricompone nulla.
+    val lift = animateFloatAsState(if (focused) 1f else 0f, Motion.Focus, label = "focusLift")
+    // Vero finché la cornice si vede: lasciando la card sfuma invece di sparire di colpo.
+    val framed by remember { derivedStateOf { lift.value > 0f } }
+    val amount = remember(lift) { { lift.value } }
     val memory = LocalFocusMemory.current
     val requester = focusRequester ?: if (focusKey != null && memory != null) remember { FocusRequester() } else null
 
@@ -101,12 +101,6 @@ fun FocusSurface(
     Box(
         modifier
             .zIndex(if (focused) 1f else 0f)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                // Niente clip: su GPU deboli il ritaglio arrotondato per ogni card costa caro.
-                // Ogni contenuto disegna da sé il proprio sfondo arrotondato.
-            }
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .combinedClickable(
                 interactionSource = interaction,
@@ -114,13 +108,22 @@ fun FocusSurface(
                 onLongClick = onLongClick,
                 onClick = onClick,
             )
+            // Dopo il fuoco, non prima: le righe tengono ferma la card a fuoco misurandola, e se la misura cambiasse
+            // con lo zoom tutta la pagina la inseguirebbe su e giù.
+            .graphicsLayer {
+                val s = 1f + (focusedScale - 1f) * lift.value
+                scaleX = s
+                scaleY = s
+                // Niente clip: su GPU deboli il ritaglio arrotondato per ogni card costa caro.
+                // Ogni contenuto disegna da sé il proprio sfondo arrotondato.
+            }
             .then(
                 when {
-                    palette.beam -> if (focused) Modifier.drawWithContent { drawContent(); drawBeamEdge() } else Modifier
+                    palette.beam -> if (framed) Modifier.drawWithContent { drawContent(); drawBeamEdge(amount()) } else Modifier
                     // Vetro: solo la copertina a fuoco; tutto il resto è contenuto e non ha bordi.
-                    glass && ringWidth > 0.dp -> if (focused) Modifier.glassLift(shape) else Modifier
+                    glass && ringWidth > 0.dp -> if (framed) Modifier.glassLift(shape, amount) else Modifier
                     ringWidth <= 0.dp -> Modifier
-                    focused -> Modifier.border(ringWidth, AppColors.FocusRing, shape)
+                    framed -> Modifier.focusRing(ringWidth, AppColors.FocusRing, shape, amount)
                     else -> Modifier
                 },
             ),

@@ -290,6 +290,19 @@ object Spacing {
 }
 
 object Motion {
+    /** Sugli Android più vecchi di 10 (box TV economici, GPU deboli) copertine e righe si muovono in fretta. */
+    private val smooth = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+
+    /** Copertina che si solleva quando prende il fuoco: parte decisa e frena a lungo, come la capsula della barra. */
+    val Focus: androidx.compose.animation.core.AnimationSpec<Float> =
+        if (smooth) androidx.compose.animation.core.tween(300, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f))
+        else androidx.compose.animation.core.tween(150, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+
+    /** Righe che scorrono: una molla senza rimbalzo tiene la velocità anche tenendo premuta la freccia. */
+    val Scroll: androidx.compose.animation.core.AnimationSpec<Float> =
+        if (smooth) androidx.compose.animation.core.spring(stiffness = 300f)
+        else androidx.compose.animation.core.tween(250, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+
     const val Fast = 150
     const val Medium = 250
     /** Curva "emphasized" di Material 3 Expressive. */
@@ -415,23 +428,37 @@ fun glassRim(height: Float) = Brush.linearGradient(
  * Copertina a fuoco, come su Apple TV: niente anello, si solleva. Ombra morbida sotto (tre sagome, senza
  * sfocature: la fa anche una GPU debole), un riflesso in alto e il bordo che prende luce.
  */
-fun Modifier.glassLift(shape: Shape): Modifier = drawWithCache {
+fun Modifier.glassLift(shape: Shape, /** Da 0 (a riposo) a 1 (a fuoco): si legge solo nel disegno. */ amount: () -> Float = { 1f }): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val sheen = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.20f), 0.45f to Color.Transparent)
     val rim = Brush.verticalGradient(0f to Color.White, 0.5f to Color.White.copy(alpha = 0.72f), 1f to Color.White.copy(alpha = 0.90f))
     val line = Stroke(2.dp.toPx())
     val radius = (outline as? androidx.compose.ui.graphics.Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
     onDrawWithContent {
+        val a = amount()
         for (k in 1..4) {
             val g = k * 2.dp.toPx()
             drawRoundRect(
-                Color.Black.copy(alpha = 0.09f), Offset(-g, -g + 2.dp.toPx()), Size(size.width + 2 * g, size.height + 2 * g),
+                Color.Black.copy(alpha = 0.09f * a), Offset(-g, -g + 2.dp.toPx()), Size(size.width + 2 * g, size.height + 2 * g),
                 androidx.compose.ui.geometry.CornerRadius(radius + g),
             )
         }
         drawContent()
-        drawOutline(outline, sheen)
-        drawOutline(outline, rim, style = line)
+        drawOutline(outline, sheen, alpha = a)
+        drawOutline(outline, rim, alpha = a, style = line)
+    }
+}
+
+/** Anello di fuoco dentro il bordo della copertina, che compare e sparisce con [amount]. */
+fun Modifier.focusRing(width: androidx.compose.ui.unit.Dp, color: Color, shape: Shape, amount: () -> Float): Modifier = drawWithCache {
+    val w = width.toPx()
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val radius = ((outline as? androidx.compose.ui.graphics.Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f) - w / 2
+    val corner = androidx.compose.ui.geometry.CornerRadius(radius.coerceAtLeast(0f))
+    val line = Stroke(w)
+    onDrawWithContent {
+        drawContent()
+        drawRoundRect(color, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), corner, line, amount())
     }
 }
 

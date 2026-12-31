@@ -103,6 +103,8 @@ fun SearchScreen(onOpenItem: (String) -> Unit, onOpenChannel: (String) -> Unit) 
     val scrolling = LocalBringIntoViewSpec.current
     val spec = remember(scrolling) {
         object : BringIntoViewSpec {
+            @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+            override val scrollAnimationSpec = com.iptvapp.tv.ui.theme.Motion.Scroll
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
                 if (still) 0f else scrolling.calculateScrollDistance(offset, size, containerSize)
         }
